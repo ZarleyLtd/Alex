@@ -536,18 +536,19 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bracket { display: flex; align-items: stretch; gap: 28px; overflow-x: auto; padding: 6px 2px 14px; }
 .bracket:focus-visible { outline: 2px solid var(--baize); outline-offset: 2px; }
 .bracket--loose { flex-wrap: wrap; gap: 14px; overflow: visible; }
-.bracket__col { display: flex; flex-direction: column; flex: 0 0 13.5rem; }
+.bracket--loose .bx { width: 18rem; }
+.bracket__col { display: flex; flex-direction: column; flex: 1 0 16rem; max-width: 22rem; }
 .bracket__title { margin: 0 0 8px; font: 700 0.78rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
 .bracket__matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
 .bx {
   position: relative;
-  width: 13.5rem;
+  width: 100%;
   background: var(--paper);
   border: 1px solid var(--line);
   border-left: 4px solid var(--baize);
   border-radius: 8px;
   box-shadow: var(--shadow);
-  font-size: 0.92rem;
+  font-size: 0.95rem;
 }
 .bracket__col:not(:last-child) .bx::after {
   content: ""; position: absolute; top: 50%; right: -30px; width: 26px;
@@ -557,10 +558,10 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bx.is-pending { border-left-color: var(--brass); }
 .bx.is-mine { background: #fff8e0; }
 .bx__head { display: flex; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
-.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 5px 8px; }
+.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; }
 .bx__side + .bx__side { border-top: 1px dashed var(--line); }
-.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
-.bx__score { flex: 0 0 auto; min-width: 1.4rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
+.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.05rem; }
+.bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.05rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
 .bx__side.is-winner .bx__name { color: var(--baize-deep); }
 .bx__side.is-winner .bx__score { background: var(--baize-deep); color: var(--ivory); }
 .bx__side.is-loser .bx__name { font-weight: 400; color: var(--ink-soft); }
