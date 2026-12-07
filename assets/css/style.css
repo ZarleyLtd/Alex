@@ -315,7 +315,6 @@ body.no-club .nav-club { display: none !important; }
 .footer__nav a { color: var(--brass-light); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
 .footer__nav a:hover { text-decoration: underline; }
 .footer__credit { margin: 0 0 6px; font-size: 0.9rem; }
-.footer__dedication { margin: 0; font-size: 0.8rem; color: rgba(244, 241, 234, 0.7); font-style: italic; }
 .footer__bttop {
   position: absolute;
   right: 16px;
@@ -348,6 +347,7 @@ body.no-club .nav-club { display: none !important; }
 .hero__img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .hero__scrim { position: absolute; inset: 0; background: linear-gradient(to top, rgba(10, 6, 3, 0.78), rgba(10, 6, 3, 0.15) 55%, rgba(10, 6, 3, 0)); }
 .hero__content { position: absolute; left: 0; right: 0; bottom: 0; padding-bottom: 20px; color: var(--ivory); }
+.hero__kicker:empty { display: none; }
 .hero__kicker {
   margin: 0 0 4px;
   color: var(--brass-light);

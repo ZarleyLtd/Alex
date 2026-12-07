@@ -72,7 +72,7 @@ var HomePage = (function () {
     var img = document.getElementById('hero-img');
     img.src = HeroLibrary.urlForClub(club);
     document.getElementById('hero-title').textContent = club.name;
-    document.getElementById('hero-kicker').textContent = Formatters.gameLabel(club.defaultGame);
+    document.getElementById('hero-kicker').textContent = '';
     var venue = document.getElementById('hero-venue');
     venue.textContent = club.venue || '';
     venue.hidden = !club.venue;
@@ -100,11 +100,21 @@ var HomePage = (function () {
       '</article>';
   }
 
+  /** The hero kicker lists the games the club's live competitions are played at, not one fixed game. */
+  function renderGames(comps) {
+    var games = [];
+    comps.forEach(function (c) {
+      if (!c.archived && games.indexOf(c.gameType) === -1) games.push(c.gameType);
+    });
+    document.getElementById('hero-kicker').textContent = games.map(Formatters.gameLabel).join(' · ');
+  }
+
   function renderCompetitions() {
     var box = document.getElementById('home-competitions');
     return ApiClient.get('getCompetitions')
       .then(function (res) {
         var comps = res.competitions || [];
+        renderGames(comps);
         box.innerHTML = comps.length
           ? comps.map(compCard).join('')
           : '<p class="muted">No competitions yet.</p>';

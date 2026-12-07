@@ -34,7 +34,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 |---|---|
 | `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions) |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
-| `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit, dedication), `scripts`; copied into pages by `scripts/sync-components.mjs` |
+| `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit), `scripts`; copied into pages by `scripts/sync-components.mjs` |
 | `assets/css/style.css` | Theme (baize, mahogany, brass, ivory) and every layout; themes the synced components; loaded last |
 | `assets/css/hat-tip.css` | Hat-tip keyframes |
 | `assets/css/contextual-help.css` | Help hint and popover |
