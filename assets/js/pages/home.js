@@ -147,9 +147,20 @@ var HomePage = (function () {
     });
   }
 
+  /** Opened from the home-screen icon (start_url has no club): go straight to the last club. */
+  function isInstalledApp() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+
   function init() {
-    if (AppConfig.getClubId()) initClub();
-    else initLanding();
+    if (AppConfig.getClubId()) return initClub();
+    var last = AppConfig.lastClub();
+    var fromIcon = isInstalledApp() && !document.referrer && !new URLSearchParams(window.location.search).has('start');
+    if (last && fromIcon) {
+      window.location.replace(AppConfig.pageUrl('index.html', null, last.clubId));
+      return;
+    }
+    initLanding();
   }
 
   return { init: init };

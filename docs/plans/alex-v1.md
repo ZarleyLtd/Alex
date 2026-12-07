@@ -1,6 +1,6 @@
 # Alex v1 plan
 
-Status: in progress (started 2026-12-06). This plan is kept in step with the code; tick phases off as they ship.
+Status: all six phases built (2026-12-06 to 2026-12-07); next is the owner's first live use. This plan is kept in step with the code.
 
 ## Scope decisions (the owner, 2026-12-06)
 
@@ -43,7 +43,7 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 3. **Leagues** — done 2026-12-07. Standings, Fixtures (filters, result entry, club admin add/edit/delete), Results, the result dialog (enter, change, clear, approve), Competitions admin (list against the limit, create/edit, archive, delete with typed confirm, groups, who plays with groups or seeds, generate or delete fixtures) and Players admin (against the limit, add one or several, retire, delete). Home competition cards link to Standings (leagues) or Fixtures (brackets).
 4. **Knockouts and double-elimination** — done 2026-12-07. Fixtures opens a bracket on a drawn Draw view (round columns; winners side, losers side and finals for a double elimination; champion once decided) with a List view; round and match names from the codes; the grand final rematch shows only when the losers-side finalist wins the grand final; custom playoff matches (`CP-n`, e.g. third place, prefilled with the semi-final losers) whose sides are players or the winner or loser of a draw match. `upsertFixture` now fills a playoff side at once when its feeding match is already played.
 5. **Results workflow** — done 2026-12-07. The result dialog adds the scorecard photo (compressed, upload then commit at once) and snooker breaks, both saved as added; Approvals page and a waiting count on Home for approvers; Top Breaks; Handicaps (current, history, club admin edits; competitions can be marked handicapped to show them beside names); Club Settings (including player results and the change window) and a Rules page; Accounts (roles, player and helper invites, reset codes, removing members, cancelling codes). The shared dialog gained an `onClose` hook.
-6. **Polish:** help catalog, bulk loaders, installable app, docs, a verify script.
+6. **Polish** — done 2026-12-07. Installable app (icons, `manifest.json`, `sw.js` network-first with an offline shell; the installed app reopens the last club, and the footer's "Open another club" goes to the landing page); bulk loaders (Players already adds several at once; Competitions gains "Paste fixtures" for leagues: week, player, opponent, optional date and group per line); the main admin's All accounts page (`master-accounts.html`: main admin rights, disable, reset codes, add to a club, main admin invites); a shared `CodeDialog` for new codes; full help catalog coverage; `scripts/verify-api.mjs`, a read-only check of the deployed function.
 
 ## Outside this repo (approved 2026-12-06)
 

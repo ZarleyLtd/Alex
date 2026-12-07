@@ -114,24 +114,7 @@ var ClubAccountsPage = (function () {
   /* ---------- codes ---------- */
 
   function showCode(title, intro, code, expiresAt, withLink) {
-    var link = clubLink();
-    var form = AccountSession.openDialog({
-      title: title,
-      body: '<p>' + intro + '</p>' +
-        '<div class="code-box" data-help="accounts.code">' + esc(code) + '</div>' +
-        '<div class="copy-row"><button type="button" class="btn btn--small js-copy-code">Copy code</button></div>' +
-        (withLink ? '<p class="small">Club link:</p><div class="copy-row"><input class="field__input" readonly value="' + esc(link) + '"><button type="button" class="btn btn--small js-copy-link">Copy link</button></div>' : '') +
-        '<p class="muted small">Works once, until ' + esc(when(expiresAt)) + '. It is shown only now: if it is lost, make a new one.</p>',
-      cancelLabel: 'Done'
-    });
-    var copy = function (text, btn) {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(function () { brief('Copied', btn); }, function () { brief('Select it and copy', btn); });
-      } else brief('Select it and copy', btn);
-    };
-    form.querySelector('.js-copy-code').addEventListener('click', function (ev) { copy(code, ev.currentTarget); });
-    var cl = form.querySelector('.js-copy-link');
-    if (cl) cl.addEventListener('click', function (ev) { copy(link, ev.currentTarget); });
+    CodeDialog.show({ title: title, intro: intro, code: code, expiresAt: expiresAt, link: withLink ? clubLink() : '' });
   }
 
   function invitePlayer(p, btn) {

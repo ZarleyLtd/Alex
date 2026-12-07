@@ -45,6 +45,9 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
 | `club-accounts.html` | Club admin: members and roles, player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
+| `master-accounts.html` | Main admin: every account with its clubs; main admin rights, disable or enable, reset codes, add to a club, main admin invites |
+| `manifest.json`, `sw.js` | Installable app: manifest, and a network-first service worker that precaches the shell (bump `alex-shell-vN` when the shell changes) |
+| `assets/icons/` | App icons (`icon.svg`, `icon-192.png`, `icon-512.png`): the hat-tip still on mahogany |
 | `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit), `scripts`; copied into pages by `scripts/sync-components.mjs` |
 | `assets/css/style.css` | Theme (baize, mahogany, brass, ivory) and every layout; themes the synced components; loaded last |
 | `assets/css/hat-tip.css` | Hat-tip keyframes |
@@ -59,15 +62,17 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; scorecard photo and (snooker) breaks, saved as they are added |
+| `assets/js/components/code-dialog.js` | Shows a new invite or reset code once, with copy buttons and an optional link |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |
 | `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
-| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `master-clubs`) |
+| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `master-clubs`, `master-accounts`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
-| `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip (favicon) |
+| `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip |
 | Synced, never edited here | `brief-message`, `confirm-dialog`, `working-indicator` (js and css), `jp-logo` (js, css, icons) |
 | `scripts/sync-components.mjs` | Copies `components/*.html` into the pages |
+| `scripts/verify-api.mjs` | Read-only check of the deployed `alex-api` (`--club <id>` also reads that club) |
 | `serve.json` | Local `npx serve` settings (clean URLs off, so `?club=` survives) |

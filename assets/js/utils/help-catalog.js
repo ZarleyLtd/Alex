@@ -56,6 +56,10 @@ window.AlexHelpCatalog = {
     'master-clubs': {
       title: 'Clubs',
       body: 'Only the main admin sees this page. Each card is one club, with its usage against its limits. Set up a club, change its limits or picture, invite its first club admin, or delete it.'
+    },
+    'master-accounts': {
+      title: 'All accounts',
+      body: 'Only the main admin sees this page. Every account in every club: make or remove main admins, disable an account, make a password reset code, add an account to a club, and invite another main admin.'
     }
   },
   topics: {
@@ -175,6 +179,18 @@ window.AlexHelpCatalog = {
     'comps.rosterSave': { title: 'Save players', body: 'Saves who plays (and their groups or seeds). Players who already have fixtures can\'t be taken out.' },
     'comps.rosterSearch': { title: 'Find', body: 'Narrow the list to names containing what you type.' },
     'comps.generate': { title: 'Generate fixtures', body: 'Makes every match: a round robin for each league group, or the draw for a knockout.' },
+    'comps.pasteFixtures': { title: 'Paste fixtures', body: 'Add many league fixtures at once by pasting lines from a spreadsheet or a list, for example a fixture list you already have.' },
+    'comps.pasteLines': { title: 'Fixture lines', body: 'One match per line, separated by commas or tabs: week, player, opponent, then an optional date (such as 14/01/2027) and an optional group. Player names must match the club list.' },
+    'master.search': { title: 'Search', body: 'Show only accounts whose nickname, club or player name contains this text.' },
+    'master.list': { title: 'Accounts', body: 'Every account, with its clubs, role in each club and the player it plays as.' },
+    'master.link': { title: 'Add to club', body: 'Add this account to a club with a role, and the player it plays as. If it is already in that club, this changes its role.' },
+    'master.linkClub': { title: 'Club', body: 'The club to add the account to.' },
+    'master.linkPlayer': { title: 'Plays as', body: 'The club player this account is. Only players without an account are listed. Needed for the Player role.' },
+    'master.reset': { title: 'Reset code', body: 'Make a one-time code the person uses (Forgot password) to choose a new password. It works for 24 hours.' },
+    'master.admin': { title: 'Main admin', body: 'Give or take away main admin rights: every club, plus the Clubs and All accounts pages. You cannot remove your own.' },
+    'master.disable': { title: 'Disable', body: 'A disabled account is signed out everywhere and cannot connect. Its clubs and results are kept. Enable it again at any time.' },
+    'master.inviteAdmin': { title: 'Invite a main admin', body: 'Make a one-time code that registers a new main admin, or makes an existing account one.' },
+    'master.invites': { title: 'Unused codes', body: 'Main admin codes that have not been used yet. Cancel one to stop it working.' },
     'comps.regenerate': { title: 'Generate again', body: 'Replaces the fixtures with a fresh set. Only possible while no match has a result.' },
     'comps.doubleRoundRobin': { title: 'Each pair plays twice', body: 'Every pair of players meets twice instead of once.' },
     'comps.deleteFixtures': { title: 'Delete all fixtures', body: 'Removes every fixture so you can change the format or start again. Only possible while no match has a result.' },
@@ -215,6 +231,10 @@ window.AlexHelpCatalog = {
     'chrome.navClubs': {
       title: 'Clubs',
       body: 'The main admin\'s list of every club, with their limits. Only the main admin sees it.'
+    },
+    'chrome.navAccountsAll': {
+      title: 'All accounts',
+      body: 'The main admin\'s list of every account in every club. Only the main admin sees it.'
     },
     'chrome.otherClub': {
       title: 'Open another club',

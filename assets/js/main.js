@@ -5,6 +5,11 @@
 (function () {
   'use strict';
 
+  // Installable app (cursor-sites-shared/installable-app): the worker caches the shell for offline use.
+  if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+
   var PAGES = [
     { root: 'home-root', module: 'HomePage' },
     { root: 'standings-root', module: 'StandingsPage' },
@@ -18,7 +23,8 @@
     { root: 'rules-root', module: 'RulesPage' },
     { root: 'club-settings-root', module: 'ClubSettingsPage' },
     { root: 'club-accounts-root', module: 'ClubAccountsPage' },
-    { root: 'master-clubs-root', module: 'MasterClubsPage' }
+    { root: 'master-clubs-root', module: 'MasterClubsPage' },
+    { root: 'master-accounts-root', module: 'MasterAccountsPage' }
   ];
 
   function start() {

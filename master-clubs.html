@@ -5,7 +5,9 @@
 <!-- component:head -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#3b170c">
-<link rel="icon" href="assets/images/alex-hat-tip.svg" type="image/svg+xml">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
 <link rel="stylesheet" href="assets/css/jp-logo.css">
 <link rel="stylesheet" href="assets/css/brief-message.css">
 <link rel="stylesheet" href="assets/css/confirm-dialog.css">
@@ -51,6 +53,7 @@
       <li class="nav-club-admin"><a data-help="chrome.navAccounts" href="club-accounts.html">Accounts</a></li>
       <li class="nav-club-admin"><a data-help="chrome.navSettings" href="club-settings.html">Settings</a></li>
       <li class="nav-main-admin nav-group-start"><a data-help="chrome.navClubs" href="master-clubs.html">Clubs</a></li>
+      <li class="nav-main-admin"><a data-help="chrome.navAccountsAll" href="master-accounts.html">All accounts</a></li>
     </ul>
   </nav>
 </header>
@@ -75,7 +78,7 @@
     <nav class="footer__nav" aria-label="Footer">
       <ul>
         <li><a data-help="chrome.navHome" href="index.html">Home</a></li>
-        <li><a data-help="chrome.otherClub" href="index.html" data-keep-href>Open another club</a></li>
+        <li><a data-help="chrome.otherClub" href="index.html?start=1" data-keep-href>Open another club</a></li>
       </ul>
     </nav>
     <p class="footer__credit">

@@ -14,7 +14,7 @@ var AppConfig = {
 
   /** Pages that take ?club=. Links to these keep the club (utils/preserve-club-param.js). */
   clubPages: ['index.html', 'standings.html', 'fixtures.html', 'results.html', 'competitions.html', 'players.html', 'approvals.html',
-    'top-breaks.html', 'handicaps.html', 'rules.html', 'club-settings.html', 'club-accounts.html', 'master-clubs.html'],
+    'top-breaks.html', 'handicaps.html', 'rules.html', 'club-settings.html', 'club-accounts.html', 'master-clubs.html', 'master-accounts.html'],
 
   club: null,
   clubError: null,

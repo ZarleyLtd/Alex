@@ -523,6 +523,7 @@
     if (acc.isAdmin) {
       html += '<p class="account-menu__heading">Main admin</p><ul class="account-menu__actions">' +
         '<li><a href="' + esc(AppConfig.pageUrl('master-clubs.html')) + '">Clubs</a></li>' +
+        '<li><a href="' + esc(AppConfig.pageUrl('master-accounts.html')) + '">All accounts</a></li>' +
         '</ul>';
     }
     html += '<ul class="account-menu__actions account-menu__actions--account">' +

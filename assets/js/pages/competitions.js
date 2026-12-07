@@ -351,6 +351,9 @@ var CompetitionsPage = (function () {
       body = '<p>' + c.playedCount + ' of ' + c.fixtureCount + ' matches played. Fixtures can\'t be generated again once there are results; add or change single fixtures on the Fixtures page.</p>' +
         '<p class="btn-row">' + link + '</p>';
     }
+    if (!League.isBracket(c)) {
+      body += '<p class="muted small">Have a fixture list already? <button type="button" class="btn btn--small" data-act="fixtures-paste" data-help="comps.pasteFixtures">Paste fixtures</button></p>';
+    }
     return '<section class="section card manage__fixtures"><h2>Fixtures</h2>' + body + '</section>';
   }
 
@@ -508,6 +511,56 @@ var CompetitionsPage = (function () {
     });
   }
 
+  /** "31/01/2027" or "2027-01-31" to "2027-01-31"; anything else is passed on for the server to reject. */
+  function isoDate(text) {
+    var t = String(text || '').trim();
+    var m = t.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/);
+    if (m) return m[3] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[1]).slice(-2);
+    return t;
+  }
+
+  /** Lines of "week, player, opponent, date, group" (commas or tabs; date and group optional). */
+  function parseFixtureLines(text) {
+    var rows = [];
+    var errors = [];
+    String(text || '').split(/\r?\n/).forEach(function (line, i) {
+      if (!line.trim()) return;
+      var cells = line.split(line.indexOf('\t') !== -1 ? '\t' : ',').map(function (c) { return c.trim(); });
+      var cells = line.split(line.indexOf('	') !== -1 ? '	' : ',').map(function (c) { return c.trim(); });
+      if (cells.length < 3 || !cells[0] || !cells[1] || !cells[2]) {
+        errors.push('Line ' + (i + 1) + ': needs a week, a player and an opponent');
+        return;
+      }
+      rows.push({ roundLabel: cells[0], playerA: cells[1], playerB: cells[2], matchDate: isoDate(cells[3]), groupId: cells[4] || '' });
+    });
+    return { rows: rows, errors: errors };
+  }
+
+  function openPasteFixtures() {
+    var c = current.comp;
+    var many = current.groups.length > 1;
+    AccountSession.openDialog({
+      title: 'Paste fixtures',
+      className: 'account-dialog__card--wide',
+      body:
+        '<p class="account-dialog__hint">One match per line: <strong>week, player, opponent, date</strong>' + (many ? ', <strong>group</strong>' : '') +
+        '. Separate with commas or tabs (a spreadsheet copy works). The date is optional (31/01/2027 or 2027-01-31). Write <strong>bye</strong> as the opponent for a week off. Names must match the names on the Players page.</p>' +
+        '<label class="field"><span class="field__label">Fixtures</span><textarea class="field__input bulk-fixtures" name="lines" rows="12" spellcheck="false" placeholder="1, Pat Byrne, Joe Swail, 06/01/2027' + (many ? ', ' + esc(current.groups[0].name) : '') + '" data-help="comps.pasteLines"></textarea></label>' +
+        '<p class="field__hint">They are added to any fixtures already there. If any line is wrong, nothing is added and the problems are listed.</p>',
+      submitLabel: 'Add fixtures',
+      onSubmit: function (fm) {
+        var parsed = parseFixtureLines(fm.elements.lines.value);
+        if (parsed.errors.length) throw new Error(parsed.errors.slice(0, 6).join('. '));
+        if (!parsed.rows.length) throw new Error('Paste at least one line.');
+        return ApiClient.post('bulkAddFixtures', { compId: c.compId, rows: parsed.rows }).then(function (res) {
+          AccountSession.closeDialog();
+          brief((res.created || parsed.rows.length) + ' fixtures added');
+          return refreshManage();
+        });
+      }
+    });
+  }
+
   function onManageClick(ev) {
     var btn = ev.target.closest('[data-act]');
     if (!btn || !current) return;
@@ -525,6 +578,7 @@ var CompetitionsPage = (function () {
     else if (act === 'roster-save') saveRoster(btn, view);
     else if (act === 'generate') generate(btn, view);
     else if (act === 'fixtures-delete') deleteFixtures(btn);
+    else if (act === 'fixtures-paste') openPasteFixtures();
   }
 
   function onManageInput(ev) {
