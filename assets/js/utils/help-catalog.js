@@ -113,6 +113,8 @@ window.AlexHelpCatalog = {
     'settings.save': { title: 'Save settings', body: 'Save every change on this page.' },
     'accounts.members': { title: 'Members', body: 'Every account in the club, with its role and the player it plays as.' },
     'accounts.role': { title: 'Role', body: 'Player: posts their own results. Approver: enters and approves any result. Club admin: also runs the admin pages. Player-only needs the account linked to a player.' },
+    'accounts.playsAs': { title: 'Plays as', body: 'The player this account is. Choose one to link them (you can link yourself here), or Not a player for a helper who doesn\'t play. Only players nobody else is linked to are offered.' },
+    'accounts.linkMe': { title: 'Link yourself', body: 'Your account isn\'t one of the club\'s players yet. If you play, link yourself so your matches, results and handicap are yours.' },
     'accounts.reset': { title: 'Reset code', body: 'Make a code this person can use to set a new password (Forgot password? on Connect). Only the main admin can do this for a club admin.' },
     'accounts.remove': { title: 'Remove', body: 'Take the account out of the club. The account and its results stay.' },
     'accounts.invitePlayer': { title: 'Invite', body: 'Make a code for this player to register with. Their account is linked to them as a player. A new code cancels an older one.' },
@@ -217,6 +219,7 @@ window.AlexHelpCatalog = {
     'players.showRetired': { title: 'Show retired', body: 'Also list players who have been retired.' },
     'players.edit': { title: 'Edit', body: 'Rename the player, retire them or bring them back, or delete them.' },
     'players.name': { title: 'Name', body: 'As it appears in fixtures and tables.' },
+    'players.isMe': { title: 'This is me', body: 'Tick when the player you are adding is you: your account is linked to them, so you can post your own results as that player.' },
     'players.active': { title: 'Active', body: 'Untick to retire the player: their results stay, but they aren\'t offered for new competitions and don\'t count against the limit.' },
     'players.delete': { title: 'Delete player', body: 'Only for a player with no matches, breaks or account, such as one added by mistake.' },
     /* ---------- chrome ---------- */

@@ -239,7 +239,7 @@ var MasterClubsPage = (function () {
       var link = CodeDialog.inviteLink(clubLink(clubId), res.code);
       CodeDialog.show({
         title: 'Club admin invite',
-        intro: 'For a club admin of <strong>' + esc(name) + '</strong>. Tap <strong>Share invite</strong> to send them the link and the code in one message. The link opens Register with the code filled in.',
+        intro: 'For a club admin of <strong>' + esc(name) + '</strong>. Tap <strong>Share invite</strong> to send them the link and the code in one message. The link opens Register with the code filled in. If they play too, they link themselves to a player later (Players: <strong>This is me</strong>, or Accounts: <strong>Plays as</strong>).',
         code: res.code,
         expiresAt: res.expiresAt,
         link: link,

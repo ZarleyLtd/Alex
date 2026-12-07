@@ -87,6 +87,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `revokeInvite` | club admin / main admin | `inviteId` |
 | `listClubAccounts` | club admin | → `players[]` (with linked `account`), `members[]`, `invites[]` |
 | `setClubRole` | club admin | `accountId, role` (can't drop your own admin role) |
+| `setMemberPlayer` | club admin | `accountId, playerId` (empty unlinks; a player-only account must keep a player). Links any member, yourself included; open invites for that player stop working |
 | `unlinkAccount` | club admin | `accountId` (can't remove yourself) |
 | `linkAccount` | main admin | `handle` or `accountId`, `clubId`, optional `playerId`, `role` |
 | `listAccounts` | main admin | → `accounts[]` with clubs, `adminInvites[]` |

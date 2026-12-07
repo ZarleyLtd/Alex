@@ -79,12 +79,20 @@ var PlayersPage = (function () {
 
   /* ---------- dialogs ---------- */
 
+  /** The connected account, when it is a member of this club not yet linked to a player. */
+  function unlinkedMe() {
+    var acc = AccountSession.account();
+    return acc && AccountSession.membership(club.clubId) && !AccountSession.playerFor(club.clubId) ? acc : null;
+  }
+
   function openEdit(p) {
     var isNew = !p;
+    var me = isNew ? unlinkedMe() : null;
     var x = p || { playerName: '', active: true };
     var body =
       '<label class="field"><span class="field__label">Name</span><input class="field__input" name="playerName" maxlength="80" required value="' + esc(x.playerName) + '" data-help="players.name"></label>' +
-      (isNew ? (isFull() ? '<p class="notice notice--warn small">The club is at its player limit, so a new player can\'t be added.</p>' : '')
+      (isNew ? (isFull() ? '<p class="notice notice--warn small">The club is at its player limit, so a new player can\'t be added.</p>' : '') +
+        (me ? '<label class="check"><input type="checkbox" name="isMe" data-help="players.isMe"> This is me: link this player to my account (' + esc(me.handle) + ')</label>' : '')
         : '<label class="check"><input type="checkbox" name="active"' + (x.active ? ' checked' : '') + ' data-help="players.active"> Active</label>' +
           '<p class="field__hint">A retired player keeps their results but isn\'t offered for new competitions, and doesn\'t count against the limit.</p>');
     var footer = isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-player-delete" data-help="players.delete">Delete this player</button>';
@@ -98,9 +106,15 @@ var PlayersPage = (function () {
         if (!name) throw new Error('Enter a name.');
         var payload = { playerName: name, active: isNew ? true : fm.elements.active.checked };
         if (!isNew) payload.playerId = x.playerId;
-        return ApiClient.post('upsertPlayer', payload).then(function () {
+        var linkMe = !!(me && fm.elements.isMe && fm.elements.isMe.checked);
+        return ApiClient.post('upsertPlayer', payload).then(function (res) {
+          if (!linkMe) return null;
+          return ApiClient.post('setMemberPlayer', { accountId: me.id, playerId: res.playerId }).then(function () {
+            return AccountSession.refresh();
+          });
+        }).then(function () {
           AccountSession.closeDialog();
-          brief(isNew ? name + ' added' : 'Saved');
+          brief(isNew ? name + ' added' + (linkMe ? ' and linked to you' : '') : 'Saved');
           return load();
         });
       }

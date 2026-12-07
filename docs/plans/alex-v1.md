@@ -53,6 +53,7 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 - **Handicaps per game type** (2026-12-07): migration `alex_handicaps_per_game` adds `game_type`, `reason` and `set_by` to `alex.handicaps` (one per player, game type and date). A handicapped competition uses its own game's handicaps. The Handicaps page has a game picker and shows the history with reasons to everyone.
 - Double elimination: no bye matches on the losers side (a player without an opponent goes straight through). Fixtures list: no dates; byes keep an inactive v. Dates read like 7 Dec 2026 on every device. Clearing a result clears its date.
 - Invites: Share sends one message (WhatsApp etc.) with the link, the code and the steps; the link carries `?invite=<code>` and opens Register (or Join, when connected) with the code filled in. Register, reset and change password ask for the password twice.
+- New club flow: the main admin invites a club admin with no player; the club admin later links themselves (Players: "This is me" when adding a player, or Accounts: "Plays as"). Club admins can link or unlink any member (`setMemberPlayer`).
 
 ## Outside this repo (approved 2026-12-06)
 

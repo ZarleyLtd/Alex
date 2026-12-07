@@ -78,6 +78,7 @@ const CLUB_POST: Record<string, ClubHandler> = {
   listClubAccounts: (c) => accounts.listClubAccounts(c.sql, c.actor, c.clubId),
   unlinkAccount: (c) => accounts.unlinkAccount(c.sql, c.actor, c.clubId, c.data),
   setClubRole: (c) => accounts.setClubRole(c.sql, c.actor, c.clubId, c.data),
+  setMemberPlayer: (c) => accounts.setMemberPlayer(c.sql, c.actor, c.clubId, c.data),
   upsertPlayer: (c) => players.upsertPlayer(c.sql, c.actor, c.clubId, c.data),
   deletePlayer: (c) => players.deletePlayer(c.sql, c.actor, c.clubId, c.data),
   bulkAddPlayers: (c) => players.bulkAddPlayers(c.sql, c.actor, c.clubId, c.data),

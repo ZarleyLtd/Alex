@@ -1,7 +1,7 @@
 /**
  * club-accounts.html (club admin): who has an account in the club and with what role, invite
  * codes for players (one per player) and for approvers or club admins, password reset codes,
- * and removing an account from the club.
+ * linking a member (yourself included) to a player, and removing an account from the club.
  */
 var ClubAccountsPage = (function () {
   'use strict';
@@ -42,13 +42,26 @@ var ClubAccountsPage = (function () {
       }).join('') + '</select>';
   }
 
+  /** "Plays as": not a player, or one of the active players nobody else is linked to. */
+  function playerSelect(m) {
+    var free = data.players.filter(function (p) {
+      return p.playerId === m.playerId || (p.active && !p.account);
+    });
+    return '<select class="field__input js-player" data-help="accounts.playsAs" aria-label="' + esc(m.handle) + ' plays as">' +
+      '<option value="">Not a player</option>' + free.map(function (p) {
+        return '<option value="' + esc(p.playerId) + '"' + (p.playerId === m.playerId ? ' selected' : '') + '>Plays as ' + esc(p.playerName) + '</option>';
+      }).join('') + '</select>';
+  }
+
   function membersHtml() {
     if (!data.members.length) return '<p class="muted">No accounts yet. Make an invite code for a player below.</p>';
     var me = myAccountId();
-    return '<ul class="admin-rows">' + data.members.map(function (m) {
+    var mine = memberById(me);
+    var note = mine && !mine.playerId
+      ? '<p class="notice small" data-help="accounts.linkMe">You aren\'t linked to a player in this club. If you play, choose yourself under <strong>Plays as</strong> on your row, or add yourself on <a href="' + esc(AppConfig.pageUrl('players.html')) + '">Players</a> and tick <strong>This is me</strong>.</p>'
+      : '';
+    return note + '<ul class="admin-rows">' + data.members.map(function (m) {
       var bits = [];
-      if (m.playerName) bits.push('Plays as ' + m.playerName);
-      else bits.push('Not linked to a player');
       if (m.lastSeenAt) bits.push('last seen ' + when(m.lastSeenAt));
       return '<li class="admin-row" data-account="' + esc(m.id) + '"><div class="admin-row__main">' +
         '<span class="admin-row__name">' + esc(m.handle) + '</span>' +
@@ -56,7 +69,7 @@ var ClubAccountsPage = (function () {
         (m.isAdmin ? ' <span class="badge badge--brass">Main admin</span>' : '') +
         (m.disabled ? ' <span class="badge badge--suspended">Disabled</span>' : '') +
         '<span class="admin-row__meta">' + esc(bits.join(' · ')) + '</span></div>' +
-        '<div class="admin-row__actions">' + roleSelect(m) +
+        '<div class="admin-row__actions">' + playerSelect(m) + roleSelect(m) +
         '<button type="button" class="btn btn--small" data-act="reset" data-help="accounts.reset">Reset code</button>' +
         (m.id === me ? '' : '<button type="button" class="btn btn--small btn--quiet" data-act="remove" data-help="accounts.remove">Remove</button>') +
         '</div></li>';
@@ -214,6 +227,17 @@ var ClubAccountsPage = (function () {
       .catch(function (err) { select.value = m.role; fail(err, select); });
   }
 
+  function changePlayer(m, select) {
+    var playerId = select.value;
+    WorkingIndicator.withWorking(ApiClient.post('setMemberPlayer', { accountId: m.id, playerId: playerId }), 'Saving…')
+      .then(function () {
+        brief(playerId ? 'Linked' : 'Unlinked', select);
+        if (m.id === myAccountId()) AccountSession.refresh();
+        return load();
+      })
+      .catch(function (err) { select.value = m.playerId; fail(err, select); });
+  }
+
   function onClick(ev) {
     var btn = ev.target.closest('button[data-act]');
     if (!btn) return;
@@ -244,9 +268,12 @@ var ClubAccountsPage = (function () {
         var root = document.getElementById('page-content');
         root.addEventListener('click', onClick);
         root.addEventListener('change', function (ev) {
-          if (!ev.target.classList.contains('js-role')) return;
+          var isRole = ev.target.classList.contains('js-role');
+          if (!isRole && !ev.target.classList.contains('js-player')) return;
           var m = memberById(ev.target.closest('[data-account]').getAttribute('data-account'));
-          if (m) changeRole(m, ev.target);
+          if (!m) return;
+          if (isRole) changeRole(m, ev.target);
+          else changePlayer(m, ev.target);
         });
         document.getElementById('helper-invite').addEventListener('click', openHelperInvite);
         return load();

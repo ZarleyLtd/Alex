@@ -38,13 +38,13 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `manage-fixtures.html` | Club admin: every match of a competition with Edit; add a league fixture, edit or delete a match, add or edit playoff matches |
 | `results.html` | Played matches, newest first, grouped by date |
 | `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures |
-| `players.html` | Club admin: players against the limit; add one or several, rename, retire, delete |
+| `players.html` | Club admin: players against the limit; add one or several ("This is me" links a new player to your own account), rename, retire, delete |
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
 | `top-breaks.html` | Highest breaks, whole club or one snooker competition |
 | `handicaps.html` | Handicaps per game type (picker, `?game=`): current and history with reasons for everyone; club admins add, change and delete |
 | `rules.html` | The club's rules |
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
-| `club-accounts.html` | Club admin: members and roles, player and helper invite codes, reset codes, remove from club, cancel codes |
+| `club-accounts.html` | Club admin: members, roles and who each plays as (link or unlink, yourself included), player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
 | `master-accounts.html` | Main admin: every account with its clubs; main admin rights, disable or enable, reset codes, add to a club, main admin invites |
 | `manifest.json`, `sw.js` | Installable app: manifest, and a network-first service worker that precaches the shell (bump `alex-shell-vN` when the shell changes) |

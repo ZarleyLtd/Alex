@@ -744,6 +744,45 @@ export async function setClubRole(sql: Sql, actor: Actor | null, clubIdCtx: stri
   return { success: true, role };
 }
 
+/**
+ * Club admin: link a member of the club (themselves included) to one of its players, or unlink
+ * them (playerId ''). A player-only account must keep a player. Open invite codes for the newly
+ * linked player stop working.
+ */
+export async function setMemberPlayer(sql: Sql, actor: Actor | null, clubIdCtx: string, data: Data) {
+  const accountId = str(data.accountId);
+  const clubId = (str(data.clubId) || clubIdCtx).toLowerCase();
+  requireClubAdmin(actor, clubId);
+  if (!isUuid(accountId)) throw new ApiError("accountId is required");
+  const membership = await getMembership(sql, accountId, clubId);
+  if (!membership) throw new ApiError("That account is not part of this club.", 404);
+  const playerId = str(data.playerId) || null;
+  if (!playerId && membership.role === "player") {
+    throw new ApiError("A player account needs a player. Give it another role first, or remove it.");
+  }
+  if (playerId) {
+    if (!isUuid(playerId)) throw new ApiError("Player not found in this club", 404);
+    const players = await sql`select 1 from alex.players where club_id = ${clubId} and player_id = ${playerId}`;
+    if (!players.length) throw new ApiError("Player not found in this club", 404);
+  }
+  try {
+    await sql`
+      update alex.account_clubs set player_id = ${playerId}, updated_at = now()
+       where account_id = ${accountId} and club_id = ${clubId}
+    `;
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new ApiError("That player is already linked to another account.");
+    throw err;
+  }
+  if (playerId) {
+    await sql`
+      update alex.invites set used_at = now()
+       where purpose = 'invite' and club_id = ${clubId} and player_id = ${playerId} and used_at is null
+    `;
+  }
+  return { success: true, playerId: playerId || "" };
+}
+
 /** Main admin links an existing account to a club (optionally to a player, with a role). */
 export async function linkAccount(sql: Sql, actor: Actor | null, clubIdCtx: string, data: Data) {
   requireAdmin(actor);
