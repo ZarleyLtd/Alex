@@ -38,6 +38,12 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `results.html` | Played matches, newest first, grouped by date |
 | `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures |
 | `players.html` | Club admin: players against the limit; add one or several, rename, retire, delete |
+| `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
+| `top-breaks.html` | Highest breaks, whole club or one snooker competition |
+| `handicaps.html` | Current handicaps; club admins add, change and delete (with history) |
+| `rules.html` | The club's rules |
+| `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
+| `club-accounts.html` | Club admin: members and roles, player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
 | `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit), `scripts`; copied into pages by `scripts/sync-components.mjs` |
 | `assets/css/style.css` | Theme (baize, mahogany, brass, ivory) and every layout; themes the synced components; loaded last |
@@ -52,13 +58,13 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
-| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result |
+| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |
 | `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
-| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `master-clubs`) |
+| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `master-clubs`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
 | `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip (favicon) |

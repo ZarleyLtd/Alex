@@ -296,9 +296,9 @@ body.no-club .nav-club { display: none !important; }
 @media (min-width: 860px) {
   .navbar__toggle { display: none; }
   .navbar__menu { max-width: var(--wrap); padding: 0 8px; display: flex; flex-wrap: wrap; }
-  .navbar__menu a { padding: 0.6rem 10px; border-bottom: 3px solid transparent; }
+  .navbar__menu a { padding: 0.6rem 7px; border-bottom: 3px solid transparent; font-size: 0.95rem; }
   .navbar__menu li.active > a { border-bottom-color: var(--brass); }
-  .navbar__menu .nav-group-start { margin-left: 10px; padding-left: 10px; border-left: 1px solid rgba(226, 194, 90, 0.35); }
+  .navbar__menu .nav-group-start { margin-left: 5px; padding-left: 5px; border-left: 1px solid rgba(226, 194, 90, 0.35); }
 }
 
 /* ---------- footer ---------- */
@@ -601,6 +601,31 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .result-dialog__score { font-size: 1.6rem; font-weight: 700; text-align: center; }
 .result-dialog__v { padding-bottom: 1.4rem; color: var(--ink-soft); }
 .account-dialog__footer .btn + .btn { margin-left: 6px; }
+
+.account-dialog__card--result { width: min(32rem, 100%); }
+.result-extra { margin: 4px 0 12px; padding-top: 10px; border-top: 1px solid var(--line); }
+.result-extra__title { margin: 0 0 6px; font: 700 0.8rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-deep); }
+.result-breaks { list-style: none; margin: 0 0 8px; padding: 0; }
+.result-breaks li { display: flex; align-items: center; gap: 8px; padding: 2px 0; }
+.result-breaks li .btn { margin-left: auto; }
+.result-breaks__value { min-width: 2.6rem; padding: 1px 6px; border-radius: 4px; background: var(--red); color: #fff; font-weight: 800; text-align: center; font-variant-numeric: tabular-nums; }
+.result-breaks__add { display: grid; grid-template-columns: 1fr 6rem auto; gap: 6px; align-items: center; }
+.result-breaks__add .field__input { min-height: 2.2rem; padding: 0.25rem 0.5rem; }
+.result-photo img { display: block; max-width: 100%; max-height: 220px; border-radius: 6px; border: 1px solid var(--line); }
+.result-photo { margin-bottom: 4px; }
+label.btn.is-busy { opacity: 0.6; pointer-events: none; }
+.hc { margin-left: 3px; padding: 0 5px; border-radius: 4px; background: rgba(201, 162, 39, 0.2); color: var(--brass-deep); font-size: 0.78em; font-weight: 700; vertical-align: 1px; }
+
+.settings-form { margin-top: 14px; }
+.settings-form__title { margin: 8px 0 10px; font-size: 1.15rem; }
+.settings-form__hours { max-width: 8rem; }
+.rules { margin-top: 10px; }
+.home-pending { margin-top: 0; border-color: #e6c777; background: #fff6dc; }
+.home-pending + .club-notes { margin-top: 14px; }
+.admin-row__actions .field__input { min-height: 2rem; padding: 0.2rem 0.4rem; width: auto; }
+@media (min-width: 760px) {
+  .approvals .fx { grid-template-columns: 15rem 1fr auto 1fr auto; }
+}
 
 /* ---------- admin lists (competitions, players) ---------- */
 

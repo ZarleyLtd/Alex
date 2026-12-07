@@ -12,6 +12,12 @@
     { root: 'results-root', module: 'ResultsPage' },
     { root: 'competitions-root', module: 'CompetitionsPage' },
     { root: 'players-root', module: 'PlayersPage' },
+    { root: 'approvals-root', module: 'ApprovalsPage' },
+    { root: 'top-breaks-root', module: 'TopBreaksPage' },
+    { root: 'handicaps-root', module: 'HandicapsPage' },
+    { root: 'rules-root', module: 'RulesPage' },
+    { root: 'club-settings-root', module: 'ClubSettingsPage' },
+    { root: 'club-accounts-root', module: 'ClubAccountsPage' },
     { root: 'master-clubs-root', module: 'MasterClubsPage' }
   ];
 

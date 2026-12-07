@@ -125,12 +125,25 @@ var HomePage = (function () {
       });
   }
 
+  /** Approvers: a line on Home when player results are waiting. */
+  function renderPending(club) {
+    var el = document.getElementById('home-pending');
+    if (!AccountSession.isApprover(club.clubId)) { el.hidden = true; return; }
+    ApiClient.post('listPendingResults', {}).then(function (res) {
+      var n = (res.fixtures || []).length;
+      el.hidden = !n;
+      el.innerHTML = n ? n + ' result' + (n === 1 ? ' is' : 's are') + ' waiting for approval. <a href="' + esc(AppConfig.pageUrl('approvals.html')) + '">Approvals</a>' : '';
+    }).catch(function () { el.hidden = true; });
+  }
+
   function initClub() {
     requireClub({ mainElId: 'club-home' }).then(function (res) {
       if (!res.ok) return;
       renderHero(res.club);
       renderNotes(res.club);
       renderCompetitions();
+      AccountSession.ready().then(function () { renderPending(res.club); });
+      window.addEventListener(AccountSession.EVENT_NAME, function () { renderPending(res.club); });
     });
   }
 

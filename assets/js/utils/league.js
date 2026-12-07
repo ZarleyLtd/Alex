@@ -166,7 +166,8 @@ var League = (function () {
 
   /**
    * One fixture row (CrossGuns style: A, score, B), with the result button when allowed.
-   * opts: { club, showDate=true, showComp=false, showRound=false, compType, groupName='', admin=false }
+   * opts: { club, showDate=true, showComp=false, showRound=false, compType, groupName='', admin=false,
+   *   handicaps: { playerId: value } when the competition uses handicaps }
    */
   function fixtureRow(f, opts) {
     opts = opts || {};
@@ -177,6 +178,8 @@ var League = (function () {
     var mine = me && (f.playerAId === me || f.playerBId === me);
     var nameA = f.playerAName || 'TBC';
     var nameB = f.isBye ? '' : (f.playerBName || 'TBC');
+    var hcA = handicapText(opts.handicaps, f.playerAId);
+    var hcB = handicapText(opts.handicaps, f.playerBId);
     var cls = 'fx' + (played ? ' fx--played' : '') + (mine ? ' fx--mine' : '') + (f.isBye ? ' fx--bye' : '') +
       (played && !f.resultApproved ? ' fx--pending' : '');
     var score = played
@@ -197,15 +200,22 @@ var League = (function () {
       actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
     }
     return '<li class="' + cls + '" data-fixture="' + esc(f.fixtureId) + '">' +
-      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + esc(nameA) + '</span>' +
+      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + esc(nameA) + hcA + '</span>' +
       score +
-      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.playerBId || f.isBye ? '' : ' is-tbc') + '">' + esc(nameB) + '</span>' +
+      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.playerBId || f.isBye ? '' : ' is-tbc') + '">' + esc(nameB) + hcB + '</span>' +
       (meta.length || opts.groupName
         ? '<span class="fx__info">' + (opts.groupName ? '<span class="fx__group">' + esc(opts.groupName) + '</span>' : '') +
           (meta.length ? '<span class="fx__meta">' + meta.join(' · ') + '</span>' : '') + '</span>'
         : '') +
       (actions ? '<span class="fx__actions">' + actions + '</span>' : '') +
       '</li>';
+  }
+
+  /** " (+14)" after a name when the competition shows handicaps and the player has one. */
+  function handicapText(handicaps, playerId) {
+    if (!handicaps || !playerId || handicaps[playerId] === undefined || handicaps[playerId] === null) return '';
+    var n = Number(handicaps[playerId]);
+    return ' <span class="hc" title="Handicap">' + (n > 0 ? '+' + n : String(n)) + '</span>';
   }
 
   /** Score summary in words, e.g. "Best of 5 frames (first to 3)". */
@@ -239,6 +249,7 @@ var League = (function () {
     canEnterResult: canEnterResult,
     myPlayerId: myPlayerId,
     fixtureRow: fixtureRow,
+    handicapText: handicapText,
     bestOfText: bestOfText,
     scoringText: scoringText
   };

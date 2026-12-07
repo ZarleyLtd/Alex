@@ -22,11 +22,15 @@
   /** Club admin pages for the account menu, added as they are built. */
   var CLUB_ADMIN_LINKS = [
     { page: 'competitions.html', label: 'Competitions' },
-    { page: 'players.html', label: 'Players' }
+    { page: 'players.html', label: 'Players' },
+    { page: 'approvals.html', label: 'Approvals' },
+    { page: 'club-accounts.html', label: 'Accounts' },
+    { page: 'club-settings.html', label: 'Club settings' }
   ];
 
   var dialog = null;
   var onKeyDown = null;
+  var onClose = null;
   var readyPromise = null;
 
   /* ---------- storage ---------- */
@@ -244,15 +248,20 @@
     }
     if (dialog && dialog.parentNode) dialog.parentNode.removeChild(dialog);
     dialog = null;
+    var after = onClose;
+    onClose = null;
+    if (after) after();
   }
 
   /**
    * Open a modal card. opts: { title, headerAside (html), body (html), submitLabel, cancelLabel,
-   *   onSubmit(form, btn) -> Promise (reject to show the error), footer (html), className }
+   *   onSubmit(form, btn) -> Promise (reject to show the error), footer (html), className,
+   *   onClose() called once when the dialog goes, however it is closed }
    * Returns the form element.
    */
   function openDialog(opts) {
     closeDialog();
+    onClose = opts.onClose || null;
     closeMobileNav();
     dialog = document.createElement('div');
     dialog.className = 'account-dialog';

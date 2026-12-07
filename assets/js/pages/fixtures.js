@@ -52,7 +52,7 @@ var FixturesPage = (function () {
     }
     var admin = isAdmin();
     if (League.isBracket(comp) && view === 'draw') {
-      box.innerHTML = Bracket.html({ competition: comp, fixtures: all, club: club, admin: admin });
+      box.innerHTML = Bracket.html({ competition: comp, fixtures: all, club: club, admin: admin, handicaps: data.handicaps });
       return;
     }
     var list = filtered();
@@ -69,7 +69,7 @@ var FixturesPage = (function () {
       return '<section class="round">' +
         '<h2 class="round__title">' + esc(r.title) + ' <span class="round__count">' + played + ' of ' + real + ' played</span></h2>' +
         '<ul class="fx-list">' + r.fixtures.map(function (f) {
-          return League.fixtureRow(f, { club: club, admin: admin && !f.isBye, compType: comp.competitionType, groupName: manyGroups ? groupNames[f.groupId] : '' });
+          return League.fixtureRow(f, { club: club, admin: admin && !f.isBye, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
         }).join('') + '</ul></section>';
     }).join('');
   }

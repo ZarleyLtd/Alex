@@ -112,7 +112,7 @@ var CompetitionsPage = (function () {
     }
     var x = c || {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
-      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, displayOrder: 0, notes: ''
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, displayOrder: 0, notes: ''
     };
     var hasFixtures = !isNew && c.fixtureCount > 0;
     var body =
@@ -137,6 +137,7 @@ var CompetitionsPage = (function () {
       '<label class="field"><span class="field__label">Ends</span><input class="field__input" type="date" name="endsOn" value="' + esc(x.endsOn) + '" data-help="comps.dates"></label>' +
       '</div>' +
       '<label class="check"><input type="checkbox" name="isCurrent"' + (x.isCurrent ? ' checked' : '') + ' data-help="comps.current"> Current: shown first on Home, Standings and Fixtures</label>' +
+      '<label class="check"><input type="checkbox" name="useHandicaps"' + (x.useHandicaps ? ' checked' : '') + ' data-help="comps.handicaps"> Handicapped: show each player\'s handicap beside their name</label>' +
       '<label class="field"><span class="field__label">Notes</span><textarea class="field__input" name="notes" rows="3" maxlength="4000" data-help="comps.notes">' + esc(x.notes) + '</textarea></label>';
 
     var form = AccountSession.openDialog({
@@ -158,6 +159,7 @@ var CompetitionsPage = (function () {
           startsOn: el.startsOn.value,
           endsOn: el.endsOn.value,
           isCurrent: el.isCurrent.checked,
+          useHandicaps: el.useHandicaps.checked,
           displayOrder: el.displayOrder.value || 0,
           notes: el.notes.value
         };

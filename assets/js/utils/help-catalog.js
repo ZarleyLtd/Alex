@@ -29,12 +29,87 @@ window.AlexHelpCatalog = {
       title: 'Players',
       body: 'For club admins. The club\'s players: add them one at a time or several at once, rename them, or retire them. Active players count against the club\'s limit.'
     },
+    'approvals': {
+      title: 'Approvals',
+      body: 'For approvers and club admins. Results players have posted wait here until someone approves them. Approve one as it is, or check it first: the photo, the breaks and the score, which you can correct.'
+    },
+    'top-breaks': {
+      title: 'Top breaks',
+      body: 'The highest breaks recorded with snooker results, across the whole club or in one competition.'
+    },
+    'handicaps': {
+      title: 'Handicaps',
+      body: 'Each player\'s handicap now. Club admins set handicaps here, with the date each one counts from; competitions marked as handicapped show them beside the names.'
+    },
+    'rules': {
+      title: 'Rules',
+      body: 'The club\'s rules, written by its club admins in Club settings.'
+    },
+    'club-settings': {
+      title: 'Club settings',
+      body: 'For club admins: the club\'s short name, venue, contact, default game, Home page notes and rules, and how players post results. The name, limits, picture and status are the main admin\'s.'
+    },
+    'club-accounts': {
+      title: 'Accounts',
+      body: 'For club admins: who has an account in the club and their role, invite codes for players and helpers, password reset codes, and removing an account from the club.'
+    },
     'master-clubs': {
       title: 'Clubs',
       body: 'Only the main admin sees this page. Each card is one club, with its usage against its limits. Set up a club, change its limits or picture, invite its first club admin, or delete it.'
     }
   },
   topics: {
+
+    /* ---------- phase 5 ---------- */
+    'chrome.navBreaks': { title: 'Top breaks', body: 'The highest breaks in the club\'s snooker matches.' },
+    'chrome.navHandicaps': { title: 'Handicaps', body: 'Each player\'s current handicap.' },
+    'chrome.navRules': { title: 'Rules', body: 'The club\'s rules.' },
+    'chrome.navApprovals': { title: 'Approvals', body: 'Approvers and club admins: results waiting for approval.' },
+    'chrome.navAccounts': { title: 'Accounts', body: 'Club admins: accounts, roles and invite codes.' },
+    'chrome.navSettings': { title: 'Settings', body: 'Club admins: the club\'s details, notes, rules and result settings.' },
+    'home.pending': { title: 'Waiting for approval', body: 'Shown to approvers and club admins when players have posted results that still need approving.' },
+    'approvals.list': { title: 'Waiting results', body: 'Each result posted by a player and not yet approved, oldest first, with when and by whom it was posted.' },
+    'approvals.approve': { title: 'Approve', body: 'Accept the result as posted. It then counts in the tables.' },
+    'approvals.open': { title: 'Check', body: 'Open the result to see the scorecard photo and breaks, correct the score (saving approves it) or clear it.' },
+    'result.breaks': { title: 'Breaks', body: 'Breaks made in this match (snooker only). Each one is saved as soon as you add it, and appears on Top breaks.' },
+    'result.breakPlayer': { title: 'Who made it', body: 'The player who made the break.' },
+    'result.breakValue': { title: 'Break', body: 'The break\'s score, from 1 to 155.' },
+    'result.breakAdd': { title: 'Add break', body: 'Save this break to the match.' },
+    'result.breakDelete': { title: 'Remove', body: 'Take this break off the match.' },
+    'result.photo': { title: 'Scorecard photo', body: 'A photo of the signed scoresheet, for the approver to check. Only the two players, approvers and club admins can see it.' },
+    'result.photoAdd': { title: 'Add photo', body: 'Take or choose a photo. It is shrunk to about 100 KB and saved straight away, replacing any photo already there.' },
+    'result.photoRemove': { title: 'Remove photo', body: 'Delete the scorecard photo from this match.' },
+    'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
+    'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
+    'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
+    'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap from a date. Their earlier handicaps stay in the history.' },
+    'handicaps.edit': { title: 'Edit', body: 'Change or delete this handicap.' },
+    'handicaps.player': { title: 'Player', body: 'Who the handicap is for.' },
+    'handicaps.value': { title: 'Handicap', body: 'The points the player starts with, for example 14, or a negative number for a penalty.' },
+    'handicaps.date': { title: 'From', body: 'The day the handicap starts to count. A later date replaces it from then on.' },
+    'handicaps.delete': { title: 'Delete', body: 'Remove this handicap from the history. The player\'s previous one counts again.' },
+    'comps.handicaps': { title: 'Handicapped', body: 'Show each player\'s current handicap beside their name in this competition\'s fixtures and draw.' },
+    'rules.edit': { title: 'Edit', body: 'Club admins: change the rules in Club settings.' },
+    'settings.shortName': { title: 'Short name', body: 'A short form of the club\'s name for the header.' },
+    'settings.defaultGame': { title: 'Default game', body: 'The game new competitions start with. Each competition can use any game.' },
+    'settings.venue': { title: 'Venue', body: 'Where the club plays, shown under the club\'s name on Home.' },
+    'settings.contact': { title: 'Contact', body: 'How to reach the club, shown on Home.' },
+    'settings.notes': { title: 'Notes', body: 'News or information for the Home page.' },
+    'settings.rules': { title: 'Rules', body: 'The club\'s rules, shown on the Rules page.' },
+    'settings.playerResults': { title: 'Players post results', body: 'When on, a connected player can post the result of their own match; it waits for an approver. When off, only approvers and club admins enter results.' },
+    'settings.window': { title: 'Hours to change', body: 'How long the two players can still change a result after it is first posted. After that, only approvers and club admins can.' },
+    'settings.save': { title: 'Save settings', body: 'Save every change on this page.' },
+    'accounts.members': { title: 'Members', body: 'Every account in the club, with its role and the player it plays as.' },
+    'accounts.role': { title: 'Role', body: 'Player: posts their own results. Approver: enters and approves any result. Club admin: also runs the admin pages. Player-only needs the account linked to a player.' },
+    'accounts.reset': { title: 'Reset code', body: 'Make a code this person can use to set a new password (Forgot password? on Connect). Only the main admin can do this for a club admin.' },
+    'accounts.remove': { title: 'Remove', body: 'Take the account out of the club. The account and its results stay.' },
+    'accounts.invitePlayer': { title: 'Invite', body: 'Make a code for this player to register with. Their account is linked to them as a player. A new code cancels an older one.' },
+    'accounts.revoke': { title: 'Cancel code', body: 'Stop this code from working.' },
+    'accounts.code': { title: 'Code', body: 'Send it with the club link. It is shown only once.' },
+    'accounts.helperInvite': { title: 'Invite an approver or club admin', body: 'Make a code for someone to join as an approver or club admin, and optionally as one of the players.' },
+    'accounts.helperRole': { title: 'Role', body: 'Approver: enters and approves results. Club admin: also runs competitions, players, accounts and settings.' },
+    'accounts.helperPlayer': { title: 'Also plays as', body: 'Link the new account to a player who has no account yet, or to nobody.' },
+    'accounts.helperLabel': { title: 'Who it is for', body: 'A note so you can tell codes apart in the Unused codes list.' },
 
     /* ---------- menu (club pages) ---------- */
     'chrome.navStandings': { title: 'Standings', body: 'The league tables.' },

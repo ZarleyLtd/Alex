@@ -16,7 +16,7 @@ var Bracket = (function () {
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
-  function side(f, which, me) {
+  function side(f, which, me, hcs) {
     var pid = which === 'a' ? f.playerAId : f.playerBId;
     var name = which === 'a' ? f.playerAName : (f.isBye ? 'Bye' : f.playerBName);
     var score = which === 'a' ? f.scoreA : f.scoreB;
@@ -27,7 +27,7 @@ var Bracket = (function () {
       (played && score < other ? ' is-loser' : '') +
       (!pid ? ' is-tbc' : '') +
       (pid && pid === me ? ' is-me' : '');
-    return '<div class="' + cls + '"><span class="bx__name">' + esc(name || 'TBC') + '</span>' +
+    return '<div class="' + cls + '"><span class="bx__name">' + esc(name || 'TBC') + League.handicapText(hcs, pid) + '</span>' +
       '<span class="bx__score">' + (played ? esc(score) : '') + '</span></div>';
   }
 
@@ -49,7 +49,7 @@ var Bracket = (function () {
     return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +
       (played && !f.resultApproved ? ' is-pending' : '') + '" data-fixture="' + esc(f.fixtureId) + '" title="' + esc(League.matchTitle(f, opts.competition.competitionType)) + '">' +
       '<div class="bx__head"><span>' + esc(head) + '</span>' + (date ? '<span>' + esc(date) + '</span>' : '') + '</div>' +
-      side(f, 'a', me) + side(f, 'b', me) +
+      side(f, 'a', me, opts.handicaps) + side(f, 'b', me, opts.handicaps) +
       (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
       (actions ? '<div class="bx__actions">' + actions + '</div>' : '') +
       '</div>';
