@@ -13,7 +13,7 @@ var AppConfig = {
   CLUB_CACHE_MS: 5 * 60 * 1000,
 
   /** Pages that take ?club=. Links to these keep the club (utils/preserve-club-param.js). */
-  clubPages: ['index.html', 'master-clubs.html'],
+  clubPages: ['index.html', 'standings.html', 'fixtures.html', 'results.html', 'competitions.html', 'players.html', 'master-clubs.html'],
 
   club: null,
   clubError: null,

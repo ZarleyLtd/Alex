@@ -7,6 +7,11 @@
 
   var PAGES = [
     { root: 'home-root', module: 'HomePage' },
+    { root: 'standings-root', module: 'StandingsPage' },
+    { root: 'fixtures-root', module: 'FixturesPage' },
+    { root: 'results-root', module: 'ResultsPage' },
+    { root: 'competitions-root', module: 'CompetitionsPage' },
+    { root: 'players-root', module: 'PlayersPage' },
     { root: 'master-clubs-root', module: 'MasterClubsPage' }
   ];
 

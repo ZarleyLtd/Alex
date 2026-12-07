@@ -9,12 +9,109 @@ window.AlexHelpCatalog = {
       title: 'Home',
       body: 'With a club open, this is the club\'s front page: its picture, notes and competitions. Without one, it is the start page, where you open your club or connect.'
     },
+    standings: {
+      title: 'Standings',
+      body: 'The league tables of the competition chosen at the top, one per group. Your own row is highlighted when you are connected as a player.'
+    },
+    fixtures: {
+      title: 'Fixtures',
+      body: 'Every match in the competition chosen at the top, round by round. Players post their own results here, approvers and club admins enter or change any result, and club admins can add or edit fixtures.'
+    },
+    results: {
+      title: 'Results',
+      body: 'The played matches of the competition chosen at the top, newest first. Results still waiting for approval are marked.'
+    },
+    competitions: {
+      title: 'Competitions',
+      body: 'For club admins. Start leagues and knockouts, choose who plays, make the fixtures, and archive competitions that are over. Competitions that are not archived count against the club\'s limit.'
+    },
+    players: {
+      title: 'Players',
+      body: 'For club admins. The club\'s players: add them one at a time or several at once, rename them, or retire them. Active players count against the club\'s limit.'
+    },
     'master-clubs': {
       title: 'Clubs',
       body: 'Only the main admin sees this page. Each card is one club, with its usage against its limits. Set up a club, change its limits or picture, invite its first club admin, or delete it.'
     }
   },
   topics: {
+
+    /* ---------- menu (club pages) ---------- */
+    'chrome.navStandings': { title: 'Standings', body: 'The league tables.' },
+    'chrome.navFixtures': { title: 'Fixtures', body: 'Every match, round by round, and where results are posted.' },
+    'chrome.navResults': { title: 'Results', body: 'Played matches, newest first.' },
+    'chrome.navCompetitions': { title: 'Competitions', body: 'Club admins: set up competitions, choose who plays and make the fixtures.' },
+    'chrome.navPlayers': { title: 'Players', body: 'Club admins: the club\'s list of players.' },
+
+    /* ---------- standings, fixtures, results ---------- */
+    'standings.comp': { title: 'Competition', body: 'Choose which league to show. Knockouts have no table: see them on the Fixtures page.' },
+    'standings.key': { title: 'How ties are split', body: 'Players level on points are split by frame difference, then by the results between the tied players, then by name. A star marks a row that counts results still waiting for approval.' },
+    'fixtures.comp': { title: 'Competition', body: 'Choose which competition\'s matches to show.' },
+    'fixtures.group': { title: 'Group', body: 'Show one group\'s matches, or every group.' },
+    'fixtures.show': { title: 'Show', body: 'All matches, only the ones still to play, or only the played ones.' },
+    'fixtures.mine': { title: 'My matches', body: 'Show only your own matches. It appears when you are connected as a player in this competition.' },
+    'fixtures.add': { title: 'Add fixture', body: 'Club admins: add a single league match by hand, for example a rearranged or extra match.' },
+    'fixtures.result': { title: 'Result', body: 'Enter or change the score. A player\'s result waits for an approver; an approver\'s or club admin\'s counts straight away.' },
+    'fixtures.edit': { title: 'Edit fixture', body: 'Club admins: change the date or length of the match, and in a league its week and players (only before it has a result).' },
+    'fixtures.fGroup': { title: 'Group', body: 'The league group this match belongs to. The player lists show that group\'s players.' },
+    'fixtures.fWeek': { title: 'Week', body: 'The week number the match is listed under.' },
+    'fixtures.fPlayer': { title: 'Players', body: 'The two players in the match. Choose Bye as the opponent for a week off.' },
+    'fixtures.fDate': { title: 'Date', body: 'When the match is to be played. Optional.' },
+    'fixtures.fBestOf': { title: 'Best of', body: 'How many frames (racks in pool) this match is over. It starts at the competition\'s setting.' },
+    'fixtures.delete': { title: 'Delete fixture', body: 'Removes this match, with its result if it has one. A knockout match can\'t go once a later match it feeds has been played.' },
+    'results.comp': { title: 'Competition', body: 'Choose which competition\'s results to show.' },
+    'result.score': { title: 'Score', body: 'Frames (racks in pool) won by each player. The total can\'t be more than the match is best of, and a knockout match needs a winner.' },
+    'result.date': { title: 'Date played', body: 'The day the match was played.' },
+    'result.approve': { title: 'Approve', body: 'Approvers: accept the posted result as it is, so it counts in the tables.' },
+    'result.clear': { title: 'Clear result', body: 'Removes the score, so the match is unplayed again. A knockout result can\'t be cleared once the next match it feeds has been played.' },
+
+    /* ---------- competitions ---------- */
+    'comps.new': { title: 'New competition', body: 'Start a league, knockout or double-elimination competition. It counts against the club\'s competition limit.' },
+    'comps.usage': { title: 'Competitions in use', body: 'How many competitions are not archived, against the limit the main admin set for the club.' },
+    'comps.showArchived': { title: 'Show archived', body: 'Also list competitions that have been archived, so one can be brought back.' },
+    'comps.manage': { title: 'Manage', body: 'Edit the competition, its groups and players, and make its fixtures.' },
+    'comps.restore': { title: 'Bring back', body: 'Un-archive the competition. It counts against the limit again, so there must be room.' },
+    'comps.back': { title: 'All competitions', body: 'Back to the list of competitions.' },
+    'comps.edit': { title: 'Edit', body: 'Change the name, format, game, match length, scoring, dates or notes.' },
+    'comps.archive': { title: 'Archive', body: 'Put a finished competition away. Its results are kept, it leaves the club\'s pages, and it stops counting against the limit.' },
+    'comps.delete': { title: 'Delete', body: 'Delete the competition with its fixtures. One with results asks you to type its name first.' },
+    'comps.deleteConfirm': { title: 'Confirm delete', body: 'Type the competition\'s name exactly. This is a guard against deleting results by mistake.' },
+    'comps.name': { title: 'Name', body: 'What the competition is called on every page.' },
+    'comps.type': { title: 'Format', body: 'League: everyone in a group plays everyone. Knockout: lose once and you are out. Double elimination: you are out after two losses.' },
+    'comps.game': { title: 'Game', body: 'Snooker or a pool game. Any competition can use any game; pool counts racks instead of frames.' },
+    'comps.bestOf': { title: 'Best of', body: 'How many frames (racks in pool) a match is over, an odd number. Single fixtures can be changed.' },
+    'comps.order': { title: 'Order on lists', body: 'Where the competition comes in lists. Lower numbers come first; current competitions always come before the rest.' },
+    'comps.pointsPerWin': { title: 'Points for a win', body: 'League points for winning a match.' },
+    'comps.pointsPerFrame': { title: 'Points per frame won', body: 'League points for each frame (rack) won, win or lose. Use with or instead of points for a win.' },
+    'comps.dates': { title: 'Dates', body: 'When the competition runs. Optional, and shown for information.' },
+    'comps.current': { title: 'Current', body: 'Current competitions are shown first and are the ones pages open on.' },
+    'comps.notes': { title: 'Notes', body: 'Anything players should know, such as the entry fee or the prize.' },
+    'comps.groupAdd': { title: 'Add group', body: 'Split the league into groups (divisions). Each group has its own fixtures and table.' },
+    'comps.groupRename': { title: 'Rename', body: 'Change the group\'s name.' },
+    'comps.groupDelete': { title: 'Delete group', body: 'Remove an empty group. Move its players to another group first.' },
+    'comps.groupName': { title: 'Group name', body: 'Shown as the heading of the group\'s table, for example "Division 1".' },
+    'comps.rosterTick': { title: 'Playing', body: 'Tick each player who plays in this competition, then save.' },
+    'comps.rosterGroup': { title: 'Group', body: 'Which group the player is in, or Not playing. Save when done.' },
+    'comps.seed': { title: 'Seed', body: 'Optional. Seed 1 is the top seed. Seeded players are kept apart in the draw and get any byes first.' },
+    'comps.rosterSave': { title: 'Save players', body: 'Saves who plays (and their groups or seeds). Players who already have fixtures can\'t be taken out.' },
+    'comps.rosterSearch': { title: 'Find', body: 'Narrow the list to names containing what you type.' },
+    'comps.generate': { title: 'Generate fixtures', body: 'Makes every match: a round robin for each league group, or the draw for a knockout.' },
+    'comps.regenerate': { title: 'Generate again', body: 'Replaces the fixtures with a fresh set. Only possible while no match has a result.' },
+    'comps.doubleRoundRobin': { title: 'Each pair plays twice', body: 'Every pair of players meets twice instead of once.' },
+    'comps.deleteFixtures': { title: 'Delete all fixtures', body: 'Removes every fixture so you can change the format or start again. Only possible while no match has a result.' },
+    'comps.openFixtures': { title: 'Open fixtures', body: 'Go to this competition on the Fixtures page.' },
+
+    /* ---------- players ---------- */
+    'players.new': { title: 'Add player', body: 'Add one player to the club. Active players count against the club\'s player limit.' },
+    'players.bulk': { title: 'Add several', body: 'Paste a list of names, one per line. Names already in the club are skipped.' },
+    'players.bulkNames': { title: 'Names', body: 'One player per line.' },
+    'players.usage': { title: 'Active players', body: 'How many players are active, against the limit the main admin set for the club. Retired players don\'t count.' },
+    'players.search': { title: 'Find', body: 'Narrow the list to names containing what you type.' },
+    'players.showRetired': { title: 'Show retired', body: 'Also list players who have been retired.' },
+    'players.edit': { title: 'Edit', body: 'Rename the player, retire them or bring them back, or delete them.' },
+    'players.name': { title: 'Name', body: 'As it appears in fixtures and tables.' },
+    'players.active': { title: 'Active', body: 'Untick to retire the player: their results stay, but they aren\'t offered for new competitions and don\'t count against the limit.' },
+    'players.delete': { title: 'Delete player', body: 'Only for a player with no matches, breaks or account, such as one added by mistake.' },
     /* ---------- chrome ---------- */
     'chrome.hatTip': {
       title: 'Alex tips his hat',

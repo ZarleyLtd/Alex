@@ -1,0 +1,584 @@
+/**
+ * competitions.html (club admin): the club's competitions against its competition limit.
+ * List view: create, archive or bring back. Manage view (?comp=): edit, groups (leagues),
+ * who plays (group per player, or tick and seed for a knockout), generate or delete fixtures,
+ * delete the competition.
+ */
+var CompetitionsPage = (function () {
+  'use strict';
+
+  var esc = Formatters.escapeHtml;
+  var club = null;
+  var comps = [];
+  var current = null;   // { comp, groups, roster, players } in the manage view
+
+  function brief(text, anchor) {
+    BriefMessage.show(text, anchor || document.body, { durationMs: 1400 });
+  }
+
+  function fail(err) {
+    BriefMessage.show(err.message || String(err), document.body, { durationMs: 2600 });
+  }
+
+  function find(compId) {
+    return comps.filter(function (c) { return c.compId === compId; })[0] || null;
+  }
+
+  function liveCount() {
+    return comps.filter(function (c) { return !c.archived; }).length;
+  }
+
+  function max() {
+    return club.limits ? club.limits.maxCompetitions : 0;
+  }
+
+  function isFull() {
+    return max() > 0 && liveCount() >= max();
+  }
+
+  function metaText(c) {
+    var bits = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), League.bestOfText(c.bestOf, c.gameType)];
+    if (c.competitionType === 'league') bits.push(League.scoringText(c));
+    return bits.join(' · ');
+  }
+
+  /* ---------- list view ---------- */
+
+  function renderList() {
+    var usage = document.getElementById('comp-usage');
+    usage.innerHTML = 'Competitions in use: <strong' + (isFull() ? ' class="is-full"' : '') + '>' + esc(Formatters.limitText(liveCount(), max())) + '</strong>. Archived ones don\'t count.' +
+      (isFull() ? ' To start another, archive one or ask the main admin to raise the limit.' : '');
+    var showArchived = document.getElementById('show-archived').checked;
+    var list = comps.filter(function (c) { return showArchived || !c.archived; });
+    var box = document.getElementById('comp-list');
+    if (!comps.length) {
+      box.innerHTML = '<p class="muted">No competitions yet. Use <strong>New competition</strong> to start one.</p>';
+      return;
+    }
+    box.innerHTML = list.length ? '<ul class="admin-rows">' + list.map(function (c) {
+      var progress = c.fixtureCount ? c.playedCount + ' of ' + c.fixtureCount + ' matches played' : 'no fixtures yet';
+      return '<li class="admin-row' + (c.archived ? ' is-retired' : '') + '" data-comp="' + esc(c.compId) + '">' +
+        '<div class="admin-row__main"><span class="admin-row__name">' + esc(c.name) + '</span>' +
+        (c.archived ? ' <span class="badge badge--suspended">Archived</span>' : c.isCurrent ? ' <span class="badge">Current</span>' : '') +
+        '<span class="admin-row__meta">' + esc(metaText(c)) + '</span>' +
+        '<span class="admin-row__meta">' + c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') + ' · ' + esc(progress) + '</span>' +
+        '</div><div class="admin-row__actions">' +
+        (c.archived
+          ? '<button type="button" class="btn btn--small" data-act="restore" data-help="comps.restore">Bring back</button>'
+          : '<button type="button" class="btn btn--small btn--primary" data-act="manage" data-help="comps.manage">Manage</button>') +
+        '</div></li>';
+    }).join('') + '</ul>' : '<p class="muted">Every competition is archived. Tick <strong>Show archived</strong> to see them.</p>';
+  }
+
+  function loadComps() {
+    return ApiClient.get('getCompetitions', { archived: 1 }).then(function (res) {
+      comps = res.competitions || [];
+    });
+  }
+
+  function showList() {
+    current = null;
+    League.setCompInQuery('');
+    document.getElementById('comp-manage-view').hidden = true;
+    document.getElementById('comp-list-view').hidden = false;
+    renderList();
+    window.scrollTo(0, 0);
+  }
+
+  /* ---------- create / edit ---------- */
+
+  function options(map, selected) {
+    return Object.keys(map).map(function (k) {
+      return '<option value="' + esc(k) + '"' + (k === selected ? ' selected' : '') + '>' + esc(map[k]) + '</option>';
+    }).join('');
+  }
+
+  function bestOfOptions(selected) {
+    var out = '';
+    for (var n = 1; n <= 25; n += 2) out += '<option value="' + n + '"' + (n === selected ? ' selected' : '') + '>' + n + '</option>';
+    return out;
+  }
+
+  function openEdit(c) {
+    var isNew = !c;
+    if (isNew && isFull()) {
+      ConfirmDialog.show({
+        title: 'Competition limit reached',
+        message: 'The club has ' + liveCount() + ' of ' + max() + ' competitions. Archive one, or ask the main admin to raise the limit.',
+        confirmLabel: 'OK',
+        cancelLabel: 'Close'
+      });
+      return;
+    }
+    var x = c || {
+      name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, displayOrder: 0, notes: ''
+    };
+    var hasFixtures = !isNew && c.fixtureCount > 0;
+    var body =
+      '<label class="field"><span class="field__label">Name</span><input class="field__input" name="name" maxlength="120" required value="' + esc(x.name) + '" placeholder="e.g. Winter League" data-help="comps.name"></label>' +
+      '<div class="field-row">' +
+      '<label class="field"><span class="field__label">Format</span><select class="field__input" name="competitionType" data-help="comps.type"' + (hasFixtures ? ' disabled' : '') + '>' +
+      options({ league: 'League', knockout: 'Knockout', 'double-eliminator': 'Double elimination' }, x.competitionType) + '</select>' +
+      (hasFixtures ? '<span class="field__hint">Delete the fixtures to change the format.</span>' : '') + '</label>' +
+      '<label class="field"><span class="field__label">Game</span><select class="field__input" name="gameType" data-help="comps.game">' + options(Formatters.GAME_LABELS, x.gameType) + '</select></label>' +
+      '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="comps.bestOf">' + bestOfOptions(x.bestOf) + '</select>' +
+      '<span class="field__hint">Frames (racks in pool) per match. Single matches can be changed later.</span></label>' +
+      '<label class="field"><span class="field__label">Order on lists</span><input class="field__input" name="displayOrder" type="number" min="-1000" max="1000" step="1" value="' + esc(x.displayOrder) + '" data-help="comps.order">' +
+      '<span class="field__hint">Lower numbers come first.</span></label>' +
+      '</div>' +
+      '<div class="field-row js-scoring">' +
+      '<label class="field"><span class="field__label">Points for a win</span><input class="field__input" name="pointsPerWin" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerWin) + '" data-help="comps.pointsPerWin"></label>' +
+      '<label class="field"><span class="field__label">Points per frame won</span><input class="field__input" name="pointsPerFrame" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerFrame) + '" data-help="comps.pointsPerFrame"></label>' +
+      '</div>' +
+      '<p class="field__hint js-scoring">2 and 0 scores wins only; 0 and 1 scores a point for every frame won. Ties are split by frame difference, then the results between the tied players.</p>' +
+      '<div class="field-row">' +
+      '<label class="field"><span class="field__label">Starts</span><input class="field__input" type="date" name="startsOn" value="' + esc(x.startsOn) + '" data-help="comps.dates"></label>' +
+      '<label class="field"><span class="field__label">Ends</span><input class="field__input" type="date" name="endsOn" value="' + esc(x.endsOn) + '" data-help="comps.dates"></label>' +
+      '</div>' +
+      '<label class="check"><input type="checkbox" name="isCurrent"' + (x.isCurrent ? ' checked' : '') + ' data-help="comps.current"> Current: shown first on Home, Standings and Fixtures</label>' +
+      '<label class="field"><span class="field__label">Notes</span><textarea class="field__input" name="notes" rows="3" maxlength="4000" data-help="comps.notes">' + esc(x.notes) + '</textarea></label>';
+
+    var form = AccountSession.openDialog({
+      title: isNew ? 'New competition' : 'Edit competition',
+      className: 'account-dialog__card--wide',
+      body: body,
+      submitLabel: isNew ? 'Create' : 'Save',
+      onSubmit: function (fm) {
+        var el = fm.elements;
+        var name = el.name.value.trim();
+        if (!name) throw new Error('Enter a name.');
+        var payload = {
+          name: name,
+          competitionType: el.competitionType.value,
+          gameType: el.gameType.value,
+          bestOf: Number(el.bestOf.value),
+          pointsPerWin: el.pointsPerWin.value,
+          pointsPerFrame: el.pointsPerFrame.value,
+          startsOn: el.startsOn.value,
+          endsOn: el.endsOn.value,
+          isCurrent: el.isCurrent.checked,
+          displayOrder: el.displayOrder.value || 0,
+          notes: el.notes.value
+        };
+        if (!isNew) payload.compId = c.compId;
+        return ApiClient.post('upsertCompetition', payload).then(function (res) {
+          AccountSession.closeDialog();
+          brief(isNew ? 'Competition created' : 'Saved');
+          return loadComps().then(function () { return showManage(res.competition.compId); });
+        });
+      }
+    });
+    var typeSel = form.elements.competitionType;
+    var syncScoring = function () {
+      var league = typeSel.value === 'league';
+      Array.prototype.forEach.call(form.querySelectorAll('.js-scoring'), function (n) { n.hidden = !league; });
+    };
+    typeSel.addEventListener('change', syncScoring);
+    syncScoring();
+  }
+
+  /* ---------- archive, restore, delete ---------- */
+
+  function setArchived(c, archived) {
+    return WorkingIndicator.withWorking(ApiClient.post('setCompetitionArchived', { compId: c.compId, archived: archived }), 'Saving…')
+      .then(function () {
+        brief(archived ? 'Archived' : 'Brought back');
+        return loadComps();
+      })
+      .then(showList)
+      .catch(fail);
+  }
+
+  function confirmArchive(c) {
+    ConfirmDialog.show({
+      title: 'Archive ' + c.name + '?',
+      message: 'It leaves the club\'s pages and stops counting against the limit. Its results are kept, and you can bring it back later.',
+      confirmLabel: 'Archive'
+    }).then(function (yes) { if (yes) setArchived(c, true); });
+  }
+
+  function deleteComp(c, confirmName) {
+    var payload = { compId: c.compId };
+    if (confirmName) payload.confirm = confirmName;
+    return ApiClient.post('deleteCompetition', payload).then(function () {
+      AccountSession.closeDialog();
+      brief('Competition deleted');
+      return loadComps().then(showList);
+    });
+  }
+
+  function confirmDelete(c) {
+    ConfirmDialog.show({
+      title: 'Delete ' + c.name + '?',
+      message: 'Its groups, players list and fixtures are deleted. This can\'t be undone. To keep the results, archive it instead.',
+      confirmLabel: 'Delete',
+      danger: true
+    }).then(function (yes) {
+      if (!yes) return;
+      WorkingIndicator.withWorking(deleteComp(c), 'Deleting…').catch(function (err) {
+        if (err.code !== 'CONFIRM_REQUIRED') return fail(err);
+        AccountSession.openDialog({
+          title: 'Delete a competition with results',
+          body: '<p>' + esc(c.name) + ' has results. Type its name to delete it with every result.</p>' +
+            '<label class="field"><span class="field__label">Competition name</span><input class="field__input" name="confirm" autocomplete="off" data-help="comps.deleteConfirm"></label>',
+          submitLabel: 'Delete everything',
+          onSubmit: function (fm) {
+            var typed = fm.elements.confirm.value.trim();
+            if (typed !== c.name) throw new Error('Type the name exactly: ' + c.name);
+            return deleteComp(c, typed);
+          }
+        });
+      });
+    });
+  }
+
+  /* ---------- manage view ---------- */
+
+  function loadManage(compId) {
+    return Promise.all([
+      ApiClient.get('getCompetitionGroups', { compId: compId }),
+      ApiClient.get('getPlayers', { comp: compId }),
+      ApiClient.get('getPlayers')
+    ]).then(function (r) {
+      var c = find(compId) || r[0].competition;
+      current = { comp: c, groups: r[0].groups || [], roster: r[1].players || [], players: r[2].players || [] };
+    });
+  }
+
+  function showManage(compId) {
+    return loadManage(compId).then(function () {
+      League.setCompInQuery(compId);
+      document.getElementById('comp-list-view').hidden = true;
+      document.getElementById('comp-manage-view').hidden = false;
+      renderManage();
+      window.scrollTo(0, 0);
+    }).catch(function (err) {
+      fail(err);
+      showList();
+    });
+  }
+
+  function refreshManage() {
+    var id = current.comp.compId;
+    return loadComps().then(function () { return loadManage(id); }).then(renderManage);
+  }
+
+  function groupsSection() {
+    var c = current.comp;
+    if (League.isBracket(c)) return '';
+    return '<section class="section card manage__groups">' +
+      '<div class="manage__head"><h2>Groups</h2>' +
+      '<button type="button" class="btn btn--small" data-act="group-add" data-help="comps.groupAdd">Add group</button></div>' +
+      '<p class="muted small">Each group plays its own round robin and has its own table. Most leagues need just one.</p>' +
+      '<ul class="admin-rows">' + current.groups.map(function (g) {
+        return '<li class="admin-row" data-group="' + esc(g.groupId) + '">' +
+          '<div class="admin-row__main"><span class="admin-row__name">' + esc(g.name) + '</span>' +
+          '<span class="admin-row__meta">' + g.playerCount + ' player' + (g.playerCount === 1 ? '' : 's') + '</span></div>' +
+          '<div class="admin-row__actions">' +
+          '<button type="button" class="btn btn--small" data-act="group-rename" data-help="comps.groupRename">Rename</button>' +
+          (current.groups.length > 1 ? '<button type="button" class="btn btn--small btn--quiet" data-act="group-delete" data-help="comps.groupDelete">Delete</button>' : '') +
+          '</div></li>';
+      }).join('') + '</ul></section>';
+  }
+
+  function rosterRows() {
+    var c = current.comp;
+    var bracket = League.isBracket(c);
+    var byId = {};
+    current.roster.forEach(function (r) { byId[r.playerId] = r; });
+    var list = current.players.filter(function (p) { return p.active || byId[p.playerId]; });
+    if (!list.length) {
+      return '<p class="muted">The club has no players yet. Add them on the <a href="' + esc(AppConfig.pageUrl('players.html')) + '">Players</a> page.</p>';
+    }
+    var groupOpts = function (sel) {
+      return '<option value="">Not playing</option>' + current.groups.map(function (g) {
+        return '<option value="' + esc(g.groupId) + '"' + (g.groupId === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+      }).join('');
+    };
+    return '<ul class="roster">' + list.map(function (p) {
+      var r = byId[p.playerId];
+      var label = '<span class="roster__name">' + esc(p.playerName) + (p.active ? '' : ' <span class="badge badge--suspended">Retired</span>') + '</span>';
+      if (bracket) {
+        return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' +
+          '<label class="roster__tick"><input type="checkbox" class="js-in"' + (r ? ' checked' : '') + ' data-help="comps.rosterTick"> ' + label + '</label>' +
+          '<label class="roster__seed"><span class="visually-hidden">Seed for ' + esc(p.playerName) + '</span>' +
+          '<input type="number" class="field__input js-seed" min="1" max="1024" step="1" placeholder="Seed" value="' + (r && r.seed ? r.seed : '') + '" data-help="comps.seed"></label></li>';
+      }
+      if (current.groups.length === 1) {
+        return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' +
+          '<label class="roster__tick"><input type="checkbox" class="js-in" value="' + esc(current.groups[0].groupId) + '"' + (r ? ' checked' : '') + ' data-help="comps.rosterTick"> ' + label + '</label></li>';
+      }
+      return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' + label +
+        '<label class="roster__group"><span class="visually-hidden">Group for ' + esc(p.playerName) + '</span>' +
+        '<select class="field__input js-group" data-help="comps.rosterGroup">' + groupOpts(r ? r.groupId : '') + '</select></label></li>';
+    }).join('') + '</ul>';
+  }
+
+  function playersSection() {
+    var c = current.comp;
+    var bracket = League.isBracket(c);
+    var hint = bracket
+      ? 'Tick who is in the draw. Seeds are optional: seeded players are kept apart and get any byes first.'
+      : current.groups.length > 1 ? 'Choose each player\'s group.' : 'Tick who plays in this league.';
+    return '<section class="section card manage__players">' +
+      '<div class="manage__head"><h2>Players <span class="muted small js-roster-count">' + current.roster.length + ' in</span></h2>' +
+      '<button type="button" class="btn btn--small btn--primary" data-act="roster-save" data-help="comps.rosterSave">Save players</button></div>' +
+      '<p class="muted small">' + esc(hint) + (c.fixtureCount ? ' Players who already have fixtures can\'t be taken out.' : '') + '</p>' +
+      '<label class="filter-bar__item filter-bar__item--grow"><span>Find</span><input type="search" class="field__input js-roster-search" placeholder="Name" autocomplete="off" data-help="comps.rosterSearch"></label>' +
+      rosterRows() + '</section>';
+  }
+
+  function fixturesSection() {
+    var c = current.comp;
+    var link = '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: c.compId })) + '" data-help="comps.openFixtures">Open fixtures</a>';
+    var body;
+    if (!c.fixtureCount) {
+      body = '<p>No fixtures yet. When the players are in, generate them: ' +
+        (League.isBracket(c)
+          ? (c.competitionType === 'knockout' ? 'a knockout draw' : 'a double-elimination draw (winners and losers sides)') + ', with byes if the numbers aren\'t a power of two.'
+          : 'every player in a group meets every other, week by week (one player rests each week when a group has an odd number).') + '</p>' +
+        (League.isBracket(c) ? '' : '<label class="check"><input type="checkbox" class="js-double" data-help="comps.doubleRoundRobin"> Each pair plays twice</label>') +
+        '<p><button type="button" class="btn btn--primary" data-act="generate" data-help="comps.generate">Generate fixtures</button></p>';
+    } else if (!c.playedCount) {
+      body = '<p>' + c.fixtureCount + ' fixtures, none played yet. If the players have changed, generate them again.</p>' +
+        (League.isBracket(c) ? '' : '<label class="check"><input type="checkbox" class="js-double" data-help="comps.doubleRoundRobin"> Each pair plays twice</label>') +
+        '<p class="btn-row"><button type="button" class="btn" data-act="generate" data-help="comps.regenerate">Generate again</button>' +
+        '<button type="button" class="btn btn--quiet" data-act="fixtures-delete" data-help="comps.deleteFixtures">Delete all fixtures</button>' + link + '</p>';
+    } else {
+      body = '<p>' + c.playedCount + ' of ' + c.fixtureCount + ' matches played. Fixtures can\'t be generated again once there are results; add or change single fixtures on the Fixtures page.</p>' +
+        '<p class="btn-row">' + link + '</p>';
+    }
+    return '<section class="section card manage__fixtures"><h2>Fixtures</h2>' + body + '</section>';
+  }
+
+  function renderManage() {
+    var c = current.comp;
+    var view = document.getElementById('comp-manage-view');
+    view.innerHTML =
+      '<p class="back-link"><a href="#" data-act="back" data-help="comps.back">&larr; All competitions</a></p>' +
+      '<div class="page-head"><h1>' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h1>' +
+      '<div class="page-head__actions">' +
+      '<button type="button" class="btn btn--small" data-act="edit" data-help="comps.edit">Edit</button>' +
+      '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
+      '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +
+      '</div></div>' +
+      '<p class="muted">' + esc(metaText(c)) + (c.startsOn ? ' · from ' + esc(Formatters.formatDate(c.startsOn)) : '') + (c.endsOn ? ' to ' + esc(Formatters.formatDate(c.endsOn)) : '') + '</p>' +
+      (c.notes ? '<div class="small">' + Formatters.paragraphs(c.notes) + '</div>' : '') +
+      groupsSection() + playersSection() + fixturesSection();
+  }
+
+  /* ---------- manage actions ---------- */
+
+  function nextGroupId() {
+    var used = {};
+    current.groups.forEach(function (g) { used[g.groupId] = true; });
+    for (var i = 0; i < 26; i++) {
+      var id = String.fromCharCode(65 + i);
+      if (!used[id]) return id;
+    }
+    return 'G' + (current.groups.length + 1);
+  }
+
+  function openGroup(g) {
+    var isNew = !g;
+    var newId = isNew ? nextGroupId() : g.groupId;
+    AccountSession.openDialog({
+      title: isNew ? 'Add group' : 'Rename group',
+      body: '<label class="field"><span class="field__label">Name</span><input class="field__input" name="name" maxlength="60" value="' + esc(isNew ? 'Group ' + newId : g.name) + '" data-help="comps.groupName"></label>',
+      submitLabel: isNew ? 'Add' : 'Save',
+      onSubmit: function (fm) {
+        var name = fm.elements.name.value.trim();
+        if (!name) throw new Error('Enter a name.');
+        return ApiClient.post('upsertCompetitionGroup', {
+          compId: current.comp.compId,
+          groupId: isNew ? '' : g.groupId,
+          newGroupId: newId,
+          name: name,
+          displayOrder: isNew ? current.groups.length + 1 : g.displayOrder
+        }).then(function () {
+          AccountSession.closeDialog();
+          brief(isNew ? 'Group added' : 'Saved');
+          return refreshManage();
+        });
+      }
+    });
+  }
+
+  function deleteGroup(g) {
+    ConfirmDialog.show({
+      title: 'Delete ' + g.name + '?',
+      message: 'Only an empty group can be deleted: move its players to another group first.',
+      confirmLabel: 'Delete',
+      danger: true
+    }).then(function (yes) {
+      if (!yes) return;
+      WorkingIndicator.withWorking(ApiClient.post('deleteCompetitionGroup', { compId: current.comp.compId, groupId: g.groupId }), 'Deleting…')
+        .then(function () { brief('Group deleted'); return refreshManage(); })
+        .catch(fail);
+    });
+  }
+
+  /** Read the roster form: { groupId: [playerIds] } plus seeds for a knockout. */
+  function readRoster(view) {
+    var bracket = League.isBracket(current.comp);
+    var byGroup = {};
+    var seeds = {};
+    var groupIds = bracket ? ['ko'] : current.groups.map(function (g) { return g.groupId; });
+    groupIds.forEach(function (id) { byGroup[id] = []; });
+    Array.prototype.forEach.call(view.querySelectorAll('.roster__row'), function (row) {
+      var id = row.getAttribute('data-player');
+      var tick = row.querySelector('.js-in');
+      var sel = row.querySelector('.js-group');
+      var gid = '';
+      if (sel) gid = sel.value;
+      else if (tick && tick.checked) gid = bracket ? 'ko' : tick.value;
+      if (gid && byGroup[gid]) byGroup[gid].push(id);
+      var seed = row.querySelector('.js-seed');
+      if (seed && tick && tick.checked) seeds[id] = seed.value.trim();
+    });
+    return { byGroup: byGroup, seeds: seeds };
+  }
+
+  function saveRoster(btn, view) {
+    var compId = current.comp.compId;
+    var form = readRoster(view);
+    var seedErr = Object.keys(form.seeds).some(function (id) {
+      var v = form.seeds[id];
+      return v !== '' && !(Number.isInteger(Number(v)) && Number(v) >= 1);
+    });
+    if (seedErr) { fail(new Error('Seeds are whole numbers from 1.')); return; }
+    var before = {};
+    current.roster.forEach(function (r) { before[r.playerId] = r; });
+    // One call per group; a player moved between groups is simply re-filed by the second call.
+    var gids = Object.keys(form.byGroup);
+    btn.disabled = true;
+    var work = gids.reduce(function (p, gid) {
+      return p.then(function () {
+        return ApiClient.post('setGroupRoster', { compId: compId, groupId: gid, playerIds: form.byGroup[gid] });
+      });
+    }, Promise.resolve());
+    Object.keys(form.seeds).forEach(function (id) {
+      var now = form.seeds[id] === '' ? '' : Number(form.seeds[id]);
+      var was = before[id] && before[id].seed ? before[id].seed : '';
+      if (now === was) return;
+      work = work.then(function () {
+        return ApiClient.post('setCompetitionPlayer', { compId: compId, playerId: id, groupId: 'ko', seed: now });
+      });
+    });
+    WorkingIndicator.withWorking(work, 'Saving players…')
+      .then(function () { brief('Players saved', btn); return refreshManage(); })
+      .catch(function (err) { fail(err); return refreshManage(); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  function generate(btn, view) {
+    var c = current.comp;
+    var again = c.fixtureCount > 0;
+    var dbl = view.querySelector('.js-double');
+    var run = function () {
+      WorkingIndicator.withWorking(ApiClient.post('generateFixtures', {
+        compId: c.compId, regenerate: again, doubleRoundRobin: !!(dbl && dbl.checked)
+      }), 'Making fixtures…')
+        .then(function (res) { brief(res.created + ' fixtures made', btn); return refreshManage(); })
+        .catch(fail);
+    };
+    if (!again) return run();
+    ConfirmDialog.show({
+      title: 'Generate the fixtures again?',
+      message: 'The ' + c.fixtureCount + ' fixtures there now are replaced, with any dates you set.',
+      confirmLabel: 'Generate again'
+    }).then(function (yes) { if (yes) run(); });
+  }
+
+  function deleteFixtures(btn) {
+    var c = current.comp;
+    ConfirmDialog.show({
+      title: 'Delete all ' + c.fixtureCount + ' fixtures?',
+      message: 'The players stay in the competition.',
+      confirmLabel: 'Delete them',
+      danger: true
+    }).then(function (yes) {
+      if (!yes) return;
+      WorkingIndicator.withWorking(ApiClient.post('deleteAllFixtures', { compId: c.compId }), 'Deleting…')
+        .then(function () { brief('Fixtures deleted', btn); return refreshManage(); })
+        .catch(fail);
+    });
+  }
+
+  function onManageClick(ev) {
+    var btn = ev.target.closest('[data-act]');
+    if (!btn || !current) return;
+    var act = btn.getAttribute('data-act');
+    var view = document.getElementById('comp-manage-view');
+    var groupRow = btn.closest('[data-group]');
+    var g = groupRow && current.groups.filter(function (x) { return x.groupId === groupRow.getAttribute('data-group'); })[0];
+    if (act === 'back') { ev.preventDefault(); showList(); }
+    else if (act === 'edit') openEdit(current.comp);
+    else if (act === 'archive') confirmArchive(current.comp);
+    else if (act === 'delete') confirmDelete(current.comp);
+    else if (act === 'group-add') openGroup(null);
+    else if (act === 'group-rename' && g) openGroup(g);
+    else if (act === 'group-delete' && g) deleteGroup(g);
+    else if (act === 'roster-save') saveRoster(btn, view);
+    else if (act === 'generate') generate(btn, view);
+    else if (act === 'fixtures-delete') deleteFixtures(btn);
+  }
+
+  function onManageInput(ev) {
+    var view = document.getElementById('comp-manage-view');
+    if (ev.target.classList.contains('js-roster-search')) {
+      var q = ev.target.value.trim().toLowerCase();
+      Array.prototype.forEach.call(view.querySelectorAll('.roster__row'), function (row) {
+        row.hidden = !!q && row.getAttribute('data-name').indexOf(q) === -1;
+      });
+      return;
+    }
+    if (ev.target.classList.contains('js-in') || ev.target.classList.contains('js-group')) {
+      var n = 0;
+      Array.prototype.forEach.call(view.querySelectorAll('.roster__row'), function (row) {
+        var t = row.querySelector('.js-in');
+        var s = row.querySelector('.js-group');
+        if ((t && t.checked) || (s && s.value)) n++;
+      });
+      var count = view.querySelector('.js-roster-count');
+      if (count) count.textContent = n + ' in (not saved)';
+    }
+  }
+
+  /* ---------- start ---------- */
+
+  function init() {
+    requireClub({ mainElId: 'page-content' }).then(function (r) {
+      if (!r.ok) return;
+      club = r.club;
+      return AccountSession.gatePage({ role: 'clubAdmin', content: '#page-content' }).then(function (ok) {
+        if (!ok) return;
+        document.getElementById('comp-new').addEventListener('click', function () { openEdit(null); });
+        document.getElementById('show-archived').addEventListener('change', renderList);
+        document.getElementById('comp-list').addEventListener('click', function (ev) {
+          var btn = ev.target.closest('button[data-act]');
+          if (!btn) return;
+          var c = find(btn.closest('[data-comp]').getAttribute('data-comp'));
+          if (!c) return;
+          if (btn.getAttribute('data-act') === 'manage') showManage(c.compId);
+          else if (btn.getAttribute('data-act') === 'restore') setArchived(c, false);
+        });
+        var view = document.getElementById('comp-manage-view');
+        view.addEventListener('click', onManageClick);
+        view.addEventListener('input', onManageInput);
+        view.addEventListener('change', onManageInput);
+        return loadComps().then(function () {
+          var wanted = League.compFromQuery();
+          var c = wanted && find(wanted);
+          if (c && !c.archived) return showManage(c.compId);
+          showList();
+        });
+      }).catch(function (err) {
+        document.getElementById('comp-list').innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>';
+      });
+    });
+  }
+
+  return { init: init };
+})();

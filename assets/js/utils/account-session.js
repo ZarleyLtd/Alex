@@ -20,7 +20,10 @@
   var RECHECK_MS = 5 * 60 * 1000;
 
   /** Club admin pages for the account menu, added as they are built. */
-  var CLUB_ADMIN_LINKS = [];
+  var CLUB_ADMIN_LINKS = [
+    { page: 'competitions.html', label: 'Competitions' },
+    { page: 'players.html', label: 'Players' }
+  ];
 
   var dialog = null;
   var onKeyDown = null;
