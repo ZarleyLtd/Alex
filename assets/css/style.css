@@ -583,7 +583,6 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bx__side.is-winner .bx__score { background: var(--baize-deep); color: var(--ivory); }
 .bx__side.is-loser .bx__name { font-weight: 400; color: var(--ink-soft); }
 .bx__side.is-tbc .bx__name { font-weight: 400; font-style: italic; color: var(--ink-soft); }
-.bx__side.is-me .bx__name { text-decoration: underline; text-decoration-color: var(--brass); text-decoration-thickness: 2px; }
 .bx__note { padding: 0 8px 4px; font-size: 0.72rem; font-weight: 700; color: var(--brass-deep); }
 
 /* ---------- standings ---------- */
