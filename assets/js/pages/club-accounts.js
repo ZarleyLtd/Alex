@@ -111,17 +111,22 @@ var ClubAccountsPage = (function () {
 
   /* ---------- codes ---------- */
 
-  function showCode(title, intro, code, expiresAt, withLink) {
-    CodeDialog.show({ title: title, intro: intro, code: code, expiresAt: expiresAt, link: withLink ? clubLink() : '' });
+  /** An invite: the link carries the code; Share sends the link, the code and what to do. */
+  function showInvite(title, intro, res, what) {
+    var link = CodeDialog.inviteLink(clubLink(), res.code);
+    CodeDialog.show({
+      title: title, intro: intro, code: res.code, expiresAt: res.expiresAt, link: link,
+      message: CodeDialog.inviteMessage({ what: what, link: link, code: res.code, expiresAt: res.expiresAt })
+    });
   }
 
   function invitePlayer(p, btn) {
     btn.disabled = true;
     WorkingIndicator.withWorking(ApiClient.post('issueInvite', { clubId: club.clubId, role: 'player', playerId: p.playerId, label: 'Invite for ' + p.playerName }), 'Making a code…')
       .then(function (res) {
-        showCode('Invite for ' + p.playerName,
-          'Send this code and the club link to ' + esc(p.playerName) + '. They open the link, tap <strong>Connect</strong>, then <strong>Register with an invite code</strong>, and their account is linked to them as a player.',
-          res.code, res.expiresAt, true);
+        showInvite('Invite for ' + p.playerName,
+          'Tap <strong>Share invite</strong> to send ' + esc(p.playerName) + ' the link and the code in one message. The link opens Register with the code filled in, and their account is linked to them as a player.',
+          res, 'join ' + club.name + ' as the player ' + p.playerName);
         return load();
       })
       .catch(function (err) { fail(err, btn); })
@@ -148,9 +153,9 @@ var ClubAccountsPage = (function () {
         var role = el.role.value;
         return ApiClient.post('issueInvite', { clubId: club.clubId, role: role, playerId: el.playerId.value, label: el.label.value.trim() || (ROLES[role] + ' invite') })
           .then(function (res) {
-            showCode(ROLES[role] + ' invite',
-              'Send this code and the club link. They tap <strong>Connect</strong>, then <strong>Register with an invite code</strong>. Someone who already has an account uses <strong>Join another club</strong> in their account menu instead.',
-              res.code, res.expiresAt, true);
+            showInvite(ROLES[role] + ' invite',
+              'Tap <strong>Share invite</strong> to send the link and the code in one message. The link opens Register with the code filled in; someone who already has an account connects and taps <strong>Join</strong>.',
+              res, 'join ' + club.name + ' as ' + (role === 'admin' ? 'a club admin' : 'an approver'));
             return load();
           });
       }
@@ -172,7 +177,12 @@ var ClubAccountsPage = (function () {
       if (!yes) return;
       WorkingIndicator.withWorking(ApiClient.post('issueInvite', { clubId: club.clubId, purpose: 'reset', accountId: m.id, label: 'Reset for ' + m.handle }), 'Making a code…')
         .then(function (res) {
-          showCode('Reset code for ' + m.handle, 'Give this to <strong>' + esc(m.handle) + '</strong> yourself. With it they can set a new password.', res.code, res.expiresAt, false);
+          CodeDialog.show({
+            title: 'Reset code for ' + m.handle,
+            intro: 'Give this to <strong>' + esc(m.handle) + '</strong> yourself. With it they can set a new password.',
+            code: res.code, expiresAt: res.expiresAt,
+            shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: m.handle, link: clubLink(), code: res.code, expiresAt: res.expiresAt })
+          });
           return load();
         })
         .catch(function (err) { fail(err, btn); });

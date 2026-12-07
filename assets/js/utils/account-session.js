@@ -380,10 +380,25 @@
     return text + '.';
   }
 
-  function wireInvitePreview(form) {
+  /** A second password box must match the first (throws for openDialog to show). */
+  function checkSame(form, first, second) {
+    if (form.elements[first].value !== form.elements[second].value) {
+      throw new Error('The two passwords don\'t match. Type the same password in both boxes.');
+    }
+  }
+
+  function wireInvitePreview(form, code) {
     var input = form.elements.inviteCode;
     var out = form.querySelector('.account-dialog__invite');
     var lastCode = '';
+    if (code) {
+      input.value = code;
+      setTimeout(function () {
+        preview();
+        var next = form.elements.handle;
+        if (next) next.focus();
+      }, 0);
+    }
     function preview() {
       var code = String(input.value || '').trim();
       if (!code || code === lastCode) return;
@@ -399,20 +414,23 @@
     });
   }
 
-  function openRegister() {
+  /** Register; `code` (from an invite link) fills in the invite code. */
+  function openRegister(code) {
     var form = openDialog({
       title: 'Register',
       body:
-        '<p class="account-dialog__hint">Your club admin gives you a one-time invite code.</p>' +
+        '<p class="account-dialog__hint">' + (code ? 'Your invite code is filled in. Choose a nickname and a password.' : 'Your club admin gives you a one-time invite code.') + '</p>' +
         field('inviteCode', 'Invite code', 'text', 'off', ' maxlength="12" data-help="account.inviteCode"') +
         '<p class="account-dialog__invite" aria-live="polite"></p>' +
         field('handle', 'Choose a nickname', 'text', 'username', ' maxlength="20" data-help="account.handle"') +
         '<p class="account-dialog__hint">3 to 20 letters or digits, no spaces. Others will see it.</p>' +
         field('password', 'Choose a password', 'password', 'new-password', ' maxlength="72" data-help="account.password"') +
-        '<p class="account-dialog__hint">At least 8 characters.</p>',
+        '<p class="account-dialog__hint">At least 8 characters.</p>' +
+        field('password2', 'Type the password again', 'password', 'new-password', ' maxlength="72" data-help="account.password2"'),
       submitLabel: 'Register',
       footer: '<a href="#" data-account-open="connect">Already registered? Connect</a>',
       onSubmit: function (f) {
+        checkSame(f, 'password', 'password2');
         return post('register', {
           inviteCode: val(f, 'inviteCode'),
           handle: val(f, 'handle'),
@@ -425,7 +443,7 @@
         });
       }
     });
-    wireInvitePreview(form);
+    wireInvitePreview(form, code);
     wireLinks(form);
   }
 
@@ -436,10 +454,12 @@
         '<p class="account-dialog__hint">Ask your club admin for a one-time reset code.</p>' +
         field('handle', 'Nickname', 'text', 'username', ' maxlength="20"') +
         field('resetCode', 'Reset code', 'text', 'off', ' maxlength="12" data-help="account.resetCode"') +
-        field('newPassword', 'New password', 'password', 'new-password', ' maxlength="72"'),
+        field('newPassword', 'New password', 'password', 'new-password', ' maxlength="72"') +
+        field('newPassword2', 'Type the new password again', 'password', 'new-password', ' maxlength="72" data-help="account.password2"'),
       submitLabel: 'Reset',
       footer: '<a href="#" data-account-open="connect">Back to Connect</a>',
       onSubmit: function (f) {
+        checkSame(f, 'newPassword', 'newPassword2');
         var handle = val(f, 'handle');
         var pw = f.elements.newPassword.value;
         return post('resetPassword', { handle: handle, resetCode: val(f, 'resetCode'), newPassword: pw })
@@ -455,11 +475,12 @@
     wireLinks(form);
   }
 
-  function openJoinClub() {
+  /** Join another club with an invite code; `code` (from an invite link) fills it in. */
+  function openJoinClub(code) {
     openDialog({
       title: 'Join another club',
       body:
-        '<p class="account-dialog__hint">Enter the invite code from that club\'s admin. It links your account to your player there, or gives you a role.</p>' +
+        '<p class="account-dialog__hint">' + (code ? 'You opened an invite link and are connected as <strong>' + esc(account().handle) + '</strong>. Tap Join to add this to your account.' : 'Enter the invite code from that club\'s admin. It links your account to your player there, or gives you a role.') + '</p>' +
         field('inviteCode', 'Invite code', 'text', 'off', ' maxlength="12" data-help="account.inviteCode"') +
         '<p class="account-dialog__invite" aria-live="polite"></p>',
       submitLabel: 'Join',
@@ -471,7 +492,22 @@
         });
       }
     });
-    wireInvitePreview(dialog.querySelector('form'));
+    wireInvitePreview(dialog.querySelector('form'), code);
+  }
+
+  /**
+   * An invite link (?invite=<code>): open Register with the code filled in, or Join another club
+   * when already connected. The code is taken out of the address so a reload doesn't reopen it.
+   */
+  function openInviteFromLink() {
+    var url;
+    try { url = new URL(global.location.href); } catch (e) { return; }
+    var code = String(url.searchParams.get('invite') || '').trim();
+    if (!code) return;
+    url.searchParams.delete('invite');
+    try { global.history.replaceState(null, '', url.pathname + url.search + url.hash); } catch (e) {}
+    if (isSignedIn()) openJoinClub(code);
+    else openRegister(code);
   }
 
   function openChangePassword() {
@@ -480,9 +516,11 @@
       body:
         field('currentPassword', 'Current password', 'password', 'current-password', ' maxlength="72"') +
         field('newPassword', 'New password', 'password', 'new-password', ' maxlength="72"') +
-        '<p class="account-dialog__hint">At least 8 characters.</p>',
+        '<p class="account-dialog__hint">At least 8 characters.</p>' +
+        field('newPassword2', 'Type the new password again', 'password', 'new-password', ' maxlength="72" data-help="account.password2"'),
       submitLabel: 'Change',
       onSubmit: function (f) {
+        checkSame(f, 'newPassword', 'newPassword2');
         return post('changePassword', {
           currentPassword: f.elements.currentPassword.value,
           newPassword: f.elements.newPassword.value
@@ -620,7 +658,7 @@
   function init() {
     refreshChrome();
     document.addEventListener('click', onChipClick);
-    ready();
+    ready().then(openInviteFromLink);
   }
 
   global.AccountSession = {

@@ -117,7 +117,8 @@ window.AlexHelpCatalog = {
     'accounts.remove': { title: 'Remove', body: 'Take the account out of the club. The account and its results stay.' },
     'accounts.invitePlayer': { title: 'Invite', body: 'Make a code for this player to register with. Their account is linked to them as a player. A new code cancels an older one.' },
     'accounts.revoke': { title: 'Cancel code', body: 'Stop this code from working.' },
-    'accounts.code': { title: 'Code', body: 'Send it with the club link. It is shown only once.' },
+    'accounts.code': { title: 'Code', body: 'The one-time code. Share sends it for you, with the link; it is shown only once.' },
+    'accounts.share': { title: 'Share', body: 'Sends one message (for example by WhatsApp) with the link, the code and what to do. The link opens Register with the code filled in. Where the phone can\'t share, it copies the message for you to paste.' },
     'accounts.helperInvite': { title: 'Invite an approver or club admin', body: 'Make a code for someone to join as an approver or club admin, and optionally as one of the players.' },
     'accounts.helperRole': { title: 'Role', body: 'Approver: enters and approves results. Club admin: also runs competitions, players, accounts and settings.' },
     'accounts.helperPlayer': { title: 'Also plays as', body: 'Link the new account to a player who has no account yet, or to nobody.' },
@@ -273,6 +274,10 @@ window.AlexHelpCatalog = {
       title: 'Password',
       body: 'At least 8 characters. Nobody else can see it, not even an admin.'
     },
+    'account.password2': {
+      title: 'Password again',
+      body: 'Type the same password a second time, to be sure there is no typing mistake.'
+    },
     'account.registerLink': {
       title: 'Register',
       body: 'Make a new account with the one-time invite code your club admin gave you.'
@@ -398,10 +403,6 @@ window.AlexHelpCatalog = {
     'clubs.heroRemove': {
       title: 'Remove photo',
       body: 'Stops using the uploaded photo, so the club shows the picture chosen above. Takes effect when you save.'
-    },
-    'clubs.inviteCode': {
-      title: 'Invite code',
-      body: 'Send this code and the club link to the new club admin. It works once and expires after the date shown.'
     },
     'clubs.deleteConfirm': {
       title: 'Confirm delete',

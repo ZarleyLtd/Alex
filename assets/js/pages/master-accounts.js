@@ -126,7 +126,8 @@ var MasterAccountsPage = (function () {
           title: 'Reset code for ' + a.handle,
           intro: 'Give this to <strong>' + esc(a.handle) + '</strong>. On Connect they choose <strong>Forgot password?</strong> and enter it with a new password. It works for 24 hours.',
           code: res.code,
-          expiresAt: res.expiresAt
+          expiresAt: res.expiresAt,
+          shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: a.handle, link: new URL('index.html', window.location.href).href, code: res.code, expiresAt: res.expiresAt })
         });
       })
       .catch(function (err) { fail(err, btn); });
@@ -184,12 +185,14 @@ var MasterAccountsPage = (function () {
       onSubmit: function (fm) {
         var label = fm.elements.label.value.trim() || 'Main admin invite';
         return ApiClient.post('issueInvite', { makeAdmin: true, label: label }, '').then(function (res) {
+          var link = CodeDialog.inviteLink('index.html', res.code);
           CodeDialog.show({
             title: 'Main admin invite',
-            intro: 'Send this code and the link. They tap <strong>Connect</strong>, then <strong>Register with an invite code</strong>.',
+            intro: 'Tap <strong>Share invite</strong> to send the link and the code in one message. The link opens Register with the code filled in.',
             code: res.code,
             expiresAt: res.expiresAt,
-            link: new URL('index.html', window.location.href).href
+            link: link,
+            message: CodeDialog.inviteMessage({ what: 'become a main admin', link: link, code: res.code, expiresAt: res.expiresAt })
           });
           return load();
         });

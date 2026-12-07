@@ -155,7 +155,8 @@ var HomePage = (function () {
   function init() {
     if (AppConfig.getClubId()) return initClub();
     var last = AppConfig.lastClub();
-    var fromIcon = isInstalledApp() && !document.referrer && !new URLSearchParams(window.location.search).has('start');
+    var q = new URLSearchParams(window.location.search);
+    var fromIcon = isInstalledApp() && !document.referrer && !q.has('start') && !q.has('invite');
     if (last && fromIcon) {
       window.location.replace(AppConfig.pageUrl('index.html', null, last.clubId));
       return;

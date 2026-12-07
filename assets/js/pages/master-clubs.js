@@ -17,15 +17,6 @@ var MasterClubsPage = (function () {
     return new URL(AppConfig.pageUrl('index.html', null, clubId), window.location.href).href;
   }
 
-  function copy(text, anchor) {
-    var done = function () { brief('Copied', anchor); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(done, function () { brief('Copy failed: select it and copy', anchor); });
-    } else {
-      brief('Select it and copy', anchor);
-    }
-  }
-
   /* ---------- list ---------- */
 
   function usage(used, max) {
@@ -244,19 +235,16 @@ var MasterClubsPage = (function () {
       ApiClient.post('issueInvite', { clubId: clubId, role: 'admin', label: 'Club admin invite' }, clubId),
       'Making a code…'
     ).then(function (res) {
-      var link = clubLink(clubId);
-      var form = AccountSession.openDialog({
+      var name = c ? c.name : clubId;
+      var link = CodeDialog.inviteLink(clubLink(clubId), res.code);
+      CodeDialog.show({
         title: 'Club admin invite',
-        body:
-          '<p>For a club admin of <strong>' + esc(c ? c.name : clubId) + '</strong>. It works once, until ' + esc(Formatters.formatDate(res.expiresAt)) + '.</p>' +
-          '<div class="code-box" data-help="clubs.inviteCode">' + esc(res.code) + '</div>' +
-          '<div class="copy-row"><button type="button" class="btn btn--small js-copy-code">Copy code</button></div>' +
-          '<div class="copy-row"><input class="field__input" readonly value="' + esc(link) + '" aria-label="Club link">' +
-          '<button type="button" class="btn btn--small js-copy-link">Copy link</button></div>' +
-          '<p class="small muted">Send both to the club admin. On the club\'s page they tap <strong>Connect</strong>, then <strong>Register with an invite code</strong>, enter the code, and choose a nickname and password.</p>'
+        intro: 'For a club admin of <strong>' + esc(name) + '</strong>. Tap <strong>Share invite</strong> to send them the link and the code in one message. The link opens Register with the code filled in.',
+        code: res.code,
+        expiresAt: res.expiresAt,
+        link: link,
+        message: CodeDialog.inviteMessage({ what: 'run ' + name + ' as its club admin', link: link, code: res.code, expiresAt: res.expiresAt })
       });
-      form.querySelector('.js-copy-code').addEventListener('click', function (e) { copy(res.code, e.currentTarget); });
-      form.querySelector('.js-copy-link').addEventListener('click', function (e) { copy(link, e.currentTarget); });
     }).catch(function (err) {
       brief(err.message);
     });

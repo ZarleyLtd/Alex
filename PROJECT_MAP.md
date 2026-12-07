@@ -63,7 +63,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; scorecard photo and (snooker) breaks, saved as they are added |
-| `assets/js/components/code-dialog.js` | Shows a new invite or reset code once, with copy buttons and an optional link |
+| `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
