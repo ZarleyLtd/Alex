@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" width="1600" height="600" preserveAspectRatio="xMidYMid slice">
+<title>Baize and the D</title>
+<defs>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.4 0"/></filter>
+<radialGradient id="ballShade" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<radialGradient id="cloth" cx="62%" cy="48%" r="70%"><stop offset="0" stop-color="#2fa65e"/><stop offset=".55" stop-color="#127a40"/><stop offset="1" stop-color="#073a20"/></radialGradient>
+<radialGradient id="b0" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#a1d0b7"/><stop offset=".22" stop-color="#3d9e6b"/><stop offset=".7" stop-color="#13894a"/><stop offset="1" stop-color="#0a4525"/></radialGradient>
+<radialGradient id="b1" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#c5b1a5"/><stop offset=".22" stop-color="#885e47"/><stop offset=".7" stop-color="#6e3b1f"/><stop offset="1" stop-color="#371e10"/></radialGradient>
+<radialGradient id="b2" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fae799"/><stop offset=".22" stop-color="#f4cd2e"/><stop offset=".7" stop-color="#f2c200"/><stop offset="1" stop-color="#796100"/></radialGradient>
+<radialGradient id="b3" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fbfbf7"/><stop offset=".22" stop-color="#f8f6ef"/><stop offset=".7" stop-color="#f6f4ec"/><stop offset="1" stop-color="#7b7a76"/></radialGradient>
+<radialGradient id="b4" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#e99fab"/><stop offset=".22" stop-color="#d23b54"/><stop offset=".7" stop-color="#c8102e"/><stop offset="1" stop-color="#640817"/></radialGradient>
+</defs>
+<rect width="1600" height="600" fill="url(#cloth)"/>
+<rect width="1600" height="600" filter="url(#noise)" opacity=".55"/>
+<g stroke="#f4f1ea" stroke-opacity=".55" stroke-width="3" fill="none"><line x1="1110" y1="-10" x2="1110" y2="610"/><path d="M1110,110 A190,190 0 0 1 1110,490"/></g>
+<ellipse cx="1117.7" cy="120.1" rx="24.5" ry="19.7" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1110" cy="110" r="24" fill="url(#b0)"/>
+<ellipse cx="1101.4" cy="100.4" rx="5.8" ry="3.6" fill="#fff" opacity=".85" transform="rotate(-32 1101.4 100.4)"/>
+<ellipse cx="1117.7" cy="310.1" rx="24.5" ry="19.7" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1110" cy="300" r="24" fill="url(#b1)"/>
+<ellipse cx="1101.4" cy="290.4" rx="5.8" ry="3.6" fill="#fff" opacity=".85" transform="rotate(-32 1101.4 290.4)"/>
+<ellipse cx="1117.7" cy="500.1" rx="24.5" ry="19.7" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1110" cy="490" r="24" fill="url(#b2)"/>
+<ellipse cx="1101.4" cy="480.4" rx="5.8" ry="3.6" fill="#fff" opacity=".85" transform="rotate(-32 1101.4 480.4)"/>
+<ellipse cx="1235.7" cy="372.1" rx="24.5" ry="19.7" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1228" cy="362" r="24" fill="url(#b3)"/>
+<ellipse cx="1219.4" cy="352.4" rx="5.8" ry="3.6" fill="#fff" opacity=".85" transform="rotate(-32 1219.4 352.4)"/>
+<ellipse cx="527.7" cy="248.1" rx="24.5" ry="19.7" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="520" cy="238" r="24" fill="url(#b4)"/>
+<ellipse cx="511.4" cy="228.4" rx="5.8" ry="3.6" fill="#fff" opacity=".85" transform="rotate(-32 511.4 228.4)"/>
+<rect width="1600" height="600" fill="url(#vignette)"/>
+</svg>

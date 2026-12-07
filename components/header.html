@@ -1,0 +1,31 @@
+<!--
+  HEADER COMPONENT
+  Paste everything below this comment into each page right after <body>.
+  Edit this file first, then copy the change to every page.
+  Menu items: nav-club (needs a club), nav-club-admin, nav-approver, nav-main-admin (role-based,
+  see style.css); nav-group-start draws the divider before a group.
+-->
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="top js-header">
+  <div class="top__bar">
+    <span class="brand__hat" data-hat-tip="header" data-help="chrome.hatTip"></span>
+    <a class="brand" href="index.html" data-help="chrome.brand">
+      <span class="brand__word">Alex</span>
+      <span class="brand__club js-club-name"></span>
+    </a>
+    <div class="top__tools">
+      <button type="button" class="account-chip js-account-chip" data-help="chrome.account">Connect</button>
+      <button type="button" class="help-toggle" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+      <button type="button" class="navbar__toggle" data-help="chrome.menu" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+        <span class="navbar__toggle-bars" aria-hidden="true"></span>
+        <span class="navbar__toggle-label">Menu</span>
+      </button>
+    </div>
+  </div>
+  <nav class="navbar" aria-label="Main">
+    <ul class="navbar__menu" id="site-menu">
+      <li><a data-help="chrome.navHome" href="index.html">Home</a></li>
+      <li class="nav-main-admin nav-group-start"><a data-help="chrome.navClubs" href="master-clubs.html">Clubs</a></li>
+    </ul>
+  </nav>
+</header>

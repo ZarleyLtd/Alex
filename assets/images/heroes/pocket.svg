@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" width="1600" height="600" preserveAspectRatio="xMidYMid slice">
+<title>Middle pocket</title>
+<defs>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.4 0"/></filter>
+<radialGradient id="ballShade" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<radialGradient id="cloth" cx="50%" cy="20%" r="70%"><stop offset="0" stop-color="#2c9f5a"/><stop offset=".55" stop-color="#11753e"/><stop offset="1" stop-color="#06361d"/></radialGradient>
+<linearGradient id="wood" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7a3a22"/><stop offset=".45" stop-color="#5a2716"/><stop offset="1" stop-color="#3b170c"/></linearGradient>
+<linearGradient id="cushion" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0b5530"/><stop offset="1" stop-color="#127a40"/></linearGradient>
+<radialGradient id="hole" cx="50%" cy="35%" r="65%"><stop offset="0" stop-color="#000"/><stop offset=".75" stop-color="#120a06"/><stop offset="1" stop-color="#2b1a10"/></radialGradient>
+<linearGradient id="brass" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e9cd6a"/><stop offset=".5" stop-color="#c9a227"/><stop offset="1" stop-color="#7d5e10"/></linearGradient>
+<radialGradient id="b0" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#a1a1a1"/><stop offset=".22" stop-color="#3f3f3f"/><stop offset=".7" stop-color="#151515"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient>
+<radialGradient id="b1" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fbfbf7"/><stop offset=".22" stop-color="#f8f6ef"/><stop offset=".7" stop-color="#f6f4ec"/><stop offset="1" stop-color="#7b7a76"/></radialGradient>
+<radialGradient id="b2" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#e99fab"/><stop offset=".22" stop-color="#d23b54"/><stop offset=".7" stop-color="#c8102e"/><stop offset="1" stop-color="#640817"/></radialGradient>
+</defs>
+<rect width="1600" height="600" fill="url(#cloth)"/>
+<rect width="1600" height="600" filter="url(#noise)" opacity=".55"/>
+<rect x="0" y="0" width="1600" height="96" fill="url(#wood)"/>
+<path d="M0,12 C400,18 900,7 1600,15" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,21 C400,27 900,16 1600,24" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,30 C400,36 900,25 1600,33" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,39 C400,45 900,34 1600,42" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,48 C400,54 900,43 1600,51" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,57 C400,63 900,52 1600,60" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,66 C400,72 900,61 1600,69" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,75 C400,81 900,70 1600,78" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<path d="M0,84 C400,90 900,79 1600,87" stroke="#2e1209" stroke-opacity=".18" stroke-width="2" fill="none"/>
+<rect x="0" y="96" width="1600" height="30" fill="url(#cushion)"/>
+<rect x="0" y="126" width="1600" height="6" fill="#000" opacity=".22" filter="url(#soft)"/>
+<path d="M680,0 L920,0 L892,126 C860,160 740,160 708,126 Z" fill="url(#brass)"/>
+<ellipse cx="800" cy="102" rx="80" ry="64" fill="url(#hole)"/>
+<path d="M720,102 A80,64 0 0 0 880,102" stroke="#e9cd6a" stroke-width="3" fill="none" opacity=".6"/>
+<ellipse cx="878" cy="246.5" rx="25.5" ry="20.5" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="870" cy="236" r="25" fill="url(#b0)"/>
+<ellipse cx="861" cy="226" rx="6" ry="3.8" fill="#fff" opacity=".85" transform="rotate(-32 861 226)"/>
+<path d="M1130,430 L908,262" stroke="#fff" stroke-opacity=".18" stroke-width="2" stroke-dasharray="6 10"/>
+<ellipse cx="1168" cy="462.5" rx="25.5" ry="20.5" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1160" cy="452" r="25" fill="url(#b1)"/>
+<ellipse cx="1151" cy="442" rx="6" ry="3.8" fill="#fff" opacity=".85" transform="rotate(-32 1151 442)"/>
+<ellipse cx="478" cy="390.5" rx="25.5" ry="20.5" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="470" cy="380" r="25" fill="url(#b2)"/>
+<ellipse cx="461" cy="370" rx="6" ry="3.8" fill="#fff" opacity=".85" transform="rotate(-32 461 370)"/>
+<rect width="1600" height="600" fill="url(#vignette)"/>
+</svg>

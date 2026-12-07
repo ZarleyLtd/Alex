@@ -39,7 +39,7 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 ## Phases
 
 1. **Foundations** — done 2026-12-07. Repo, docs, schema (`create_alex_schema`, `defer_alex_composite_fks`), the whole `alex-api` (accounts, clubs with limits, players, competitions, generation, results, approvals, slips, breaks, handicaps, standings), deployed and checked end to end with a throwaway club (53 checks). First main-admin invite created.
-2. **Clubs and theme:** stylesheet and components, `?club=` handling and the page lock, account chrome, the master Clubs page with limits and the hero picker, the landing and Home pages, the JP footer and the hat-tip.
+2. **Clubs and theme** — done 2026-12-07. Stylesheet and components (with `scripts/sync-components.mjs`), `?club=` handling and the page lock, account chrome with club roles, contextual help, the master Clubs page with limits, the hero picker and upload and the first club admin invite, the landing and Home pages, the JP footer and the hat-tip. Hero library: six original illustrations (baize and the D, the pack, middle pocket, under the lights, nine-ball and eight-ball racks).
 3. **Leagues:** Competitions admin (groups, rosters, generate), Players, Fixtures, Results, Standings, the result dialog; limits shown as "x of y".
 4. **Knockouts and double-elimination:** bracket view and round labels on the slot model, custom playoffs.
 5. **Results workflow:** player posting within the window, Approvals, scorecard photos, breaks and Top Breaks, Handicaps.

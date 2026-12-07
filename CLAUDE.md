@@ -26,7 +26,9 @@ Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of 
 
 ## Commands
 
-There is no build step. Serve the folder with `npx serve .` (http://localhost:3000); pages call the **deployed** function, so local runs use live data.
+There is no build step. Serve the folder with `npx serve .` (http://localhost:3000); pages call the **deployed** function, so local runs use live data. `serve.json` turns off `serve`'s clean URLs, whose redirect would drop `?club=`.
+
+- `node scripts/sync-components.mjs` after editing anything in `components/`: it copies each component into every page between its `<!-- component:name -->` markers (`--check` only reports stale pages).
 
 - `supabase functions deploy alex-api --project-ref yzyipxvlsoxfphwobfkb --no-verify-jwt --use-api` after **any** change under `supabase/functions/alex-api/`.
 - Schema changes: `supabase migration new <name>`, write SQL that touches only schema `alex` (and the `alex-*` buckets), apply it with the Supabase MCP `apply_migration`, then rename the local file to the version the remote recorded. **Never run `supabase db push`** (shared project; see the `shared-supabase` skill).
@@ -43,13 +45,14 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 **Brackets:** knockout placeholders live on the fixture side as `slot_a` / `slot_b` (`wo:<code>`, `lo:<code>`, `bye`), not as fake player rows. A result fills the winner and loser into fixtures fed by that match; clearing or reversing it empties them again. A result can't be removed, nor its winner changed, once a fixture it feeds has been played. Round codes are listed in `engine.ts` and `docs/API.md`.
 
-**Frontend JS:** plain scripts defining globals, loaded in the order config → utils → components → pages → `main.js`. `main.js` calls each page's `init()` based on which root element exists. Shared header, nav and footer markup lives in `components/*.html` and is pasted into every page: edit the component first, then every page.
+**Frontend JS:** plain scripts defining globals, loaded in the order config → utils → components → pages → `main.js`. `main.js` calls each page's `init()` based on which root element exists (add new pages to its `PAGES` list). Shared head, header, footer and script markup lives in `components/*.html` and is pasted into every page by `scripts/sync-components.mjs`: edit the component, then run the script. Each page adds its own scripts after the shared block, with `main.js` last. Menu items carry `nav-club`, `nav-club-admin`, `nav-approver` or `nav-main-admin`; `account-session.js` sets the matching `role-*` body classes and `style.css` hides the rest. Links to app pages keep `?club=` automatically (`preserve-club-param.js`; build dynamic links with `AppConfig.pageUrl`). Club admin pages also go in `CLUB_ADMIN_LINKS` in `account-session.js` for the account menu.
 
 ## Conventions
 
 - Relative paths only. UTF-8 without BOM (`.ps1` with BOM).
 - Brief message, confirm dialog, working indicator and the JP logo are synced from `cursor-sites-shared` by `scripts/sync-ui.ps1` there. Never edit the synced copies here.
-- New user-facing controls get a `data-help` key and an entry in the help catalog.
+- New user-facing controls get a `data-help` key and an entry in the help catalog (`assets/js/utils/help-catalog.js`; each page's `body[data-page]` gets a page entry too).
+- Hero library images are original illustrations in `assets/images/heroes/`, listed in `utils/hero-library.js`.
 - In `sw.js`, update the shell list and bump the cache name (`alex-shell-vN`) when shell assets change.
 - Images are compressed in the browser (about 100 KB JPEG) before upload.
 - Commit only the files of the current task (`git commit -- <paths>`).

@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 600" width="1600" height="600" preserveAspectRatio="xMidYMid slice">
+<title>Eight-ball rack</title>
+<defs>
+<filter id="soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="5"/></filter>
+<filter id="noise" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="0.85" numOctaves="2" stitchTiles="stitch"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 0.4 0"/></filter>
+<radialGradient id="ballShade" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset=".8" stop-color="#000" stop-opacity=".12"/><stop offset="1" stop-color="#000" stop-opacity=".45"/></radialGradient>
+<radialGradient id="vignette" cx="50%" cy="50%" r="75%"><stop offset=".55" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".55"/></radialGradient>
+<radialGradient id="cloth" cx="50%" cy="50%" r="70%"><stop offset="0" stop-color="#a43445"/><stop offset=".55" stop-color="#7a1f2b"/><stop offset="1" stop-color="#3a0a12"/></radialGradient>
+<radialGradient id="b0" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fae799"/><stop offset=".22" stop-color="#f4cd2e"/><stop offset=".7" stop-color="#f2c200"/><stop offset="1" stop-color="#796100"/></radialGradient>
+<radialGradient id="b1" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#fbf9f6"/><stop offset=".22" stop-color="#f6f4ec"/><stop offset=".7" stop-color="#f4f1e8"/><stop offset="1" stop-color="#7a7974"/></radialGradient>
+<clipPath id="c0"><circle cx="887.4" cy="269.7" r="30"/></clipPath>
+<radialGradient id="b2" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#a5b9e5"/><stop offset=".22" stop-color="#476fcb"/><stop offset=".7" stop-color="#1f4fbf"/><stop offset="1" stop-color="#102860"/></radialGradient>
+<clipPath id="c1"><circle cx="834.9" cy="239.4" r="30"/></clipPath>
+<radialGradient id="b3" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#a1a1a1"/><stop offset=".22" stop-color="#3f3f3f"/><stop offset=".7" stop-color="#151515"/><stop offset="1" stop-color="#0b0b0b"/></radialGradient>
+<radialGradient id="b4" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#e99fab"/><stop offset=".22" stop-color="#d23b54"/><stop offset=".7" stop-color="#c8102e"/><stop offset="1" stop-color="#640817"/></radialGradient>
+<clipPath id="c2"><circle cx="782.3" cy="209.1" r="30"/></clipPath>
+<radialGradient id="b5" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#caa5a5"/><stop offset=".22" stop-color="#924747"/><stop offset=".7" stop-color="#7a1f1f"/><stop offset="1" stop-color="#3d1010"/></radialGradient>
+<radialGradient id="b6" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#a1ccb7"/><stop offset=".22" stop-color="#3d976b"/><stop offset=".7" stop-color="#13804a"/><stop offset="1" stop-color="#0a4025"/></radialGradient>
+<clipPath id="c3"><circle cx="782.3" cy="330.3" r="30"/></clipPath>
+<radialGradient id="b7" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#bdaacf"/><stop offset=".22" stop-color="#79509c"/><stop offset=".7" stop-color="#5b2a86"/><stop offset="1" stop-color="#2e1543"/></radialGradient>
+<radialGradient id="b8" cx="38%" cy="32%" r="75%" fx="32%" fy="26%"><stop offset="0" stop-color="#f9cb99"/><stop offset=".22" stop-color="#f3942e"/><stop offset=".7" stop-color="#f07c00"/><stop offset="1" stop-color="#783e00"/></radialGradient>
+<clipPath id="c4"><circle cx="729.8" cy="239.4" r="30"/></clipPath>
+<clipPath id="c5"><circle cx="729.8" cy="300" r="30"/></clipPath>
+<clipPath id="c6"><circle cx="729.8" cy="421.2" r="30"/></clipPath>
+</defs>
+<rect width="1600" height="600" fill="url(#cloth)"/>
+<rect width="1600" height="600" filter="url(#noise)" opacity=".55"/>
+<ellipse cx="949.6" cy="312.6" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="940" cy="300" r="30" fill="url(#b0)"/>
+<circle cx="940" cy="300" r="13.2" fill="#fbf9f2"/>
+<text x="940" y="305.7" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">1</text>
+<ellipse cx="929.2" cy="288" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 929.2 288)"/>
+<ellipse cx="897" cy="282.3" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="887.4" cy="269.7" r="30" fill="url(#b1)"/>
+<rect x="857.4" y="254.1" width="60" height="31.2" fill="url(#b0)" clip-path="url(#c0)"/>
+<circle cx="887.4" cy="269.7" r="30" fill="url(#ballShade)"/>
+<circle cx="887.4" cy="269.7" r="13.2" fill="#fbf9f2"/>
+<text x="887.4" y="275.4" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">9</text>
+<ellipse cx="876.6" cy="257.7" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 876.6 257.7)"/>
+<ellipse cx="897" cy="342.9" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="887.4" cy="330.3" r="30" fill="url(#b2)"/>
+<circle cx="887.4" cy="330.3" r="13.2" fill="#fbf9f2"/>
+<text x="887.4" y="336" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">2</text>
+<ellipse cx="876.6" cy="318.3" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 876.6 318.3)"/>
+<ellipse cx="844.5" cy="252" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="834.9" cy="239.4" r="30" fill="url(#b1)"/>
+<rect x="804.9" y="223.8" width="60" height="31.2" fill="url(#b2)" clip-path="url(#c1)"/>
+<circle cx="834.9" cy="239.4" r="30" fill="url(#ballShade)"/>
+<circle cx="834.9" cy="239.4" r="13.2" fill="#fbf9f2"/>
+<text x="834.9" y="245.1" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">10</text>
+<ellipse cx="824.1" cy="227.4" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 824.1 227.4)"/>
+<ellipse cx="844.5" cy="312.6" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="834.9" cy="300" r="30" fill="url(#b3)"/>
+<circle cx="834.9" cy="300" r="13.2" fill="#fbf9f2"/>
+<text x="834.9" y="305.7" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">8</text>
+<ellipse cx="824.1" cy="288" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 824.1 288)"/>
+<ellipse cx="844.5" cy="373.2" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="834.9" cy="360.6" r="30" fill="url(#b4)"/>
+<circle cx="834.9" cy="360.6" r="13.2" fill="#fbf9f2"/>
+<text x="834.9" y="366.3" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">3</text>
+<ellipse cx="824.1" cy="348.6" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 824.1 348.6)"/>
+<ellipse cx="791.9" cy="221.7" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="782.3" cy="209.1" r="30" fill="url(#b1)"/>
+<rect x="752.3" y="193.5" width="60" height="31.2" fill="url(#b4)" clip-path="url(#c2)"/>
+<circle cx="782.3" cy="209.1" r="30" fill="url(#ballShade)"/>
+<circle cx="782.3" cy="209.1" r="13.2" fill="#fbf9f2"/>
+<text x="782.3" y="214.8" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">11</text>
+<ellipse cx="771.5" cy="197.1" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 771.5 197.1)"/>
+<ellipse cx="791.9" cy="282.3" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="782.3" cy="269.7" r="30" fill="url(#b5)"/>
+<circle cx="782.3" cy="269.7" r="13.2" fill="#fbf9f2"/>
+<text x="782.3" y="275.4" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">7</text>
+<ellipse cx="771.5" cy="257.7" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 771.5 257.7)"/>
+<ellipse cx="791.9" cy="342.9" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="782.3" cy="330.3" r="30" fill="url(#b1)"/>
+<rect x="752.3" y="314.7" width="60" height="31.2" fill="url(#b6)" clip-path="url(#c3)"/>
+<circle cx="782.3" cy="330.3" r="30" fill="url(#ballShade)"/>
+<circle cx="782.3" cy="330.3" r="13.2" fill="#fbf9f2"/>
+<text x="782.3" y="336" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">14</text>
+<ellipse cx="771.5" cy="318.3" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 771.5 318.3)"/>
+<ellipse cx="791.9" cy="403.5" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="782.3" cy="390.9" r="30" fill="url(#b7)"/>
+<circle cx="782.3" cy="390.9" r="13.2" fill="#fbf9f2"/>
+<text x="782.3" y="396.6" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">4</text>
+<ellipse cx="771.5" cy="378.9" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 771.5 378.9)"/>
+<ellipse cx="739.4" cy="191.4" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="729.8" cy="178.8" r="30" fill="url(#b8)"/>
+<circle cx="729.8" cy="178.8" r="13.2" fill="#fbf9f2"/>
+<text x="729.8" y="184.5" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">5</text>
+<ellipse cx="719" cy="166.8" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 719 166.8)"/>
+<ellipse cx="739.4" cy="252" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="729.8" cy="239.4" r="30" fill="url(#b1)"/>
+<rect x="699.8" y="223.8" width="60" height="31.2" fill="url(#b8)" clip-path="url(#c4)"/>
+<circle cx="729.8" cy="239.4" r="30" fill="url(#ballShade)"/>
+<circle cx="729.8" cy="239.4" r="13.2" fill="#fbf9f2"/>
+<text x="729.8" y="245.1" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">13</text>
+<ellipse cx="719" cy="227.4" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 719 227.4)"/>
+<ellipse cx="739.4" cy="312.6" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="729.8" cy="300" r="30" fill="url(#b1)"/>
+<rect x="699.8" y="284.4" width="60" height="31.2" fill="url(#b5)" clip-path="url(#c5)"/>
+<circle cx="729.8" cy="300" r="30" fill="url(#ballShade)"/>
+<circle cx="729.8" cy="300" r="13.2" fill="#fbf9f2"/>
+<text x="729.8" y="305.7" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">15</text>
+<ellipse cx="719" cy="288" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 719 288)"/>
+<ellipse cx="739.4" cy="373.2" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="729.8" cy="360.6" r="30" fill="url(#b6)"/>
+<circle cx="729.8" cy="360.6" r="13.2" fill="#fbf9f2"/>
+<text x="729.8" y="366.3" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">6</text>
+<ellipse cx="719" cy="348.6" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 719 348.6)"/>
+<ellipse cx="739.4" cy="433.8" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="729.8" cy="421.2" r="30" fill="url(#b1)"/>
+<rect x="699.8" y="405.6" width="60" height="31.2" fill="url(#b7)" clip-path="url(#c6)"/>
+<circle cx="729.8" cy="421.2" r="30" fill="url(#ballShade)"/>
+<circle cx="729.8" cy="421.2" r="13.2" fill="#fbf9f2"/>
+<text x="729.8" y="426.9" font-family="Arial, Helvetica, sans-serif" font-weight="700" font-size="16.2" text-anchor="middle" fill="#14110e">12</text>
+<ellipse cx="719" cy="409.2" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 719 409.2)"/>
+<ellipse cx="1249.6" cy="372.6" rx="30.6" ry="24.6" fill="#000" opacity=".38" filter="url(#soft)"/>
+<circle cx="1240" cy="360" r="30" fill="url(#b1)"/>
+<ellipse cx="1229.2" cy="348" rx="7.2" ry="4.5" fill="#fff" opacity=".85" transform="rotate(-32 1229.2 348)"/>
+<rect width="1600" height="600" fill="url(#vignette)"/>
+</svg>

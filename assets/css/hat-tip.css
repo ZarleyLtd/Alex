@@ -1,0 +1,72 @@
+/* Hat-tip animation: Alex tips his fedora. Markup comes from assets/js/components/hat-tip.js.
+   Reference prototype: prototypes/hat-tip.html. Under prefers-reduced-motion it never plays. */
+.hat-tip {
+  --dur: 2.8s;
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.hat-tip:focus { outline: none; }
+.hat-tip:focus-visible { outline: 2px solid var(--brass, #c9a227); outline-offset: 3px; border-radius: 50%; }
+.hat-tip .hat,
+.hat-tip .arm   { transform-box: view-box; transform-origin: 150px 188px; } /* grip point on the brim */
+.hat-tip .arm   { transform: translate(-70px, 300px) rotate(-24deg); }     /* resting: out of frame */
+.hat-tip .head  { transform-box: view-box; transform-origin: 200px 296px; }
+.hat-tip .eye-r { transform-box: fill-box; transform-origin: center; }
+.hat-tip .grin  { opacity: 0; }
+.hat-tip .swirl { transform-box: view-box; transform-origin: 200px 200px; opacity: .14; }
+
+.hat-tip.play .hat    { animation: ht-hat   var(--dur) ease-in-out both; }
+.hat-tip.play .arm    { animation: ht-arm   var(--dur) ease-in-out both; }
+.hat-tip.play .head   { animation: ht-head  var(--dur) ease-in-out both; }
+.hat-tip.play .eye-r  { animation: ht-wink  var(--dur) ease-in-out both; }
+.hat-tip.play .brow-l { animation: ht-brow  var(--dur) ease-in-out both; }
+.hat-tip.play .smirk  { animation: ht-smirk var(--dur) linear both; }
+.hat-tip.play .grin   { animation: ht-grin  var(--dur) linear both; }
+.hat-tip.play .swirl  { animation: ht-swirl var(--dur) ease-out both; }
+
+@keyframes ht-hat {
+  0%, 30%   { transform: none; }
+  44%       { transform: translate(-8px, -40px) rotate(12deg); }
+  56%       { transform: translate(-9px, -45px) rotate(14deg); }
+  66%       { transform: translate(-8px, -40px) rotate(12deg); }
+  78%, 100% { transform: none; }
+}
+@keyframes ht-arm {
+  0%       { transform: translate(-70px, 300px) rotate(-24deg); }
+  26%, 30% { transform: none; }
+  44%      { transform: translate(-8px, -40px) rotate(12deg); }
+  56%      { transform: translate(-9px, -45px) rotate(14deg); }
+  66%      { transform: translate(-8px, -40px) rotate(12deg); }
+  78%, 82% { transform: none; }
+  100%     { transform: translate(-70px, 300px) rotate(-24deg); }
+}
+@keyframes ht-head {
+  0%, 40%   { transform: none; }
+  52%, 66%  { transform: rotate(3deg); }
+  78%, 100% { transform: none; }
+}
+@keyframes ht-wink {
+  0%, 50%   { transform: scaleY(1); }
+  54%, 60%  { transform: scaleY(.1); }
+  64%, 100% { transform: scaleY(1); }
+}
+@keyframes ht-brow {
+  0%, 40%   { transform: none; }
+  50%, 66%  { transform: translateY(-4px); }
+  78%, 100% { transform: none; }
+}
+@keyframes ht-smirk { 0%, 40% { opacity: 1; } 48%, 68% { opacity: 0; } 76%, 100% { opacity: 1; } }
+@keyframes ht-grin  { 0%, 40% { opacity: 0; } 48%, 68% { opacity: 1; } 76%, 100% { opacity: 0; } }
+@keyframes ht-swirl {
+  0%   { transform: rotate(-160deg); opacity: 0; }
+  35%  { opacity: .35; }
+  100% { transform: none; opacity: .14; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hat-tip { cursor: default; }
+  .hat-tip.play * { animation: none !important; }
+}

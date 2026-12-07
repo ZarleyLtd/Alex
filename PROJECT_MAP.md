@@ -30,4 +30,30 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 
 ## Frontend
 
-Built in phase 2 onward; this section grows with it.
+| Path | What |
+|---|---|
+| `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions) |
+| `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
+| `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit, dedication), `scripts`; copied into pages by `scripts/sync-components.mjs` |
+| `assets/css/style.css` | Theme (baize, mahogany, brass, ivory) and every layout; themes the synced components; loaded last |
+| `assets/css/hat-tip.css` | Hat-tip keyframes |
+| `assets/css/contextual-help.css` | Help hint and popover |
+| `assets/js/config/app-config.js` | Function URL, current club (`init`, cache, last club), `pageUrl` |
+| `assets/js/utils/api-client.js` | `get` / `post` to `alex-api`; errors carry `.code` |
+| `assets/js/utils/account-session.js` | Connect accounts, roles per club, account dialogs and menu, `gatePage`, shared `openDialog` |
+| `assets/js/utils/require-club.js` | Page lock for club pages (`club-invalid`) |
+| `assets/js/utils/preserve-club-param.js` | Keeps `?club=` on links to app pages |
+| `assets/js/utils/formatters.js` | Escaping, game and format labels, frames vs racks, "x of y" |
+| `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
+| `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
+| `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
+| `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
+| `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |
+| `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
+| `assets/js/pages/home.js`, `master-clubs.js` | Page modules |
+| `assets/js/main.js` | Router |
+| `assets/images/heroes/` | Hero library (original SVG illustrations) |
+| `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip (favicon) |
+| Synced, never edited here | `brief-message`, `confirm-dialog`, `working-indicator` (js and css), `jp-logo` (js, css, icons) |
+| `scripts/sync-components.mjs` | Copies `components/*.html` into the pages |
+| `serve.json` | Local `npx serve` settings (clean URLs off, so `?club=` survives) |
