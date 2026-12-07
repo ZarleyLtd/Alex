@@ -1,0 +1,419 @@
+// Competitions, their groups and rosters.
+//
+// Types: league (groups play a round-robin), knockout, double-eliminator.
+// Knockout and double-eliminator competitions hold all their players in one
+// group, id 'ko'. A league may have a linked knockout via parent_competition_id.
+
+import { type Actor, requireClubAdmin } from "./accounts.ts";
+import { assertCompetitionCapacity } from "./clubs.ts";
+import {
+  ApiError,
+  type Data,
+  type Sql,
+  bool,
+  competitionType,
+  gameType,
+  intOr,
+  isBracketType,
+  isUuid,
+  optDate,
+  optText,
+  parseBestOf,
+  str,
+} from "./db.ts";
+import { SLIP_BUCKET, remove } from "./storage.ts";
+
+export const KO_GROUP_ID = "ko";
+const GROUP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
+
+export type CompRow = {
+  competition_id: string;
+  club_id: string;
+  name: string;
+  competition_type: string;
+  game_type: string;
+  parent_competition_id: string | null;
+  best_of: number;
+  points_per_win: number;
+  points_per_frame: number;
+  use_handicaps: boolean;
+  starts_on: string | null;
+  ends_on: string | null;
+  is_current: boolean;
+  archived_at: string | null;
+  display_order: number;
+  notes: string | null;
+};
+
+/** Competition columns as a nested sql fragment (dates as YYYY-MM-DD text). */
+function compCols(sql: Sql) {
+  return sql`competition_id, club_id, name, competition_type, game_type, parent_competition_id,
+    best_of, points_per_win, points_per_frame, use_handicaps,
+    to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(ends_on, 'YYYY-MM-DD') as ends_on,
+    is_current, archived_at, display_order, notes`;
+}
+
+export function compOut(r: CompRow) {
+  return {
+    compId: r.competition_id,
+    name: r.name,
+    competitionType: r.competition_type,
+    gameType: r.game_type,
+    parentCompId: r.parent_competition_id || "",
+    bestOf: r.best_of,
+    pointsPerWin: r.points_per_win,
+    pointsPerFrame: r.points_per_frame,
+    useHandicaps: r.use_handicaps,
+    startsOn: r.starts_on || "",
+    endsOn: r.ends_on || "",
+    isCurrent: r.is_current,
+    archived: !!r.archived_at,
+    displayOrder: r.display_order,
+    notes: r.notes || "",
+  };
+}
+
+export async function loadComp(sql: Sql, clubId: string, compId: string): Promise<CompRow | null> {
+  if (!isUuid(compId)) return null;
+  const rows = await sql<CompRow[]>`
+    select ${compCols(sql)} from alex.competitions
+     where club_id = ${clubId} and competition_id = ${compId}
+  `;
+  return rows[0] || null;
+}
+
+export async function requireComp(sql: Sql, clubId: string, compId: unknown): Promise<CompRow> {
+  const id = str(compId);
+  if (!id) throw new ApiError("compId is required");
+  const comp = await loadComp(sql, clubId, id);
+  if (!comp) throw new ApiError("Competition not found", 404);
+  return comp;
+}
+
+/**
+ * The competition a read is about: the one asked for, else the first current
+ * (not archived) competition, optionally of a given type. Null when there is none.
+ */
+export async function resolveComp(
+  sql: Sql,
+  clubId: string,
+  requested: string | null,
+  type: string | null,
+): Promise<CompRow | null> {
+  const id = str(requested);
+  if (id) {
+    const comp = await loadComp(sql, clubId, id);
+    if (!comp) throw new ApiError("Competition not found", 404);
+    return comp;
+  }
+  const t = str(type) ? competitionType(type) : null;
+  const rows = await sql<CompRow[]>`
+    select ${compCols(sql)} from alex.competitions
+     where club_id = ${clubId} and is_current and archived_at is null
+       and (${t}::text is null or competition_type = ${t})
+     order by display_order, starts_on desc nulls last, created_at desc
+     limit 1
+  `;
+  return rows[0] || null;
+}
+
+export async function ensureKnockoutGroup(sql: Sql, comp: CompRow) {
+  await sql`
+    insert into alex.competition_groups (competition_id, group_id, club_id, name, display_order)
+    values (${comp.competition_id}, ${KO_GROUP_ID}, ${comp.club_id}, 'Draw', 0)
+    on conflict (competition_id, group_id) do nothing
+  `;
+}
+
+/* ---------- GET ---------- */
+
+export async function getCompetitions(sql: Sql, clubId: string, params: URLSearchParams) {
+  const includeArchived = bool(params.get("archived"));
+  const rows = await sql<(CompRow & { player_count: number; fixture_count: number; played_count: number })[]>`
+    select ${compCols(sql)},
+           (select count(*)::int from alex.competition_players cp where cp.competition_id = c.competition_id) as player_count,
+           (select count(*)::int from alex.fixtures f where f.competition_id = c.competition_id) as fixture_count,
+           (select count(*)::int from alex.fixtures f where f.competition_id = c.competition_id
+              and f.score_a is not null) as played_count
+      from alex.competitions c
+     where c.club_id = ${clubId}
+       and (${includeArchived} or c.archived_at is null)
+     order by (c.archived_at is not null), c.is_current desc, c.display_order,
+              c.starts_on desc nulls last, c.created_at desc
+  `;
+  return {
+    success: true,
+    competitions: rows.map((r) => ({
+      ...compOut(r),
+      playerCount: r.player_count,
+      fixtureCount: r.fixture_count,
+      playedCount: r.played_count,
+    })),
+  };
+}
+
+export async function getCompetitionGroups(sql: Sql, clubId: string, params: URLSearchParams) {
+  const comp = await requireComp(sql, clubId, params.get("compId") ?? params.get("comp"));
+  const bracket = isBracketType(comp.competition_type);
+  const rows = await sql<{ group_id: string; name: string; display_order: number; player_count: number }[]>`
+    select g.group_id, g.name, g.display_order,
+           (select count(*)::int from alex.competition_players cp
+             where cp.competition_id = g.competition_id and cp.group_id = g.group_id) as player_count
+      from alex.competition_groups g
+     where g.competition_id = ${comp.competition_id}
+       and (${bracket} or g.group_id <> ${KO_GROUP_ID})
+     order by g.display_order, g.group_id
+  `;
+  return {
+    success: true,
+    competition: compOut(comp),
+    groups: rows.map((r) => ({
+      groupId: r.group_id,
+      name: r.name,
+      displayOrder: r.display_order,
+      playerCount: r.player_count,
+    })),
+  };
+}
+
+/* ---------- club admin ---------- */
+
+export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const compId = str(data.compId);
+  const name = optText(data.name, 120);
+  if (!name) throw new ApiError("Competition name is required");
+  const clubRows = await sql<{ default_game: string }[]>`select default_game from alex.clubs where club_id = ${clubId}`;
+  const type = competitionType(data.competitionType);
+  const bestOf = parseBestOf(data.bestOf, 3);
+  if (bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
+  const parentId = str(data.parentCompId) || null;
+  if (parentId) {
+    if (parentId === compId) throw new ApiError("A competition can't be its own parent");
+    const parent = await loadComp(sql, clubId, parentId);
+    if (!parent) throw new ApiError("Parent competition not found", 404);
+  }
+  const fields = {
+    name,
+    competition_type: type,
+    game_type: gameType(data.gameType, (clubRows[0]?.default_game || "snooker") as never),
+    parent_competition_id: parentId,
+    best_of: bestOf,
+    points_per_win: intOr(data.pointsPerWin, 2, 0, 10, "Points per win"),
+    points_per_frame: intOr(data.pointsPerFrame, 0, 0, 10, "Points per frame"),
+    use_handicaps: bool(data.useHandicaps),
+    starts_on: optDate(data.startsOn, "Start date"),
+    ends_on: optDate(data.endsOn, "End date"),
+    is_current: data.isCurrent === undefined ? true : bool(data.isCurrent),
+    display_order: intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
+    notes: optText(data.notes, 4000),
+  };
+
+  if (compId) {
+    const prior = await requireComp(sql, clubId, compId);
+    if (prior.competition_type !== type) {
+      const fx = await sql`select 1 from alex.fixtures where competition_id = ${compId} limit 1`;
+      if (fx.length) {
+        throw new ApiError("Delete this competition's fixtures before changing its type.", 409);
+      }
+    }
+    await sql`update alex.competitions set ${sql(fields)}, updated_at = now() where competition_id = ${compId}`;
+    const comp = (await loadComp(sql, clubId, compId))!;
+    if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+    return { success: true, competition: compOut(comp) };
+  }
+
+  await assertCompetitionCapacity(sql, clubId);
+  const inserted = await sql<{ competition_id: string }[]>`
+    insert into alex.competitions ${sql({ club_id: clubId, ...fields })} returning competition_id
+  `;
+  const comp = (await loadComp(sql, clubId, inserted[0]!.competition_id))!;
+  if (isBracketType(comp.competition_type)) {
+    await ensureKnockoutGroup(sql, comp);
+  } else if (data.createGroup !== false) {
+    await sql`
+      insert into alex.competition_groups (competition_id, group_id, club_id, name, display_order)
+      values (${comp.competition_id}, 'A', ${clubId}, ${str(data.groupName) || "Group A"}, 1)
+    `;
+  }
+  return { success: true, created: true, competition: compOut(comp) };
+}
+
+/** Archive (frees a slot under the club's competition limit) or bring back. */
+export async function setCompetitionArchived(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const archived = bool(data.archived);
+  if (!archived && comp.archived_at) await assertCompetitionCapacity(sql, clubId);
+  await sql`
+    update alex.competitions
+       set archived_at = case when ${archived} then coalesce(archived_at, now()) else null end,
+           is_current = case when ${archived} then false else is_current end,
+           updated_at = now()
+     where competition_id = ${comp.competition_id}
+  `;
+  return { success: true, archived };
+}
+
+export async function deleteCompetition(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const played = await sql`
+    select 1 from alex.fixtures where competition_id = ${comp.competition_id} and score_a is not null limit 1
+  `;
+  if (played.length && str(data.confirm) !== comp.name) {
+    throw new ApiError("This competition has results. Type its name to confirm deleting it.", 409, "CONFIRM_REQUIRED");
+  }
+  const slips = await sql<{ fixture_id: string; result_slip_path: string | null }[]>`
+    select fixture_id, result_slip_path from alex.fixtures where competition_id = ${comp.competition_id}
+  `;
+  await sql`delete from alex.competitions where competition_id = ${comp.competition_id}`;
+  const paths: string[] = [];
+  for (const s of slips) {
+    if (s.result_slip_path) paths.push(s.result_slip_path);
+    paths.push(`${clubId}/fixtures/${s.fixture_id}/pending.jpg`);
+  }
+  await remove(SLIP_BUCKET, paths).catch(() => {});
+  return { success: true };
+}
+
+export async function upsertCompetitionGroup(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  if (isBracketType(comp.competition_type)) {
+    throw new ApiError("Knockout competitions have a single draw, not groups.");
+  }
+  const name = optText(data.name, 60);
+  if (!name) throw new ApiError("Group name is required");
+  const displayOrder = intOr(data.displayOrder, 0, -1000, 1000, "Display order");
+  const groupId = str(data.groupId);
+  const newGroupId = str(data.newGroupId) || groupId;
+  if (!GROUP_ID_RE.test(newGroupId) || newGroupId === KO_GROUP_ID) {
+    throw new ApiError("Group ID must be up to 20 letters, digits, hyphens or underscores (not 'ko').");
+  }
+  const existing = groupId
+    ? await sql`select 1 from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}`
+    : [];
+  try {
+    if (existing.length) {
+      await sql`
+        update alex.competition_groups
+           set group_id = ${newGroupId}, name = ${name}, display_order = ${displayOrder}, updated_at = now()
+         where competition_id = ${comp.competition_id} and group_id = ${groupId}
+      `;
+    } else {
+      await sql`
+        insert into alex.competition_groups (competition_id, group_id, club_id, name, display_order)
+        values (${comp.competition_id}, ${newGroupId}, ${clubId}, ${name}, ${displayOrder})
+      `;
+    }
+  } catch (err) {
+    if ((err as { code?: string }).code === "23505") throw new ApiError("That group ID is already used.", 409);
+    throw err;
+  }
+  return { success: true, groupId: newGroupId };
+}
+
+export async function deleteCompetitionGroup(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const groupId = str(data.groupId);
+  if (groupId === KO_GROUP_ID) throw new ApiError("The knockout draw can't be deleted.");
+  const used = await sql<{ players: number; fixtures: number }[]>`
+    select
+      (select count(*)::int from alex.competition_players where competition_id = ${comp.competition_id} and group_id = ${groupId}) as players,
+      (select count(*)::int from alex.fixtures where competition_id = ${comp.competition_id} and group_id = ${groupId}) as fixtures
+  `;
+  if (used[0]!.players || used[0]!.fixtures) {
+    throw new ApiError("Move this group's players and delete its fixtures before deleting it.", 409);
+  }
+  await sql`delete from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}`;
+  return { success: true };
+}
+
+/**
+ * Put a player in a group of the competition, move them, or (groupId empty)
+ * take them out. Knockouts always use the 'ko' group.
+ */
+export async function setCompetitionPlayer(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const playerId = str(data.playerId);
+  if (!isUuid(playerId)) throw new ApiError("playerId is required");
+  const player = await sql`select 1 from alex.players where club_id = ${clubId} and player_id = ${playerId}`;
+  if (!player.length) throw new ApiError("Player not found", 404);
+  const takeOut = data.groupId === null || data.remove === true || (str(data.groupId) === "" && !isBracketType(comp.competition_type));
+  if (takeOut) {
+    const fx = await sql`
+      select 1 from alex.fixtures where competition_id = ${comp.competition_id}
+         and (player_a_id = ${playerId} or player_b_id = ${playerId}) limit 1
+    `;
+    if (fx.length) throw new ApiError("This player has fixtures in the competition. Delete those first.", 409);
+    await sql`delete from alex.competition_players where competition_id = ${comp.competition_id} and player_id = ${playerId}`;
+    return { success: true, removed: true };
+  }
+  const groupId = isBracketType(comp.competition_type) ? KO_GROUP_ID : str(data.groupId);
+  if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+  const group = await sql`
+    select 1 from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}
+  `;
+  if (!group.length) throw new ApiError("Group not found", 404);
+  const seed = data.seed === undefined || data.seed === "" || data.seed === null
+    ? null
+    : intOr(data.seed, 0, 1, 1024, "Seed");
+  await sql`
+    insert into alex.competition_players (competition_id, player_id, club_id, group_id, seed)
+    values (${comp.competition_id}, ${playerId}, ${clubId}, ${groupId}, ${seed})
+    on conflict (competition_id, player_id) do update set
+      group_id = excluded.group_id, seed = excluded.seed, updated_at = now()
+  `;
+  return { success: true, groupId };
+}
+
+/** Replace a group's roster with exactly these players (bulk tick-list save). */
+export async function setGroupRoster(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const groupId = isBracketType(comp.competition_type) ? KO_GROUP_ID : str(data.groupId);
+  if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+  const group = await sql`
+    select 1 from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}
+  `;
+  if (!group.length) throw new ApiError("Group not found", 404);
+  const ids = [...new Set((Array.isArray(data.playerIds) ? data.playerIds : []).map((v) => str(v)).filter(isUuid))];
+  const valid = ids.length
+    ? await sql<{ player_id: string }[]>`
+        select player_id from alex.players where club_id = ${clubId} and player_id = any(${ids}::uuid[])
+      `
+    : [];
+  const keep = valid.map((v) => String(v.player_id));
+  const leaving = await sql<{ player_id: string }[]>`
+    select cp.player_id from alex.competition_players cp
+     where cp.competition_id = ${comp.competition_id} and cp.group_id = ${groupId}
+       and not (cp.player_id = any(${keep}::uuid[]))
+       and exists(select 1 from alex.fixtures f where f.competition_id = cp.competition_id
+                   and (f.player_a_id = cp.player_id or f.player_b_id = cp.player_id))
+  `;
+  if (leaving.length) {
+    throw new ApiError("Some players being removed already have fixtures. Delete the fixtures first.", 409);
+  }
+  await sql.begin(async (tx) => {
+    await tx`
+      delete from alex.competition_players
+       where competition_id = ${comp.competition_id} and group_id = ${groupId}
+         and not (player_id = any(${keep}::uuid[]))
+    `;
+    if (keep.length) {
+      await tx`
+        insert into alex.competition_players ${tx(keep.map((player_id) => ({
+          competition_id: comp.competition_id,
+          player_id,
+          club_id: clubId,
+          group_id: groupId,
+        })))}
+        on conflict (competition_id, player_id) do update set group_id = excluded.group_id, updated_at = now()
+      `;
+    }
+  });
+  return { success: true, groupId, count: keep.length };
+}

@@ -1,0 +1,53 @@
+# Alex v1 plan
+
+Status: in progress (started 2026-12-06). This plan is kept in step with the code; tick phases off as they ship.
+
+## Scope decisions (the owner, 2026-12-06)
+
+- **Hero image:** a bundled library plus an optional upload (compressed to about 100 KB), chosen by the main admin when setting up the club.
+- **v1 features:** double-elimination, breaks (snooker), handicaps, and player-posted results with approval plus a scorecard photo.
+- **Format:** singles only; the schema leaves room for sides or teams later.
+- **Separation:** Alex shares nothing with Ierne or CrossGuns and doesn't copy their club-specific rules (no CrossGuns adjusted-break tiebreak).
+- **Footer:** the standard "Created by" credit with the JP logo on every page.
+- **Hat-tip animation:** an original cartoon of a young Alex (about 1982) tipping his fedora. It plays large on the landing page, small beside the header wordmark (once per session, tap to replay), the still frame doubles as the app icon, and it respects `prefers-reduced-motion`. Reference: `prototypes/hat-tip.html`.
+
+## Defaults (not asked; change if the owner says so)
+
+1. Only the main admin chooses or uploads the hero.
+2. Archived competitions don't count against the competition limit.
+3. The first hero library is original illustrations; real pool photos can be added later.
+4. No public list of clubs.
+5. Club admins may appoint other club admins and approvers for their own club; only the main admin can make main admins.
+
+## Where each part comes from
+
+- **theGolfApp:** clubs from `?club=`, the page lock, the main admin's club page, Connect accounts (one account, many clubs).
+- **ierne-snooker:** competitions, round codes, byes, generation, standings and tiebreaks, results workflow, slips, breaks, handicaps, contextual help, one JS file per page.
+- **PubliiCrossguns:** nav, fixture rows, admin dialogs; 1 point per frame won as a scoring option.
+
+## Data model (schema `alex`)
+
+See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep rows inside their club. Knockout placeholders are `fixtures.slot_a` / `slot_b` (`wo:`, `lo:`, `bye`) instead of ierne-snooker's fake player rows. Buckets: `alex-heroes` (public) and `alex-result-slips` (private, signed URLs).
+
+## Pages
+
+- **Landing (no club):** enter a club ID, reopen the last club, your clubs when connected; the large hat-tip.
+- **Public (need a club):** Home (hero, notes, current competitions with standings or bracket), Standings, Fixtures, Results, Top Breaks, Handicaps, Rules.
+- **Club admin:** Competitions (groups, rosters, generate), Players, Fixtures, Bulk Players, Bulk Fixtures, Accounts, Club Settings, Approvals.
+- **Main admin:** `master-clubs.html` (clubs, limits, hero, status, first club admin invite) and `master-accounts.html`.
+
+## Phases
+
+1. **Foundations** — done 2026-12-07. Repo, docs, schema (`create_alex_schema`, `defer_alex_composite_fks`), the whole `alex-api` (accounts, clubs with limits, players, competitions, generation, results, approvals, slips, breaks, handicaps, standings), deployed and checked end to end with a throwaway club (53 checks). First main-admin invite created.
+2. **Clubs and theme:** stylesheet and components, `?club=` handling and the page lock, account chrome, the master Clubs page with limits and the hero picker, the landing and Home pages, the JP footer and the hat-tip.
+3. **Leagues:** Competitions admin (groups, rosters, generate), Players, Fixtures, Results, Standings, the result dialog; limits shown as "x of y".
+4. **Knockouts and double-elimination:** bracket view and round labels on the slot model, custom playoffs.
+5. **Results workflow:** player posting within the window, Approvals, scorecard photos, breaks and Top Breaks, Handicaps.
+6. **Polish:** help catalog, bulk loaders, installable app, docs, a verify script.
+
+## Outside this repo (approved 2026-12-06)
+
+- Migrations on the shared Apps project (schema `alex` and `alex-*` buckets only, via `apply_migration`).
+- Deploying `alex-api` with `--no-verify-jwt`.
+- Public GitHub repo `ZarleyLtd/Alex` with Pages at `https://zarleyltd.github.io/Alex/`.
+- `cursor-sites-shared`: Alex in the CLAUDE.md app table and in the `sync-ui.ps1` target lists.

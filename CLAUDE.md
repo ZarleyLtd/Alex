@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Alex is a multi-club snooker and pool tournament app, named for Alex "Hurricane" Higgins. It is a static HTML/CSS/vanilla-JS site (no framework, no build step) backed by one Supabase Edge Function over Postgres. The shared CursorSites conventions in `../cursor-sites-shared/CLAUDE.md` apply; this file covers what is specific to Alex. `PROJECT_MAP.md`, `docs/API.md` and `docs/plans/alex-v1.md` are the project's own docs: keep them in sync when changing what they describe.
+
+## Where Alex comes from
+
+- **theGolfApp:** tenancy and accounts. A main admin sets up a **club** (golf's "society") with limits on competitions and players; one account can belong to many clubs.
+- **ierne-snooker:** the competition engine: leagues with groups, knockouts, double-elimination, round codes, byes, standings and the tiebreak chain, best-of per match, player-posted results with approval, scorecard photos, breaks and handicaps.
+- **PubliiCrossguns:** the UI authority for nav, fixture rows and admin dialogs, re-skinned for snooker and pool.
+
+Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of their club-specific rules (no CrossGuns adjusted-break tiebreak).
+
+## Decisions (v1)
+
+- Hero image per club: a bundled library plus an optional upload (compressed to about 100 KB). Only the main admin picks it, during club setup.
+- v1 includes double-elimination, breaks, handicaps, and player-posted results with approval plus a scorecard photo.
+- Singles only. The schema leaves room for sides or teams later.
+- Game type is set per competition (snooker, 8-ball, 9-ball, 10-ball, blackball) with a club default. Pool competitions say "racks" instead of "frames" and hide breaks.
+- Scoring per competition: points per win and points per frame won (2/0 is ierne-snooker style, 0/1 is CrossGuns style). Tiebreak: points, frame difference, head-to-head among the tied players, then name.
+- Accounts only, with no shared Admin Mode PIN. Roles: **main admin** (`accounts.is_admin`: every club plus the master pages) and, per club, **club admin**, **approver** or **player** (`account_clubs.role`). A club admin need not be a player.
+- Limits: `clubs.max_competitions` counts competitions that are not archived; `clubs.max_players` counts active players; 0 means unlimited. The Edge Function enforces them (code `LIMIT_REACHED`) and the UI shows "x of y".
+- No public directory of clubs: you need the club's link (`?club=<id>`).
+- Every page has the "Created by" footer with the JP logo. The header and landing page use an original cartoon of a young Alex tipping his fedora (an original drawing, not traced from any photo; `prototypes/hat-tip.html` is the reference prototype). It respects `prefers-reduced-motion`.
+
+## Commands
+
+There is no build step. Serve the folder with `npx serve .` (http://localhost:3000); pages call the **deployed** function, so local runs use live data.
+
+- `supabase functions deploy alex-api --project-ref yzyipxvlsoxfphwobfkb --no-verify-jwt --use-api` after **any** change under `supabase/functions/alex-api/`.
+- Schema changes: `supabase migration new <name>`, write SQL that touches only schema `alex` (and the `alex-*` buckets), apply it with the Supabase MCP `apply_migration`, then rename the local file to the version the remote recorded. **Never run `supabase db push`** (shared project; see the `shared-supabase` skill).
+
+## Architecture
+
+**Request flow:** page → `ApiClient` (`assets/js/utils/api-client.js`) → Edge Function `alex-api` → direct Postgres connection to schema `alex` (not exposed via PostgREST). supabase-js is used only for Storage, inside the function. The function URL lives only in `assets/js/config/app-config.js`.
+
+**CORS-simple requests:** reads are `GET ?action=…&club=…` with no custom headers. Writes are `POST` with `application/x-www-form-urlencoded` and one `data` field holding JSON `{ action, clubId, data, sessionToken }`.
+
+**Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `stats.ts` (standings, top breaks, handicaps), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
+
+**Clubs:** every page except the landing page needs `?club=<id>`. `require-club.js` locks the page (class `club-invalid`) when the ID is missing, unknown or suspended. The last club is remembered for the installed app.
+
+**Brackets:** knockout placeholders live on the fixture side as `slot_a` / `slot_b` (`wo:<code>`, `lo:<code>`, `bye`), not as fake player rows. A result fills the winner and loser into fixtures fed by that match; clearing or reversing it empties them again. A result can't be removed, nor its winner changed, once a fixture it feeds has been played. Round codes are listed in `engine.ts` and `docs/API.md`.
+
+**Frontend JS:** plain scripts defining globals, loaded in the order config → utils → components → pages → `main.js`. `main.js` calls each page's `init()` based on which root element exists. Shared header, nav and footer markup lives in `components/*.html` and is pasted into every page: edit the component first, then every page.
+
+## Conventions
+
+- Relative paths only. UTF-8 without BOM (`.ps1` with BOM).
+- Brief message, confirm dialog, working indicator and the JP logo are synced from `cursor-sites-shared` by `scripts/sync-ui.ps1` there. Never edit the synced copies here.
+- New user-facing controls get a `data-help` key and an entry in the help catalog.
+- In `sw.js`, update the shell list and bump the cache name (`alex-shell-vN`) when shell assets change.
+- Images are compressed in the browser (about 100 KB JPEG) before upload.
+- Commit only the files of the current task (`git commit -- <paths>`).

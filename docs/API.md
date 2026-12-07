@@ -1,0 +1,160 @@
+# alex-api contract
+
+One Supabase Edge Function on the shared Apps project (`yzyipxvlsoxfphwobfkb`), schema `alex`.
+
+URL: `https://yzyipxvlsoxfphwobfkb.supabase.co/functions/v1/alex-api` (set only in `assets/js/config/app-config.js`).
+
+## Request shapes
+
+**GET** (public reads, no headers): `?action=<name>&club=<clubId>&…`
+
+**POST**: `Content-Type: application/x-www-form-urlencoded`, one field `data` holding JSON:
+
+```json
+{ "action": "upsertPlayer", "clubId": "riley", "data": { "playerName": "Ann" }, "sessionToken": "…" }
+```
+
+Both shapes are CORS-simple, so there is no preflight. `sessionToken` comes from `register` or `connect` and is kept in `localStorage`.
+
+**Success:** `{ "success": true, … }`. **Error:** HTTP status plus `{ "success": false, "error": "<readable>", "code": "<CODE>" }`.
+
+| Code | Meaning |
+|---|---|
+| `AUTH_REQUIRED` (401) | No valid session: connect again |
+| `FORBIDDEN` (403) | Signed in, but the role doesn't allow it |
+| `NOT_FOUND` (404) | Row not found in this club |
+| `CONFLICT` (409) | Not allowed in the current state (e.g. fixtures already exist) |
+| `LIMIT_REACHED` (409) | The club's competition or player limit |
+| `CONFIRM_REQUIRED` (409) | Repeat with `confirm` (e.g. deleting a competition that has results) |
+| `CLUB_REQUIRED` / `CLUB_NOT_FOUND` / `CLUB_SUSPENDED` | Club problems; pages lock themselves |
+| `RATE_LIMITED` (429) | Too many sign-in attempts |
+| `BAD_REQUEST` (400) | Validation; `error` says what is wrong |
+
+## Roles
+
+- **Main admin** (`accounts.is_admin`): everything, every club, plus the club and account master pages. Can act in suspended clubs.
+- **Club admin** (`account_clubs.role = 'admin'`): manages one club's players, competitions, fixtures, accounts and settings.
+- **Approver**: may enter, change and approve any result in the club.
+- **Player**: may post their own match's result (when the club allows it), add breaks, attach a scorecard photo.
+
+## GET actions
+
+All except `ping` and `getClub` refuse unknown or suspended clubs.
+
+| Action | Params | Returns |
+|---|---|---|
+| `ping` | | `{ service }` |
+| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
+| `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount, playedCount` |
+| `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
+| `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
+| `getPlayerComps` | `playerId` | `competitions[]: { compId, name, isCurrent, competitionType, gameType, archived }` |
+| `getFixtures` | optional `comp`, `competitionType` | `competition`, `groups[]`, `fixtures[]` (below), `handicaps` (`{ playerId: value }` when the competition uses handicaps, else null). Without `comp`: the first current competition; `competition: null` when there is none |
+| `getPlayerFixtures` | `playerId` | `fixtures[]` with `compName`, across competitions that aren't archived |
+| `getBreaksForFixture` | `fixtureId` | `breaks[]: { breakId, playerId, value }` |
+| `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved }`, already in tiebreak order |
+| `getTopBreaks` | optional `comp`, `group`, `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club |
+| `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player): `{ handicapId, playerId, playerName, active, handicap, effectiveDate }` |
+
+**Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
+
+**Fixture fields:** `fixtureId, compId, groupId, stage ('group'|'knockout'), roundLabel, roundName, playerAId, playerBId, slotA, slotB, playerAName, playerBName, isBye, matchDate, scoreA, scoreB, bestOf, sortOrder, resultEnteredBy, resultPostedAt, resultApproved, resultApprovedBy, resultApprovedAt, hasSlip, breakCount`. A side with no player yet has an empty id and a name such as "Winner of QF1", "Loser of W2-1" or "Bye".
+
+## POST actions
+
+### Accounts (no club needed)
+
+| Action | Who | Data |
+|---|---|---|
+| `previewInvite` | anyone | `inviteCode` → `invite: { clubId, clubName, playerId, playerName, role, makeAdmin }` |
+| `register` | anyone with an invite | `inviteCode, handle, password` → `sessionToken, account` |
+| `connect` | anyone | `handle, password` → `sessionToken, account` |
+| `whoAmI` | signed in | → `account` (and slides the 90-day session) |
+| `signOut` | signed in | |
+| `redeemInvite` | signed in | `inviteCode`: join another club, gain a role, or become main admin |
+| `changePassword` | signed in | `currentPassword, newPassword` |
+| `resetPassword` | anyone with a reset code | `handle, resetCode, newPassword` (revokes all sessions) |
+
+`account`: `{ id, handle, isAdmin, clubs[]: { clubId, clubName, clubStatus, playerId, playerName, role } }`.
+
+Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 characters. Invite codes last 30 days and reset codes 24 hours.
+
+### Invites and members
+
+| Action | Who | Data |
+|---|---|---|
+| `issueInvite` | club admin (main admin for `makeAdmin`) | `purpose: 'invite'`, `role: 'player'|'approver'|'admin'`, `playerId` (required for players, optional otherwise), `label`; or `makeAdmin: true` (no club); or `purpose: 'reset', accountId` → `code, expiresAt`. One live invite per player. A club admin can't reset an admin's password |
+| `revokeInvite` | club admin / main admin | `inviteId` |
+| `listClubAccounts` | club admin | → `players[]` (with linked `account`), `members[]`, `invites[]` |
+| `setClubRole` | club admin | `accountId, role` (can't drop your own admin role) |
+| `unlinkAccount` | club admin | `accountId` (can't remove yourself) |
+| `linkAccount` | main admin | `handle` or `accountId`, `clubId`, optional `playerId`, `role` |
+| `listAccounts` | main admin | → `accounts[]` with clubs, `adminInvites[]` |
+| `setAccountAdmin` | main admin | `accountId, isAdmin` |
+| `setAccountDisabled` | main admin | `accountId, disabled` (revokes sessions) |
+
+### Clubs
+
+| Action | Who | Data |
+|---|---|---|
+| `listClubs` | main admin | → `clubs[]` (club fields plus `members, admins, createdAt`) |
+| `upsertClub` | main admin | `clubId, isNew, name, shortName, venue, contact, defaultGame, maxCompetitions, maxPlayers, heroKey, status ('active'|'suspended')` |
+| `deleteClub` | main admin | `clubId, confirm` (= the club ID). Deletes everything, including photos |
+| `uploadClubHero` | main admin | `clubId, base64, mimeType` (≤1 MB) → `heroUrl`. An upload wins over `heroKey` |
+| `removeClubHero` | main admin | `clubId` |
+| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720)` |
+
+### Players, competitions, groups
+
+| Action | Who | Data |
+|---|---|---|
+| `upsertPlayer` | club admin | `playerId?, playerName, active`. Limit checked on create and reactivate |
+| `deletePlayer` | club admin | `playerId` (refused if they have fixtures, breaks or an account) |
+| `bulkAddPlayers` | club admin | `names` (array or newline text) → `added[], skipped[]` |
+| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame, useHandicaps, startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create |
+| `setCompetitionArchived` | club admin | `compId, archived`. Archiving frees a slot; bringing back checks the limit |
+| `deleteCompetition` | club admin | `compId`, plus `confirm` (= its name) when it has results |
+| `upsertCompetitionGroup` | club admin | `compId, groupId?, newGroupId, name, displayOrder` (leagues only) |
+| `deleteCompetitionGroup` | club admin | `compId, groupId` (must be empty) |
+| `setCompetitionPlayer` | club admin | `compId, playerId, groupId` (empty or `remove: true` takes them out), `seed` |
+| `setGroupRoster` | club admin | `compId, groupId, playerIds[]`: the group's whole roster |
+
+### Fixtures and results
+
+| Action | Who | Data |
+|---|---|---|
+| `generateFixtures` | club admin | `compId, regenerate, doubleRoundRobin` → `created`. Refused when results exist |
+| `deleteAllFixtures` | club admin | `compId` (refused when results exist) |
+| `upsertFixture` | club admin | `fixtureId?, compId, groupId, roundLabel, roundName, playerAId or slotA, playerBId or slotB ('bye' allowed on B), matchDate, bestOf, sortOrder`. Players can't change once there's a result |
+| `deleteFixture` | club admin | `fixtureId` |
+| `bulkAddFixtures` | club admin | `compId, rows[]: { groupId, roundLabel, playerA, playerB ('bye' allowed), matchDate, bestOf }` by player name; all or nothing |
+| `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears), optional `matchDate` → `resultApproved` |
+| `checkFixtureResultChange` | as above | same data; dry run of the permission and bracket checks |
+| `approveFixtureResult` | approver | `fixtureId` |
+| `listPendingResults` | approver | → `fixtures[]` with `compName` |
+| `getResultSlip` | the two players, approver | `fixtureId` → `hasImage, imageUrl` (signed, 1 hour) |
+| `uploadResultSlip` / `commitResultSlip` / `discardResultSlip` / `removeResultSlip` | result editors | `fixtureId` (+ `base64, mimeType` to upload). Upload stages `pending.jpg`; commit keeps it |
+| `upsertBreak` | result editors | `fixtureId, playerId, value (1–155), breakId?` (snooker only) |
+| `deleteBreak` | result editors | `breakId` |
+| `upsertHandicap` | club admin | `handicapId?, playerId, handicap (−200–200), effectiveDate` |
+| `deleteHandicap` | club admin | `handicapId` |
+
+**Result rules:**
+
+- Scores are 0–99, both or neither, and at most `bestOf` frames in total. A knockout match needs a winner.
+- An approver's or club admin's save is approved at once. Saving a pending player result approves it and records who approved it.
+- A player's save waits for approval. The two players can keep editing until `resultWindowHours` after the first post (0 = no edits after posting).
+- Clearing a result also removes its scorecard photo.
+
+## Round codes
+
+| Format | Codes |
+|---|---|
+| League | week numbers `1`, `2`, … (a group with an odd number of players gets a bye fixture each week) |
+| Knockout | `L64-n`, `L32-n`, `L16-n`, `QF1`–`QF4`, `SF1`–`SF2`, `F` |
+| Double-eliminator | `W{r}-{m}`, `WF`, `L{r}-{m}`, `LF`, `GF`, `GF-R` (shown only when the losers'-side finalist wins `GF`) |
+| Custom playoff (any bracket) | `CP-n` plus an optional round name |
+
+**Byes:** players are shuffled (seeds first, by seed), padded to the next power of two, and byes go on the highest seed slots using standard bracket seed order. A bye fixture is the player against `slotB = 'bye'`, is left unscored, and the player goes straight into the next round.
+
+**Feeds:** a side's `slot` names the match that feeds it (`wo:QF1`, `lo:W2-1`). The slot stays after the player is filled in.

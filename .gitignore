@@ -1,0 +1,8 @@
+.env
+.env.*
+node_modules/
+supabase/.temp/
+supabase/.branches/
+.DS_Store
+Thumbs.db
+*.log
