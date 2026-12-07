@@ -14,6 +14,7 @@
     { root: 'home-root', module: 'HomePage' },
     { root: 'standings-root', module: 'StandingsPage' },
     { root: 'fixtures-root', module: 'FixturesPage' },
+    { root: 'manage-fixtures-root', module: 'ManageFixturesPage' },
     { root: 'results-root', module: 'ResultsPage' },
     { root: 'competitions-root', module: 'CompetitionsPage' },
     { root: 'players-root', module: 'PlayersPage' },

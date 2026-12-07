@@ -15,7 +15,11 @@ window.AlexHelpCatalog = {
     },
     fixtures: {
       title: 'Fixtures',
-      body: 'Every match in the competition chosen at the top, round by round. Players post their own results here, approvers and club admins enter or change any result, and club admins can add or edit fixtures.'
+      body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. Club admins add and edit fixtures on Manage fixtures.'
+    },
+    'manage-fixtures': {
+      title: 'Manage fixtures',
+      body: 'For club admins: every match of the competition with Edit on each. Add a league fixture by hand, change a date, length, week or players, delete a match, or add a playoff match such as third place.'
     },
     results: {
       title: 'Results',
@@ -195,6 +199,9 @@ window.AlexHelpCatalog = {
     'comps.doubleRoundRobin': { title: 'Each pair plays twice', body: 'Every pair of players meets twice instead of once.' },
     'comps.deleteFixtures': { title: 'Delete all fixtures', body: 'Removes every fixture so you can change the format or start again. Only possible while no match has a result.' },
     'comps.openFixtures': { title: 'Open fixtures', body: 'Go to this competition on the Fixtures page.' },
+    'comps.manageFixtures': { title: 'Manage fixtures', body: 'Add, edit or delete this competition\'s matches one at a time, or add a playoff match.' },
+    'fixtures.manage': { title: 'Manage fixtures', body: 'Club admins: add, edit or delete this competition\'s matches, or add a playoff match. Only club admins see this.' },
+    'manage.viewFixtures': { title: 'View on Fixtures', body: 'See this competition as everyone else does, with the draw for a knockout.' },
 
     /* ---------- players ---------- */
     'players.new': { title: 'Add player', body: 'Add one player to the club. Active players count against the club\'s player limit.' },

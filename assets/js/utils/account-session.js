@@ -22,6 +22,7 @@
   /** Club admin pages for the account menu, added as they are built. */
   var CLUB_ADMIN_LINKS = [
     { page: 'competitions.html', label: 'Competitions' },
+    { page: 'manage-fixtures.html', label: 'Manage fixtures' },
     { page: 'players.html', label: 'Players' },
     { page: 'approvals.html', label: 'Approvals' },
     { page: 'club-accounts.html', label: 'Accounts' },

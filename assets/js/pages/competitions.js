@@ -333,7 +333,8 @@ var CompetitionsPage = (function () {
 
   function fixturesSection() {
     var c = current.comp;
-    var link = '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: c.compId })) + '" data-help="comps.openFixtures">Open fixtures</a>';
+    var link = '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: c.compId })) + '" data-help="comps.openFixtures">Open fixtures</a> ' +
+      '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('manage-fixtures.html', { comp: c.compId })) + '" data-help="comps.manageFixtures">Manage fixtures</a>';
     var body;
     if (!c.fixtureCount) {
       body = '<p>No fixtures yet. When the players are in, generate them: ' +

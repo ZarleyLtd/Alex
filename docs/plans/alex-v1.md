@@ -45,6 +45,12 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 5. **Results workflow** — done 2026-12-07. The result dialog adds the scorecard photo (compressed, upload then commit at once) and snooker breaks, both saved as added; Approvals page and a waiting count on Home for approvers; Top Breaks; Handicaps (current, history, club admin edits; competitions can be marked handicapped to show them beside names); Club Settings (including player results and the change window) and a Rules page; Accounts (roles, player and helper invites, reset codes, removing members, cancelling codes). The shared dialog gained an `onClose` hook.
 6. **Polish** — done 2026-12-07. Installable app (icons, `manifest.json`, `sw.js` network-first with an offline shell; the installed app reopens the last club, and the footer's "Open another club" goes to the landing page); bulk loaders (Players already adds several at once; Competitions gains "Paste fixtures" for leagues: week, player, opponent, optional date and group per line); the main admin's All accounts page (`master-accounts.html`: main admin rights, disable, reset codes, add to a club, main admin invites); a shared `CodeDialog` for new codes; full help catalog coverage; `scripts/verify-api.mjs`, a read-only check of the deployed function.
 
+## After v1 (owner's requests, 2026-12-07)
+
+- Result dialog: score set with rack buttons (reds for snooker, pool balls for pool) instead of typing; slightly larger names.
+- Fixtures: tap the v (list) or a name (draw) to enter a result; the Result, Change and Edit buttons are gone. Adding, editing and deleting fixtures moved to a club-admin page, `manage-fixtures.html`.
+- Draw view: connector lines run from each match to the name it feeds in the next round (ierne-snooker style).
+
 ## Outside this repo (approved 2026-12-06)
 
 - Migrations on the shared Apps project (schema `alex` and `alex-*` buckets only, via `apply_migration`).
