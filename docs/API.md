@@ -155,6 +155,6 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | Double-eliminator | `W{r}-{m}`, `WF`, `L{r}-{m}`, `LF`, `GF`, `GF-R` (shown only when the losers'-side finalist wins `GF`) |
 | Custom playoff (any bracket) | `CP-n` plus an optional round name |
 
-**Byes:** players are shuffled (seeds first, by seed), padded to the next power of two, and byes go on the highest seed slots using standard bracket seed order. A bye fixture is the player against `slotB = 'bye'`, is left unscored, and the player goes straight into the next round.
+**Byes:** players are shuffled (seeds first, by seed), padded to the next power of two, and byes go on the highest seed slots using standard bracket seed order. A bye fixture is the player against `slotB = 'bye'`, is left unscored, and the player goes straight into the next round. Byes are only in the first round (winners side, for a double elimination); on the losers side a player without an opponent goes straight through with no bye fixture.
 
 **Feeds:** a side's `slot` names the match that feeds it (`wo:QF1`, `lo:W2-1`). The slot stays after the player is filled in.
