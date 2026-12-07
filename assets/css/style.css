@@ -36,6 +36,7 @@ html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background: var(--ivory);
@@ -275,6 +276,7 @@ body.no-club .nav-club { display: none !important; }
     right: 0;
     top: 100%;
     max-height: calc(100vh - var(--header-h));
+    max-height: calc(100dvh - var(--header-h));
     overflow: auto;
     border-bottom: 3px solid var(--brass);
     box-shadow: 0 12px 24px rgba(0, 0, 0, 0.35);
@@ -689,14 +691,15 @@ label.btn.is-busy { opacity: 0.6; pointer-events: none; }
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 16px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   background: rgba(20, 10, 5, 0.6);
 }
 .account-dialog__card {
   width: min(27rem, 100%);
   max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px - env(safe-area-inset-bottom, 0px));
   overflow: auto;
-  padding: 18px 20px 16px;
+  padding: 18px 20px 0;
   background: var(--paper);
   border-radius: 12px;
   border-top: 5px solid var(--brass);
@@ -710,8 +713,13 @@ label.btn.is-busy { opacity: 0.6; pointer-events: none; }
 .account-dialog__body > .account-dialog__hint:first-child { margin-top: 0; }
 .account-dialog__invite { margin: -0.4rem 0 0.9rem; font-size: 0.88rem; color: var(--baize); min-height: 1.2em; }
 .account-dialog__error { margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; background: #fdecea; color: var(--red-deep); font-size: 0.9rem; }
-.account-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px; }
-.account-dialog__footer { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 0.88rem; text-align: center; }
+.account-dialog__actions {
+  display: flex; justify-content: flex-end; gap: 8px; margin-top: 6px;
+  position: sticky; bottom: 0; z-index: 2;
+  padding: 10px 0 16px;
+  background: var(--paper);
+}
+.account-dialog__footer { margin-top: 0; padding: 10px 0 16px; border-top: 1px solid var(--line); font-size: 0.88rem; text-align: center; }
 
 .account-menu__heading { margin: 14px 0 4px; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass-deep); }
 .account-menu__heading:first-child { margin-top: 0; }
