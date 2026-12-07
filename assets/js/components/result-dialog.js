@@ -11,10 +11,67 @@ var ResultDialog = (function () {
 
   var esc = Formatters.escapeHtml;
 
-  function numberField(name, label, value, max) {
-    return '<label class="field result-dialog__side"><span class="field__label">' + esc(label) + '</span>' +
-      '<input class="field__input result-dialog__score" name="' + name + '" type="number" inputmode="numeric" min="0" max="' + max + '" step="1"' +
-      ' value="' + (value === null || value === undefined ? '' : esc(value)) + '" data-help="result.score"></label>';
+  /* ---------- rack icons (the score buttons, as in ierne-snooker) ---------- */
+
+  // American pool balls: [colour, striped]. 8-ball rack order, apex first, the 8 in the middle.
+  var POOL = { 1: '#f2c014', 2: '#1f4fb4', 3: '#d22b2b', 4: '#5b2a86', 5: '#f07c1b', 6: '#1f7a3a', 7: '#7a1f1f', 8: '#111111' };
+  var POOL_RACK = [1, 9, 2, 10, 8, 3, 11, 7, 14, 4, 5, 13, 15, 6, 12];
+  var RED = '#c42032';
+  var YELLOW = '#f2c014';
+  var BLACK = '#111111';
+  // Blackball (UK eight-ball): seven reds, seven yellows and the black in the middle.
+  var BLACKBALL_RACK = [RED, YELLOW, RED, RED, BLACK, YELLOW, YELLOW, RED, YELLOW, RED, YELLOW, RED, YELLOW, RED, YELLOW];
+
+  function ballSvg(x, y, r, fill, striped) {
+    var stroke = 'rgba(0,0,0,0.45)';
+    if (!striped) {
+      return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="0.55"/>';
+    }
+    // A stripe: the colour, with white caps above and below the band.
+    var h = r * 0.5;
+    var w = Math.sqrt(r * r - h * h);
+    var f2 = function (n) { return n.toFixed(2); };
+    return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + fill + '"/>' +
+      '<path fill="#f7f3e8" d="M' + f2(x - w) + ' ' + f2(y - h) + 'A' + r + ' ' + r + ' 0 0 1 ' + f2(x + w) + ' ' + f2(y - h) + 'Z' +
+      'M' + f2(x + w) + ' ' + f2(y + h) + 'A' + r + ' ' + r + ' 0 0 1 ' + f2(x - w) + ' ' + f2(y + h) + 'Z"/>' +
+      '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="none" stroke="' + stroke + '" stroke-width="0.55"/>';
+  }
+
+  /** A triangle of 15 balls, apex up: reds for snooker, pool balls for the pool games. */
+  function rackSvg(gameType) {
+    var out = '<svg class="score-rack__svg" viewBox="10 5.5 36 36" aria-hidden="true" focusable="false">';
+    var i = 0;
+    for (var row = 0; row < 5; row++) {
+      for (var c = 0; c <= row; c++) {
+        var x = +(28 + (c - row / 2) * 7.15).toFixed(2);
+        var y = +(9 + row * 7.15).toFixed(2);
+        var fill = RED;
+        var striped = false;
+        if (gameType === 'blackball') {
+          fill = BLACKBALL_RACK[i];
+        } else if (gameType !== 'snooker') {
+          var n = POOL_RACK[i];
+          fill = POOL[n > 8 ? n - 8 : n];
+          striped = n > 8;
+        }
+        out += ballSvg(x, y, 3.35, fill, striped);
+        i++;
+      }
+    }
+    return out + '</svg>';
+  }
+
+  function stepper(side, name, value, gameType) {
+    var rack = rackSvg(gameType);
+    return '<div class="result-side" data-side="' + side + '">' +
+      '<span class="result-side__name js-side-name">' + esc(name) + '</span>' +
+      '<div class="result-side__stepper" role="group" aria-label="Score for ' + esc(name) + '" data-help="result.score">' +
+      '<button type="button" class="score-rack score-rack--down" data-step="-1">' + rack + '</button>' +
+      '<output class="result-side__num" aria-live="polite">' + esc(value) + '</output>' +
+      '<button type="button" class="score-rack" data-step="1">' + rack + '</button>' +
+      '</div>' +
+      '<input type="hidden" name="score' + side.toUpperCase() + '" value="' + esc(value) + '">' +
+      '</div>';
   }
 
   function readScores(form, f, comp) {
@@ -56,9 +113,9 @@ var ResultDialog = (function () {
     var body =
       '<p class="account-dialog__hint">' + esc(notes.join(' ')) + '</p>' +
       '<div class="result-dialog__scores">' +
-      numberField('scoreA', f.playerAName, f.scoreA, bestOf) +
+      stepper('a', f.playerAName, played ? f.scoreA : 0, comp.gameType) +
       '<span class="result-dialog__v" aria-hidden="true">v</span>' +
-      numberField('scoreB', f.playerBName, f.scoreB, bestOf) +
+      stepper('b', f.playerBName, played ? f.scoreB : 0, comp.gameType) +
       '</div>' +
       '<label class="field"><span class="field__label">Date played</span>' +
       '<input class="field__input" name="matchDate" type="date" value="' + esc(f.matchDate || (played ? '' : new Date().toISOString().slice(0, 10))) + '" data-help="result.date"></label>' +
@@ -94,13 +151,54 @@ var ResultDialog = (function () {
       footer: extra || '',
       onSubmit: function (fm) {
         var scores = readScores(fm, f, comp);
-        if (scores.scoreA === '') throw new Error('Enter the score, or use Clear result.');
+        if (scores.scoreA === '' || (scores.scoreA === 0 && scores.scoreB === 0)) {
+          throw new Error('Set the score with the racks' + (played ? ', or use Clear result.' : '.'));
+        }
         return send(Object.assign({ fixtureId: f.fixtureId, matchDate: fm.elements.matchDate.value }, scores));
       },
       onClose: function () {
         if (!saved && changed && opts.onSaved) opts.onSaved({});
       }
     });
+
+    /* ---------- score racks ---------- */
+
+    var toWin = Math.floor(bestOf / 2) + 1;   // first to this many
+    var scores = { a: played ? Number(f.scoreA) || 0 : 0, b: played ? Number(f.scoreB) || 0 : 0 };
+
+    function canRaise(side) {
+      return scores[side] < Math.min(toWin, bestOf) && scores.a + scores.b < bestOf;
+    }
+
+    function refreshScores() {
+      ['a', 'b'].forEach(function (side) {
+        var box = form.querySelector('.result-side[data-side="' + side + '"]');
+        var other = side === 'a' ? 'b' : 'a';
+        box.querySelector('.result-side__num').textContent = String(scores[side]);
+        form.elements['score' + side.toUpperCase()].value = String(scores[side]);
+        var down = box.querySelector('[data-step="-1"]');
+        var up = box.querySelector('[data-step="1"]');
+        down.disabled = scores[side] <= 0;
+        up.disabled = !canRaise(side);
+        down.setAttribute('aria-label', 'One ' + Formatters.frameWord(comp.gameType, false) + ' fewer (now ' + scores[side] + ')');
+        up.setAttribute('aria-label', 'One ' + Formatters.frameWord(comp.gameType, false) + ' more (now ' + scores[side] + ')');
+        var name = box.querySelector('.js-side-name');
+        name.classList.toggle('is-winner', scores[side] >= toWin && scores[side] > scores[other]);
+      });
+    }
+
+    form.querySelector('.result-dialog__scores').addEventListener('click', function (ev) {
+      var btn = ev.target.closest('[data-step]');
+      if (!btn || btn.disabled) return;
+      var side = btn.closest('.result-side').getAttribute('data-side');
+      var step = Number(btn.getAttribute('data-step'));
+      if (step > 0 && !canRaise(side)) return;
+      if (step < 0 && scores[side] <= 0) return;
+      scores[side] += step;
+      AccountSession.showDialogError('');
+      refreshScores();
+    });
+    refreshScores();
 
     function done(res, message) {
       saved = true;

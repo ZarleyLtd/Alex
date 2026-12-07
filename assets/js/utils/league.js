@@ -165,7 +165,8 @@ var League = (function () {
   }
 
   /**
-   * One fixture row (CrossGuns style: A, score, B), with the result button when allowed.
+   * One fixture row (CrossGuns style: A, score, B). When the viewer may enter the result, the v
+   * (or the score) is the result button.
    * opts: { club, showDate=true, showComp=false, showRound=false, compType, groupName='', admin=false,
    *   handicaps: { playerId: value } when the competition uses handicaps }
    */
@@ -182,9 +183,16 @@ var League = (function () {
     var hcB = handicapText(opts.handicaps, f.playerBId);
     var cls = 'fx' + (played ? ' fx--played' : '') + (mine ? ' fx--mine' : '') + (f.isBye ? ' fx--bye' : '') +
       (played && !f.resultApproved ? ' fx--pending' : '');
-    var score = played
-      ? '<span class="fx__score"><b>' + f.scoreA + '</b><span aria-hidden="true">&ndash;</span><span class="visually-hidden"> to </span><b>' + f.scoreB + '</b></span>'
-      : '<span class="fx__score fx__score--empty">' + (f.isBye ? 'bye' : 'v') + '</span>';
+    // Where the viewer may enter the result, the v (or the score once played) is the button.
+    var canEnter = !!(opts.club && canEnterResult(f, opts.club));
+    var scoreInner = played
+      ? '<b>' + f.scoreA + '</b><span aria-hidden="true">&ndash;</span><span class="visually-hidden"> to </span><b>' + f.scoreB + '</b>'
+      : (f.isBye ? 'bye' : 'v');
+    var scoreCls = 'fx__score' + (played ? '' : ' fx__score--empty');
+    var score = canEnter
+      ? '<button type="button" class="' + scoreCls + ' fx__score--btn" data-act="result" data-help="fixtures.result"' +
+        ' aria-label="' + esc((played ? 'Change the result: ' : 'Enter the result: ') + nameA + ' v ' + nameB) + '">' + scoreInner + '</button>'
+      : '<span class="' + scoreCls + '">' + scoreInner + '</span>';
     var meta = [];
     if (opts.showComp && f.compName) meta.push(esc(f.compName));
     if (opts.showDate !== false && f.matchDate) meta.push(esc(Formatters.formatDate(f.matchDate)));
@@ -192,10 +200,6 @@ var League = (function () {
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
 
     var actions = '';
-    if (opts.club && canEnterResult(f, opts.club)) {
-      actions += '<button type="button" class="btn btn--small' + (played ? '' : ' btn--primary') + '" data-act="result" data-help="fixtures.result">' +
-        (played ? 'Change' : 'Result') + '</button>';
-    }
     if (opts.admin) {
       actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
     }

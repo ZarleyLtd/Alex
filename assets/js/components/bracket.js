@@ -1,8 +1,8 @@
 /**
  * Bracket: draws a knockout or double-elimination draw as columns of match boxes, one column
  * per round (winners side, losers side and finals for a double elimination), with custom
- * playoffs and the champion after it. Boxes carry data-fixture and the same data-act buttons
- * as fixture rows, so the page's click handler serves both views.
+ * playoffs and the champion after it. Boxes carry data-fixture; where the viewer may enter the
+ * result, each name row is a data-act="result" button, so the page's click handler serves both views.
  * Bracket.html({ competition, fixtures, club, admin }) -> HTML string.
  */
 var Bracket = (function () {
@@ -16,7 +16,7 @@ var Bracket = (function () {
     return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
   }
 
-  function side(f, which, me, hcs) {
+  function side(f, which, me, hcs, canEnter) {
     var pid = which === 'a' ? f.playerAId : f.playerBId;
     var name = which === 'a' ? f.playerAName : (f.isBye ? 'Bye' : f.playerBName);
     var score = which === 'a' ? f.scoreA : f.scoreB;
@@ -27,8 +27,15 @@ var Bracket = (function () {
       (played && score < other ? ' is-loser' : '') +
       (!pid ? ' is-tbc' : '') +
       (pid && pid === me ? ' is-me' : '');
-    return '<div class="' + cls + '"><span class="bx__name">' + esc(name || 'TBC') + League.handicapText(hcs, pid) + '</span>' +
-      '<span class="bx__score">' + (played ? esc(score) : '') + '</span></div>';
+    var inner = '<span class="bx__name">' + esc(name || 'TBC') + League.handicapText(hcs, pid) + '</span>' +
+      '<span class="bx__score">' + (played ? esc(score) : '') + '</span>';
+    // Where the viewer may enter the result, either name is the button.
+    if (canEnter) {
+      return '<button type="button" class="' + cls + ' bx__side--btn" data-act="result" data-help="fixtures.result"' +
+        ' aria-label="' + esc((played ? 'Change the result: ' : 'Enter the result: ') + (f.playerAName || 'TBC') + ' v ' + (f.playerBName || 'TBC')) + '">' +
+        inner + '</button>';
+    }
+    return '<div class="' + cls + '">' + inner + '</div>';
   }
 
   function box(f, opts) {
@@ -38,10 +45,8 @@ var Bracket = (function () {
     var NAMED = { F: 'Final', WF: 'Winners final', LF: 'Losers final', GF: 'Grand final', 'GF-R': 'Grand final rematch' };
     var head = isCp ? (f.roundName || 'Playoff') : (NAMED[f.roundLabel] || f.roundLabel);
     var date = shortDate(f.matchDate);
+    var canEnter = !!(opts.club && League.canEnterResult(f, opts.club));
     var actions = '';
-    if (opts.club && League.canEnterResult(f, opts.club)) {
-      actions += '<button type="button" class="btn btn--small' + (played ? '' : ' btn--primary') + '" data-act="result" data-help="fixtures.result">' + (played ? 'Change' : 'Result') + '</button>';
-    }
     if (opts.admin && !f.isBye) {
       actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
     }
@@ -49,7 +54,7 @@ var Bracket = (function () {
     return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +
       (played && !f.resultApproved ? ' is-pending' : '') + '" data-fixture="' + esc(f.fixtureId) + '" title="' + esc(League.matchTitle(f, opts.competition.competitionType)) + '">' +
       '<div class="bx__head"><span>' + esc(head) + '</span>' + (date ? '<span>' + esc(date) + '</span>' : '') + '</div>' +
-      side(f, 'a', me, opts.handicaps) + side(f, 'b', me, opts.handicaps) +
+      side(f, 'a', me, opts.handicaps, canEnter) + side(f, 'b', me, opts.handicaps, canEnter) +
       (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
       (actions ? '<div class="bx__actions">' + actions + '</div>' : '') +
       '</div>';

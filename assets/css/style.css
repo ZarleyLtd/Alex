@@ -502,6 +502,11 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 }
 .fx--pending .fx__score { background: var(--brass-deep); }
 .fx__score--empty { background: transparent; color: var(--ink-soft); font-weight: 400; font-size: 0.9rem; border: 1px dashed var(--line); }
+/* The v or score as the result button. */
+.fx__score--btn { border: 0; cursor: pointer; justify-self: center; }
+.fx__score--btn:hover, .fx__score--btn:focus-visible { box-shadow: 0 0 0 3px var(--brass); outline: none; }
+.fx__score--btn.fx__score--empty { border: 2px solid var(--brass); color: var(--brass-deep); font-weight: 700; font-size: 1rem; background: rgba(201, 162, 39, 0.08); }
+.fx__score--btn.fx__score--empty:hover, .fx__score--btn.fx__score--empty:focus-visible { background: var(--brass); color: var(--mahogany-deep); box-shadow: none; }
 .fx__info, .fx__actions { grid-column: 1 / -1; }
 .fx__info { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
 .fx__group { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-deep); }
@@ -560,6 +565,11 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bx__head { display: flex; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
 .bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; }
 .bx__side + .bx__side { border-top: 1px dashed var(--line); }
+/* A name row as the result button. */
+.bx__side--btn { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.bx__side--btn + .bx__side--btn { border-top: 1px dashed var(--line); }
+.bx__side--btn:hover { background: rgba(201, 162, 39, 0.16); }
+.bx__side--btn:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
 .bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.05rem; }
 .bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.05rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
 .bx__side.is-winner .bx__name { color: var(--baize-deep); }
@@ -596,10 +606,25 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 
 /* ---------- result dialog ---------- */
 
-.result-dialog__scores { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; }
-.result-dialog__side .field__label { overflow-wrap: anywhere; }
-.result-dialog__score { font-size: 1.6rem; font-weight: 700; text-align: center; }
-.result-dialog__v { padding-bottom: 1.4rem; color: var(--ink-soft); }
+.result-dialog__scores { display: grid; grid-template-columns: 1fr auto 1fr; align-items: end; gap: 10px; margin-bottom: 0.9rem; }
+.result-dialog__v { padding-bottom: 0.9rem; color: var(--ink-soft); }
+.result-side { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; }
+.result-side__name { font-weight: 700; font-size: 1.1rem; text-align: center; overflow-wrap: anywhere; }
+.result-side__name.is-winner { color: var(--baize-deep); }
+.result-side__stepper { display: flex; align-items: center; gap: 2px; }
+.result-side__num { min-width: 2ch; font-size: 1.6rem; font-weight: 700; text-align: center; font-variant-numeric: tabular-nums; }
+/* Score buttons: a rack of balls, apex up to raise and turned over to lower (ierne-snooker style). */
+.score-rack {
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 4px; border: 0; border-radius: 8px; background: transparent; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.score-rack__svg { display: block; width: 2.2rem; height: 2.2rem; pointer-events: none; }
+.score-rack--down .score-rack__svg { transform: rotate(180deg); }
+.score-rack:hover:not(:disabled) { background: rgba(201, 162, 39, 0.16); }
+.score-rack:active:not(:disabled) { transform: scale(0.92); }
+.score-rack:focus-visible { outline: 2px solid var(--brass); outline-offset: 1px; }
+.score-rack:disabled { opacity: 0.3; cursor: not-allowed; }
 .account-dialog__footer .btn + .btn { margin-left: 6px; }
 
 .account-dialog__card--result { width: min(32rem, 100%); }
