@@ -14,9 +14,7 @@ var Bracket = (function () {
   var esc = Formatters.escapeHtml;
 
   function shortDate(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+    return Formatters.formatDayMonth(iso);
   }
 
   function side(f, which, me, hcs, canEnter) {

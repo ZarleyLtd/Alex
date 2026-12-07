@@ -200,7 +200,7 @@ window.AlexHelpCatalog = {
     'comps.deleteFixtures': { title: 'Delete all fixtures', body: 'Removes every fixture so you can change the format or start again. Only possible while no match has a result.' },
     'comps.openFixtures': { title: 'Open fixtures', body: 'Go to this competition on the Fixtures page.' },
     'comps.manageFixtures': { title: 'Manage fixtures', body: 'Add, edit or delete this competition\'s matches one at a time, or add a playoff match.' },
-    'fixtures.manage': { title: 'Manage fixtures', body: 'Club admins: add, edit or delete this competition\'s matches, or add a playoff match. Only club admins see this.' },
+    'fixtures.manage': { title: 'Manage', body: 'Club admins: add, edit or delete this competition\'s matches, or add a playoff match. Only club admins see this.' },
     'manage.viewFixtures': { title: 'View on Fixtures', body: 'See this competition as everyone else does, with the draw for a knockout.' },
 
     /* ---------- players ---------- */

@@ -33,7 +33,7 @@ var HandicapsPage = (function () {
       : '<p class="muted">No handicaps set.</p>';
 
     if (isAdmin()) {
-      var today = new Date().toISOString().slice(0, 10);
+      var today = Formatters.todayIso();
       html += '<section class="section card"><div class="manage__head"><h2>History</h2></div>' +
         '<p class="muted small">Every handicap set, newest first. A handicap counts from its date; one dated in the future waits until then.</p>' +
         (data.handicaps.length
@@ -70,7 +70,7 @@ var HandicapsPage = (function () {
   function openEdit(h) {
     loadPlayers().then(function (list) {
       var isNew = !h;
-      var x = h || { playerId: '', handicap: 0, effectiveDate: new Date().toISOString().slice(0, 10) };
+      var x = h || { playerId: '', handicap: 0, effectiveDate: Formatters.todayIso() };
       var form = AccountSession.openDialog({
         title: isNew ? 'Set a handicap' : 'Edit handicap',
         body:

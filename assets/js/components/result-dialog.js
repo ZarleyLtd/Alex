@@ -118,7 +118,7 @@ var ResultDialog = (function () {
       stepper('b', f.playerBName, played ? f.scoreB : 0, comp.gameType) +
       '</div>' +
       '<label class="field"><span class="field__label">Date played</span>' +
-      '<input class="field__input" name="matchDate" type="date" value="' + esc(f.matchDate || (played ? '' : new Date().toISOString().slice(0, 10))) + '" data-help="result.date"></label>' +
+      '<input class="field__input" name="matchDate" type="date" value="' + esc(f.matchDate || (played ? '' : Formatters.todayIso())) + '" data-help="result.date"></label>' +
       (snooker
         ? '<section class="result-extra" data-help="result.breaks"><h3 class="result-extra__title">Breaks</h3>' +
           '<ul class="result-breaks js-breaks"><li class="muted small">Loading&hellip;</li></ul>' +

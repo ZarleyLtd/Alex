@@ -178,7 +178,7 @@ var League = (function () {
     var me = myPlayerId(opts.club);
     var mine = me && (f.playerAId === me || f.playerBId === me);
     var nameA = f.playerAName || 'TBC';
-    var nameB = f.isBye ? '' : (f.playerBName || 'TBC');
+    var nameB = f.isBye ? 'Bye' : (f.playerBName || 'TBC');
     var hcA = handicapText(opts.handicaps, f.playerAId);
     var hcB = handicapText(opts.handicaps, f.playerBId);
     var cls = 'fx' + (played ? ' fx--played' : '') + (mine ? ' fx--mine' : '') + (f.isBye ? ' fx--bye' : '') +
@@ -187,9 +187,12 @@ var League = (function () {
     var canEnter = !!(opts.club && canEnterResult(f, opts.club));
     var scoreInner = played
       ? '<b>' + f.scoreA + '</b><span aria-hidden="true">&ndash;</span><span class="visually-hidden"> to </span><b>' + f.scoreB + '</b>'
-      : (f.isBye ? 'bye' : 'v');
+      : 'v';
     var scoreCls = 'fx__score' + (played ? '' : ' fx__score--empty');
-    var score = canEnter
+    // A bye keeps the v in its place, shown as an inactive button (nothing to enter).
+    var score = f.isBye
+      ? '<button type="button" class="' + scoreCls + ' fx__score--btn fx__score--off" disabled aria-label="Bye: no match to play">v</button>'
+      : canEnter
       ? '<button type="button" class="' + scoreCls + ' fx__score--btn" data-act="result" data-help="fixtures.result"' +
         ' aria-label="' + esc((played ? 'Change the result: ' : 'Enter the result: ') + nameA + ' v ' + nameB) + '">' + scoreInner + '</button>'
       : '<span class="' + scoreCls + '">' + scoreInner + '</span>';
@@ -206,7 +209,7 @@ var League = (function () {
     return '<li class="' + cls + '" data-fixture="' + esc(f.fixtureId) + '">' +
       '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + esc(nameA) + hcA + '</span>' +
       score +
-      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.playerBId || f.isBye ? '' : ' is-tbc') + '">' + esc(nameB) + hcB + '</span>' +
+      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.isBye ? ' is-bye' : (f.playerBId ? '' : ' is-tbc')) + '">' + esc(nameB) + hcB + '</span>' +
       (meta.length || opts.groupName
         ? '<span class="fx__info">' + (opts.groupName ? '<span class="fx__group">' + esc(opts.groupName) + '</span>' : '') +
           (meta.length ? '<span class="fx__meta">' + meta.join(' · ') + '</span>' : '') + '</span>'

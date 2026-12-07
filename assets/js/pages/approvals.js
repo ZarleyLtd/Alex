@@ -13,9 +13,9 @@ var ApprovalsPage = (function () {
 
   function postedText(f) {
     if (!f.resultPostedAt) return '';
-    var d = new Date(f.resultPostedAt);
-    if (isNaN(d.getTime())) return '';
-    return 'posted ' + d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) +
+    var when = Formatters.formatDateTime(f.resultPostedAt);
+    if (!when) return '';
+    return 'posted ' + when +
       (f.resultEnteredBy ? ' by ' + f.resultEnteredBy : '');
   }
 

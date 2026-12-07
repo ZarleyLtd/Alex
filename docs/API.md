@@ -128,7 +128,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `upsertFixture` | club admin | `fixtureId?, compId, groupId, roundLabel, roundName, playerAId or slotA, playerBId or slotB ('bye' allowed on B), matchDate, bestOf, sortOrder`. Players can't change once there's a result. In a bracket, a `wo:`/`lo:` side whose feeding match is already played is filled straight away |
 | `deleteFixture` | club admin | `fixtureId` |
 | `bulkAddFixtures` | club admin | `compId, rows[]: { groupId, roundLabel, playerA, playerB ('bye' allowed), matchDate, bestOf }` by player name; all or nothing |
-| `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears), optional `matchDate` → `resultApproved` |
+| `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears the result and its date), optional `matchDate` → `resultApproved` |
 | `checkFixtureResultChange` | as above | same data; dry run of the permission and bracket checks |
 | `approveFixtureResult` | approver | `fixtureId` |
 | `listPendingResults` | approver | → `fixtures[]` with `compName` |

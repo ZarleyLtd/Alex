@@ -687,7 +687,8 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
     update alex.fixtures set
       score_a = ${sa},
       score_b = ${sb},
-      match_date = case when ${hasDate} then ${matchDate}::date else match_date end,
+      match_date = case when ${clearing} then null
+                        when ${hasDate} then ${matchDate}::date else match_date end,
       result_entered_by = ${enteredBy},
       result_entered_account = case when ${clearing} then null
                                     when ${keepApproval || approvedBy !== null} then result_entered_account

@@ -508,6 +508,8 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .fx__score--btn:hover, .fx__score--btn:focus-visible { box-shadow: 0 0 0 3px var(--brass); outline: none; }
 .fx__score--btn.fx__score--empty { border: 2px solid var(--brass); color: var(--brass-deep); font-weight: 700; font-size: 1rem; background: rgba(201, 162, 39, 0.08); }
 .fx__score--btn.fx__score--empty:hover, .fx__score--btn.fx__score--empty:focus-visible { background: var(--brass); color: var(--mahogany-deep); box-shadow: none; }
+.fx__score--btn.fx__score--off, .fx__score--btn.fx__score--off:hover { cursor: default; opacity: 0.4; background: transparent; color: var(--ink-soft); box-shadow: none; }
+.fx .fx__b.is-bye { font-style: italic; font-weight: 400; color: var(--ink-soft); }
 .fx__info, .fx__actions { grid-column: 1 / -1; }
 .fx__info { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 8px; }
 .fx__group { font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-deep); }

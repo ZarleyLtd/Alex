@@ -21,9 +21,7 @@ var ClubAccountsPage = (function () {
   }
 
   function when(iso) {
-    if (!iso) return '';
-    var d = new Date(iso);
-    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    return Formatters.formatDate(iso);
   }
 
   function clubLink() {

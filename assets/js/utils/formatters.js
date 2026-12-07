@@ -56,11 +56,46 @@ var Formatters = (function () {
     }).join('');
   }
 
+  var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+  /** Day, month index and year of a date ("YYYY-MM-DD" is taken as written; a timestamp in local time). */
+  function dateParts(iso) {
+    var m = /^(d{4})-(d{2})-(d{2})$/.exec(String(iso));
+    if (m) return { day: Number(m[3]), month: Number(m[2]) - 1, year: Number(m[1]), d: null };
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    return { day: d.getDate(), month: d.getMonth(), year: d.getFullYear(), d: d };
+  }
+
+  /** "7 Dec 2026", the same on every device whatever its language settings. */
   function formatDate(iso) {
     if (!iso) return '';
-    var d = new Date(iso);
-    if (isNaN(d.getTime())) return String(iso);
-    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+    var p = dateParts(iso);
+    return p ? p.day + ' ' + MONTHS[p.month] + ' ' + p.year : String(iso);
+  }
+
+  /** "7 Dec" (no year). */
+  function formatDayMonth(iso) {
+    if (!iso) return '';
+    var p = dateParts(iso);
+    return p ? p.day + ' ' + MONTHS[p.month] : '';
+  }
+
+  /** "7 Dec 2026, 14:05" (24-hour clock). */
+  function formatDateTime(iso) {
+    if (!iso) return '';
+    var p = dateParts(iso);
+    if (!p) return '';
+    if (!p.d) return formatDate(iso);
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return formatDate(iso) + ', ' + two(p.d.getHours()) + ':' + two(p.d.getMinutes());
+  }
+
+  /** Today's date as "YYYY-MM-DD" in local time (for date inputs). */
+  function todayIso() {
+    var d = new Date();
+    var two = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
   }
 
   return {
@@ -72,6 +107,9 @@ var Formatters = (function () {
     frameWord: frameWord,
     limitText: limitText,
     paragraphs: paragraphs,
-    formatDate: formatDate
+    formatDate: formatDate,
+    formatDayMonth: formatDayMonth,
+    formatDateTime: formatDateTime,
+    todayIso: todayIso
   };
 })();
