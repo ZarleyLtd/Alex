@@ -225,10 +225,10 @@ var League = (function () {
     return ' <span class="hc" title="Handicap">' + (n > 0 ? '+' + n : String(n)) + '</span>';
   }
 
-  /** Score summary in words, e.g. "Best of 5 frames (first to 3)". */
+  /** Score summary in words, e.g. "Best of 5 frames". */
   function bestOfText(bestOf, gameType) {
     var n = Number(bestOf) || 1;
-    return 'Best of ' + n + ' ' + Formatters.frameWord(gameType, n !== 1) + (n > 1 ? ' (first to ' + Math.ceil(n / 2) + ')' : '');
+    return 'Best of ' + n + ' ' + Formatters.frameWord(gameType, n !== 1);
   }
 
   /** "2 points a win and 1 a frame", for the standings key and the competitions list. */
