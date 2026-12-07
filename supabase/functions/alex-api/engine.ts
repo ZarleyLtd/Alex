@@ -168,56 +168,49 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
     return out;
   }
 
+  // Losers side: every entrant is still a slot ("winner of" / "loser of"), so a player
+  // without an opponent goes straight through with no bye fixture (a bye fixture
+  // would place the same slot twice). Codes are numbered over real matches only.
   const pending: GeneratedFixture[] = [];
-  const pairRound = (entrants: (Side | null)[], codeFor: (m: number) => string) => {
+  const pairRound = (entrants: (Side | null)[], codeFor: (m: number) => string, first = 1) => {
     const winners: (Side | null)[] = [];
-    const list = entrants.slice();
-    if (list.length % 2 === 1) list.push(null);
-    for (let m = 0; m < list.length / 2; m++) {
-      const a = list[m * 2] ?? null;
-      const b = list[m * 2 + 1] ?? null;
-      const code = codeFor(m + 1);
-      if (a && b) {
+    const list = entrants.filter(Boolean) as Side[];
+    let m = first;
+    for (let i = 0; i < list.length; i += 2) {
+      const a = list[i]!;
+      const b = list[i + 1];
+      if (b) {
+        const code = codeFor(m++);
         pending.push(ko(code, a, b, 0));
         winners.push(feed(winnerOf(code)));
-      } else if (a || b) {
-        const through = (a || b)!;
-        pending.push(ko(code, through, BYE, 0));
-        winners.push(through);
       } else {
-        winners.push(null);
+        winners.push(a);
       }
     }
     return winners;
   };
 
-  /** Full-slot absorb round: one match per WB dropper; spare droppers get byes. */
+  /** Absorb round: each WB dropper meets an LB survivor; spare droppers or survivors pair up. */
   const absorbRound = (lbWinners: (Side | null)[], droppers: (Side | null)[], codeFor: (m: number) => string) => {
     const lbs = lbWinners.filter(Boolean) as Side[];
     const drops = droppers.filter(Boolean) as Side[];
     if (!drops.length) return lbs.slice() as (Side | null)[];
     if (!lbs.length) return pairRound(drops, codeFor);
     const winners: (Side | null)[] = [];
-    drops.forEach((dropper, i) => {
-      const lb = lbs[i] ?? null;
+    const pairs = Math.min(lbs.length, drops.length);
+    for (let i = 0; i < pairs; i++) {
       const code = codeFor(i + 1);
-      if (lb) {
-        pending.push(ko(code, lb, dropper, 0));
-        winners.push(feed(winnerOf(code)));
-      } else {
-        pending.push(ko(code, dropper, BYE, 0));
-        winners.push(dropper);
-      }
-    });
-    if (lbs.length > drops.length) {
-      const excess = lbs.slice(drops.length);
-      if (excess.length === 1) winners.push(excess[0]!);
-      else for (const w of pairRound(excess, (m) => codeFor(drops.length + m))) winners.push(w);
+      pending.push(ko(code, lbs[i]!, drops[i]!, 0));
+      winners.push(feed(winnerOf(code)));
     }
+    const spare = lbs.length > pairs ? lbs.slice(pairs) : drops.slice(pairs);
+    for (const w of pairRound(spare, codeFor, pairs + 1)) winners.push(w);
     return winners;
   };
 
+  let lbRound = 1;
   const flush = () => {
+    if (pending.length) lbRound++;
     for (const f of pending) {
       f.sortOrder = sortOrder++;
       out.push(f);
@@ -226,12 +219,10 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
   };
 
   // L1 pairs only the losers of played W1 matches.
-  let lbRound = 1;
   let lbCurrent: (Side | null)[] = (wbByRound[0] || []).filter((m) => m.played).map((m) => feed(loserOf(m.code)));
   if (lbCurrent.length >= 2) {
     lbCurrent = pairRound(lbCurrent, (m) => `L${lbRound}-${m}`);
     flush();
-    lbRound++;
   }
 
   for (let wr = 1; wr < roundsWb; wr++) {
@@ -247,14 +238,12 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
     }
     lbCurrent = absorbRound(lbCurrent, droppers, (m) => `L${lbRound}-${m}`);
     flush();
-    lbRound++;
     // Consolidate while LB survivors outnumber the next WB drop.
     const alive = lbCurrent.filter(Boolean).length;
     const nextDrop = (wbByRound[wr + 1] || []).filter((m) => m.played).length;
     if (alive > 1 && alive > nextDrop && wr < roundsWb - 1) {
       lbCurrent = pairRound(lbCurrent, (m) => `L${lbRound}-${m}`);
       flush();
-      lbRound++;
     }
   }
 
