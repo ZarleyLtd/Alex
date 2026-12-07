@@ -70,7 +70,10 @@
         <h1>Handicaps</h1>
         <button type="button" class="btn btn--primary" id="handicap-add" hidden data-help="handicaps.add">Set a handicap</button>
       </div>
-      <p class="muted">Each player's handicap now. Competitions that use handicaps show them beside the players' names.</p>
+      <p class="muted">Each player has a handicap per game. Competitions that use handicaps show the one for their game beside the players' names.</p>
+      <div class="filter-bar">
+        <label class="filter-bar__item" data-help="handicaps.game"><span>Game</span><select id="game-filter" class="field__input"></select></label>
+      </div>
       <div id="handicaps-body"><p class="muted">Loading&hellip;</p></div>
     </div>
   </div>

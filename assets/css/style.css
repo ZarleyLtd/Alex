@@ -667,6 +667,9 @@ label.btn.is-busy { opacity: 0.6; pointer-events: none; }
 .admin-row__meta { display: block; font-size: 0.86rem; color: var(--ink-soft); }
 .admin-row__actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .admin-row.is-retired .admin-row__name { color: var(--ink-soft); }
+.hc-history__was { font-weight: 400; color: var(--ink-soft); }
+.hc-history__reason { display: block; margin-top: 2px; font-size: 0.92rem; font-style: italic; overflow-wrap: anywhere; }
+textarea.field__input.hc-reason { min-height: 3.6rem; }
 .card .admin-rows { border: 0; border-radius: 0; background: transparent; }
 .card .admin-row { padding-left: 0; padding-right: 0; }
 

@@ -163,12 +163,12 @@ async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; f
   `;
 }
 
-/** Latest handicap per player on or before today. */
-async function currentHandicaps(sql: Sql, clubId: string) {
+/** Latest handicap per player for one game type, on or before today. */
+async function currentHandicaps(sql: Sql, clubId: string, game: string) {
   const rows = await sql<{ player_id: string; handicap: number }[]>`
     select distinct on (player_id) player_id, handicap
       from alex.handicaps
-     where club_id = ${clubId} and effective_date <= current_date
+     where club_id = ${clubId} and game_type = ${game} and effective_date <= current_date
      order by player_id, effective_date desc
   `;
   const out: Record<string, number> = {};
@@ -185,7 +185,7 @@ export async function getFixtures(sql: Sql, clubId: string, params: URLSearchPar
       select group_id, name, display_order from alex.competition_groups
        where competition_id = ${comp.competition_id} order by display_order, group_id
     `,
-    comp.use_handicaps ? currentHandicaps(sql, clubId) : Promise.resolve(null),
+    comp.use_handicaps ? currentHandicaps(sql, clubId, comp.game_type) : Promise.resolve(null),
   ]);
   return {
     success: true,

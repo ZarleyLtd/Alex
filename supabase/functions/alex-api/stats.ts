@@ -6,9 +6,9 @@
 //   3. head-to-head among the tied players (mini-league points, then frame difference)
 //   4. name
 
-import { type Actor, requireClubAdmin } from "./accounts.ts";
+import { type Actor, actorLabel, requireClubAdmin } from "./accounts.ts";
 import { KO_GROUP_ID, compOut, resolveComp } from "./competitions.ts";
-import { ApiError, type Data, type Sql, isUuid, optDate, str, uuidField } from "./db.ts";
+import { ApiError, type Data, type Sql, gameType, isUuid, optDate, str, uuidField } from "./db.ts";
 
 type StandRow = {
   playerId: string;
@@ -196,35 +196,46 @@ export async function getTopBreaks(sql: Sql, clubId: string, params: URLSearchPa
   };
 }
 
+/**
+ * Every handicap of the club, newest first, with each player's current handicap per game type
+ * (the latest one already in effect). Handicaps are kept per game type.
+ */
 export async function getHandicaps(sql: Sql, clubId: string) {
   const rows = await sql<{
     handicap_id: string;
     player_id: string;
     player_name: string;
     active: boolean;
+    game_type: string;
     handicap: number;
     effective_date: string;
+    reason: string | null;
+    set_by: string | null;
   }[]>`
-    select h.handicap_id, h.player_id, p.player_name, p.active, h.handicap,
-           to_char(h.effective_date, 'YYYY-MM-DD') as effective_date
+    select h.handicap_id, h.player_id, p.player_name, p.active, h.game_type, h.handicap,
+           to_char(h.effective_date, 'YYYY-MM-DD') as effective_date, h.reason, h.set_by
       from alex.handicaps h join alex.players p on p.player_id = h.player_id
      where h.club_id = ${clubId}
-     order by h.effective_date desc, p.player_name
+     order by h.effective_date desc, h.created_at desc, p.player_name
   `;
   const all = rows.map((r) => ({
     handicapId: r.handicap_id,
     playerId: r.player_id,
     playerName: r.player_name,
     active: r.active,
+    gameType: r.game_type,
     handicap: r.handicap,
     effectiveDate: r.effective_date,
+    reason: r.reason || "",
+    setBy: r.set_by || "",
   }));
   const today = new Date().toISOString().slice(0, 10);
   const seen = new Set<string>();
   const latest = [];
   for (const r of all) {
-    if (r.effectiveDate > today || seen.has(r.playerId)) continue;
-    seen.add(r.playerId);
+    const key = r.playerId + "|" + r.gameType;
+    if (r.effectiveDate > today || seen.has(key)) continue;
+    seen.add(key);
     latest.push(r);
   }
   latest.sort((a, b) => a.playerName.localeCompare(b.playerName));
@@ -234,35 +245,39 @@ export async function getHandicaps(sql: Sql, clubId: string) {
 export async function upsertHandicap(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const playerId = uuidField(data, "playerId", "Player");
+  if (!str(data.gameType)) throw new ApiError("Choose the game type");
+  const game = gameType(data.gameType);
   const handicap = Number(data.handicap);
   if (!Number.isInteger(handicap) || handicap < -200 || handicap > 200) {
     throw new ApiError("Handicap must be a whole number from -200 to 200");
   }
+  const reason = str(data.reason) || null;
+  if (reason && reason.length > 300) throw new ApiError("Keep the reason to 300 characters or fewer");
   const effectiveDate = optDate(data.effectiveDate, "Date") || new Date().toISOString().slice(0, 10);
   const player = await sql`select 1 from alex.players where club_id = ${clubId} and player_id = ${playerId}`;
   if (!player.length) throw new ApiError("Player not found", 404);
+  const setBy = await actorLabel(sql, actor!, clubId);
   const handicapId = str(data.handicapId);
   try {
     if (handicapId) {
       if (!isUuid(handicapId)) throw new ApiError("Handicap not found", 404);
       const rows = await sql`
-        update alex.handicaps set player_id = ${playerId}, handicap = ${handicap},
-               effective_date = ${effectiveDate}, updated_at = now()
+        update alex.handicaps set player_id = ${playerId}, game_type = ${game}, handicap = ${handicap},
+               effective_date = ${effectiveDate}, reason = ${reason}, set_by = ${setBy}, updated_at = now()
          where club_id = ${clubId} and handicap_id = ${handicapId} returning handicap_id
       `;
       if (!rows.length) throw new ApiError("Handicap not found", 404);
       return { success: true, handicapId };
     }
     const rows = await sql<{ handicap_id: string }[]>`
-      insert into alex.handicaps (club_id, player_id, handicap, effective_date)
-      values (${clubId}, ${playerId}, ${handicap}, ${effectiveDate})
-      on conflict (player_id, effective_date) do update set handicap = excluded.handicap, updated_at = now()
+      insert into alex.handicaps (club_id, player_id, game_type, handicap, effective_date, reason, set_by)
+      values (${clubId}, ${playerId}, ${game}, ${handicap}, ${effectiveDate}, ${reason}, ${setBy})
       returning handicap_id
     `;
     return { success: true, handicapId: rows[0]!.handicap_id };
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
-      throw new ApiError("That player already has a handicap on that date.", 409);
+      throw new ApiError("That player already has a handicap for this game on that date. Edit that one instead.", 409);
     }
     throw err;
   }

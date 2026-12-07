@@ -41,7 +41,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `players.html` | Club admin: players against the limit; add one or several, rename, retire, delete |
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
 | `top-breaks.html` | Highest breaks, whole club or one snooker competition |
-| `handicaps.html` | Current handicaps; club admins add, change and delete (with history) |
+| `handicaps.html` | Handicaps per game type (picker, `?game=`): current and history with reasons for everyone; club admins add, change and delete |
 | `rules.html` | The club's rules |
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
 | `club-accounts.html` | Club admin: members and roles, player and helper invite codes, reset codes, remove from club, cancel codes |

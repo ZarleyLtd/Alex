@@ -43,7 +43,7 @@ window.AlexHelpCatalog = {
     },
     'handicaps': {
       title: 'Handicaps',
-      body: 'Each player\'s handicap now. Club admins set handicaps here, with the date each one counts from; competitions marked as handicapped show them beside the names.'
+      body: 'Handicaps per game: a player can have one for snooker and different ones for each kind of pool. Pick the game to see each player\'s handicap now and the history, with the reason for each change. Club admins set handicaps here; competitions marked as handicapped show the one for their game beside the names.'
     },
     'rules': {
       title: 'Rules',
@@ -90,7 +90,11 @@ window.AlexHelpCatalog = {
     'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
     'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
     'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
-    'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap from a date. Their earlier handicaps stay in the history.' },
+    'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap for one game, from a date, with a reason if you like. Their earlier handicaps stay in the history.' },
+    'handicaps.game': { title: 'Game', body: 'Which game\'s handicaps to show. Each game has its own handicaps; the club\'s main game comes first.' },
+    'handicaps.history': { title: 'History', body: 'Every handicap set for this game, newest first: the change from the one before, the date it counts from, who set it and why.' },
+    'handicaps.fGame': { title: 'Game', body: 'The game this handicap is for. Competitions of this game use it.' },
+    'handicaps.reason': { title: 'Reason', body: 'Optional: why the handicap was set or changed, for example a win or a run of results. Everyone can read it in the history.' },
     'handicaps.edit': { title: 'Edit', body: 'Change or delete this handicap.' },
     'handicaps.player': { title: 'Player', body: 'Who the handicap is for.' },
     'handicaps.value': { title: 'Handicap', body: 'The points the player starts with, for example 14, or a negative number for a penalty.' },

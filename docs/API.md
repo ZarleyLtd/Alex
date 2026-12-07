@@ -49,12 +49,12 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
 | `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
 | `getPlayerComps` | `playerId` | `competitions[]: { compId, name, isCurrent, competitionType, gameType, archived }` |
-| `getFixtures` | optional `comp`, `competitionType` | `competition`, `groups[]`, `fixtures[]` (below), `handicaps` (`{ playerId: value }` when the competition uses handicaps, else null). Without `comp`: the first current competition; `competition: null` when there is none |
+| `getFixtures` | optional `comp`, `competitionType` | `competition`, `groups[]`, `fixtures[]` (below), `handicaps` (`{ playerId: value }` for the competition's game type when it uses handicaps, else null). Without `comp`: the first current competition; `competition: null` when there is none |
 | `getPlayerFixtures` | `playerId` | `fixtures[]` with `compName`, across competitions that aren't archived |
 | `getBreaksForFixture` | `fixtureId` | `breaks[]: { breakId, playerId, value }` |
 | `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved }`, already in tiebreak order |
 | `getTopBreaks` | optional `comp`, `group`, `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club |
-| `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player): `{ handicapId, playerId, playerName, active, handicap, effectiveDate }` |
+| `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player and game type): `{ handicapId, playerId, playerName, active, gameType, handicap, effectiveDate, reason, setBy }`. Handicaps are per game type |
 
 **Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
 
@@ -136,7 +136,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `uploadResultSlip` / `commitResultSlip` / `discardResultSlip` / `removeResultSlip` | result editors | `fixtureId` (+ `base64, mimeType` to upload). Upload stages `pending.jpg`; commit keeps it |
 | `upsertBreak` | result editors | `fixtureId, playerId, value (1–155), breakId?` (snooker only) |
 | `deleteBreak` | result editors | `breakId` |
-| `upsertHandicap` | club admin | `handicapId?, playerId, handicap (−200–200), effectiveDate` |
+| `upsertHandicap` | club admin | `handicapId?, playerId, gameType, handicap (−200–200), effectiveDate, reason?` (up to 300 characters); `setBy` is recorded from the account. One per player, game type and date |
 | `deleteHandicap` | club admin | `handicapId` |
 
 **Result rules:**
