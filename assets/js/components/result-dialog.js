@@ -63,7 +63,7 @@ var ResultDialog = (function () {
 
     var form = AccountSession.openDialog({
       title: f.playerAName + ' v ' + f.playerBName,
-      headerAside: esc(League.roundOf(f).title),
+      headerAside: esc(League.matchTitle(f, comp.competitionType)),
       body: body,
       submitLabel: privileged ? 'Save result' : 'Post result',
       footer: extra || '',

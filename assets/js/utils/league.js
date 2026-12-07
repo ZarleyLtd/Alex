@@ -1,6 +1,7 @@
 /**
  * League: shared helpers for the competition pages (Standings, Fixtures, Results, Competitions).
- * Competition picker, round headings, fixture rows, who may enter a result.
+ * Competition picker, round headings and match names, fixture rows, who may enter a result,
+ * which bracket matches to show (the grand final rematch only when needed) and the champion.
  */
 var League = (function () {
   'use strict';
@@ -50,38 +51,87 @@ var League = (function () {
 
   var NAMED = { F: 'Final', WF: 'Winners final', LF: 'Losers final', GF: 'Grand final', 'GF-R': 'Grand final rematch' };
 
-  /** The round a fixture belongs to, as { key, title, order } for grouping rows under headings. */
-  function roundOf(f) {
+  /**
+   * The round a fixture belongs to, as { key, title, order, side } for grouping rows under headings.
+   * side: 'winners' | 'losers' | 'final' | 'playoff' | '' (leagues and knockouts). compType tells a
+   * double elimination's losers rounds (L1-2) from a knockout's last-16 matches (L16-2).
+   */
+  function roundOf(f, compType) {
     var code = String(f.roundLabel || '').trim();
+    var de = compType === 'double-eliminator';
     var m;
     if (f.stage === 'group' || /^\d+$/.test(code)) {
       var n = parseInt(code, 10);
       return { key: 'w' + code, title: f.roundName || (isNaN(n) ? (code || 'Unscheduled') : 'Week ' + n), order: isNaN(n) ? 9999 : n };
     }
-    if (NAMED[code]) return { key: code, title: f.roundName || NAMED[code], order: { WF: 800, LF: 850, F: 900, GF: 900, 'GF-R': 950 }[code] };
-    if ((m = code.match(/^L(64|32|16)-\d+$/i))) return { key: 'L' + m[1], title: 'Last ' + m[1], order: 100 - Number(m[1]) };
-    if (/^QF\d+$/i.test(code)) return { key: 'QF', title: 'Quarter-finals', order: 200 };
-    if (/^SF\d+$/i.test(code)) return { key: 'SF', title: 'Semi-finals', order: 300 };
-    if ((m = code.match(/^W(\d+)-\d+$/i))) return { key: 'W' + m[1], title: 'Winners round ' + m[1], order: 100 + Number(m[1]) * 2 };
-    if ((m = code.match(/^L(\d+)-\d+$/i))) return { key: 'LR' + m[1], title: 'Losers round ' + m[1], order: 101 + Number(m[1]) * 2 };
-    if (/^CP-\d+$/i.test(code)) return { key: 'CP', title: f.roundName || 'Playoffs', order: 990 };
-    return { key: 'x' + code, title: f.roundName || code || 'Other matches', order: 999 };
+    if (NAMED[code]) {
+      var side = code === 'WF' ? 'winners' : code === 'LF' ? 'losers' : de ? 'final' : '';
+      return { key: code, title: f.roundName || NAMED[code], order: { WF: 800, LF: 850, F: 900, GF: 900, 'GF-R': 950 }[code], side: side };
+    }
+    if (de && (m = code.match(/^L(\d+)-\d+$/i))) return { key: 'LR' + m[1], title: 'Losers round ' + m[1], order: 101 + Number(m[1]) * 2, side: 'losers' };
+    if ((m = code.match(/^L(64|32|16)-\d+$/i))) return { key: 'L' + m[1], title: 'Last ' + m[1], order: 100 - Number(m[1]), side: '' };
+    if (/^QF\d+$/i.test(code)) return { key: 'QF', title: 'Quarter-finals', order: 200, side: '' };
+    if (/^SF\d+$/i.test(code)) return { key: 'SF', title: 'Semi-finals', order: 300, side: '' };
+    if ((m = code.match(/^W(\d+)-\d+$/i))) return { key: 'W' + m[1], title: 'Winners round ' + m[1], order: 100 + Number(m[1]) * 2, side: 'winners' };
+    if ((m = code.match(/^L(\d+)-\d+$/i))) return { key: 'LR' + m[1], title: 'Losers round ' + m[1], order: 101 + Number(m[1]) * 2, side: 'losers' };
+    if (/^CP-\d+$/i.test(code)) return { key: 'CP:' + (f.roundName || ''), title: f.roundName || 'Playoff', order: 990, side: 'playoff' };
+    return { key: 'x' + code, title: f.roundName || code || 'Other matches', order: 999, side: '' };
+  }
+
+  /** One match's own name: "Week 3", "Quarter-final 2", "Losers round 1, match 3", "Third place". */
+  function matchTitle(f, compType) {
+    var code = String(f.roundLabel || '').trim();
+    var r = roundOf(f, compType);
+    var m;
+    if (r.side === 'playoff' || NAMED[code] || r.key.charAt(0) === 'w') return r.title;
+    if ((m = code.match(/^(QF|SF)(\d+)$/i))) return (m[1].toUpperCase() === 'QF' ? 'Quarter-final ' : 'Semi-final ') + m[2];
+    if ((m = code.match(/-(\d+)$/))) return r.title + ', match ' + m[1];
+    return r.title;
   }
 
   /** Group fixtures by round, rounds in play order and rows in their saved order. */
-  function byRound(fixtures) {
+  function byRound(fixtures, compType) {
     var map = {};
     var rounds = [];
     fixtures.forEach(function (f) {
-      var r = roundOf(f);
+      var r = roundOf(f, compType);
       if (!map[r.key]) {
-        map[r.key] = { key: r.key, title: r.title, order: r.order, fixtures: [] };
+        map[r.key] = { key: r.key, title: r.title, order: r.order, side: r.side, fixtures: [] };
         rounds.push(map[r.key]);
       }
       map[r.key].fixtures.push(f);
     });
     rounds.sort(function (a, b) { return a.order - b.order || (a.title < b.title ? -1 : 1); });
+    rounds.forEach(function (r) { r.fixtures.sort(function (a, b) { return a.sortOrder - b.sortOrder; }); });
     return rounds;
+  }
+
+  /**
+   * The fixtures worth showing: drops the double-elimination grand final rematch (GF-R) unless
+   * the grand final was won by the player who came through the losers side (side B).
+   */
+  function visibleFixtures(fixtures) {
+    var gf = fixtures.filter(function (f) { return f.roundLabel === 'GF'; })[0];
+    var rematch = !!gf && hasResult(gf) && gf.scoreB > gf.scoreA;
+    return fixtures.filter(function (f) { return f.roundLabel !== 'GF-R' || rematch; });
+  }
+
+  /** Winner of a played match: { playerId, playerName } or null. */
+  function winnerOf(f) {
+    if (!f || !hasResult(f) || f.scoreA === f.scoreB) return null;
+    return f.scoreA > f.scoreB ? { playerId: f.playerAId, playerName: f.playerAName } : { playerId: f.playerBId, playerName: f.playerBName };
+  }
+
+  /** The champion of a knockout or double elimination once its final is decided, else null. */
+  function champion(comp, fixtures) {
+    var by = function (code) { return fixtures.filter(function (f) { return f.roundLabel === code; })[0]; };
+    if (comp.competitionType === 'knockout') return winnerOf(by('F'));
+    if (comp.competitionType === 'double-eliminator') {
+      var gf = by('GF');
+      if (!gf || !hasResult(gf)) return null;
+      return gf.scoreA > gf.scoreB ? winnerOf(gf) : winnerOf(by('GF-R'));
+    }
+    return null;
   }
 
   /* ---------- fixtures ---------- */
@@ -116,7 +166,7 @@ var League = (function () {
 
   /**
    * One fixture row (CrossGuns style: A, score, B), with the result button when allowed.
-   * opts: { club, showDate=true, showComp=false, showRound=false, groupName='', admin=false }
+   * opts: { club, showDate=true, showComp=false, showRound=false, compType, groupName='', admin=false }
    */
   function fixtureRow(f, opts) {
     opts = opts || {};
@@ -135,7 +185,7 @@ var League = (function () {
     var meta = [];
     if (opts.showComp && f.compName) meta.push(esc(f.compName));
     if (opts.showDate !== false && f.matchDate) meta.push(esc(Formatters.formatDate(f.matchDate)));
-    if (f.roundLabel && opts.showRound) meta.push(esc(roundOf(f).title));
+    if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
 
     var actions = '';
@@ -180,6 +230,10 @@ var League = (function () {
     isBracket: isBracket,
     roundOf: roundOf,
     byRound: byRound,
+    matchTitle: matchTitle,
+    visibleFixtures: visibleFixtures,
+    winnerOf: winnerOf,
+    champion: champion,
     hasResult: hasResult,
     isPlayable: isPlayable,
     canEnterResult: canEnterResult,

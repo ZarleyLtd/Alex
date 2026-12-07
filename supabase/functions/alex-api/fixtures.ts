@@ -291,6 +291,35 @@ async function laterRoundLock(sql: Sql, fx: FixtureCore, nextA: number | null, n
 
 /* ---------- admin: fixtures ---------- */
 
+/**
+ * Fill the wo:/lo: sides of an unplayed fixture whose feeding match already has a winner, so a
+ * playoff added (or re-pointed) after that match was played still gets its players.
+ */
+async function fillFromFeeders(sql: Sql, compId: string, fixtureId: string) {
+  const rows = await sql<{ slot_a: string | null; slot_b: string | null; score_a: number | null }[]>`
+    select slot_a, slot_b, score_a from alex.fixtures where fixture_id = ${fixtureId}
+  `;
+  const fx = rows[0];
+  if (!fx || fx.score_a != null) return;
+  for (const side of ["a", "b"] as const) {
+    const slot = side === "a" ? fx.slot_a : fx.slot_b;
+    if (!slot || !SLOT_RE.test(slot)) continue;
+    const feeders = await sql<{ player_a_id: string | null; player_b_id: string | null; score_a: number | null; score_b: number | null }[]>`
+      select player_a_id, player_b_id, score_a, score_b from alex.fixtures
+       where competition_id = ${compId} and round_label = ${slot.slice(3)} and fixture_id <> ${fixtureId}
+       limit 1
+    `;
+    const f = feeders[0];
+    let playerId: string | null = null;
+    if (f && f.score_a != null && f.score_b != null && f.score_a !== f.score_b && f.player_a_id && f.player_b_id) {
+      const aWon = f.score_a > f.score_b;
+      playerId = slot.startsWith("wo:") === aWon ? f.player_a_id : f.player_b_id;
+    }
+    const col = sql(`player_${side}_id`);
+    await sql`update alex.fixtures set ${col} = ${playerId} where fixture_id = ${fixtureId}`;
+  }
+}
+
 function parseSide(data: Data, side: "A" | "B", clubPlayers: Set<string>) {
   const playerId = str(data[`player${side}Id`]) || null;
   const slot = str(data[`slot${side}`]) || null;
@@ -350,6 +379,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
         update alex.fixtures set ${sql({ ...fields, sort_order: sortOrder })}, updated_at = now()
          where fixture_id = ${prior.fixture_id}
       `;
+      if (bracket) await fillFromFeeders(sql, comp.competition_id, prior.fixture_id);
       return { success: true, fixtureId: prior.fixture_id };
     }
     const maxRows = await sql<{ m: number }[]>`
@@ -364,6 +394,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
         sort_order: sortOrder,
       })} returning fixture_id
     `;
+    if (bracket) await fillFromFeeders(sql, comp.competition_id, inserted[0]!.fixture_id);
     return { success: true, fixtureId: inserted[0]!.fixture_id, created: true };
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {

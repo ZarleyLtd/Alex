@@ -1,0 +1,97 @@
+/**
+ * Bracket: draws a knockout or double-elimination draw as columns of match boxes, one column
+ * per round (winners side, losers side and finals for a double elimination), with custom
+ * playoffs and the champion after it. Boxes carry data-fixture and the same data-act buttons
+ * as fixture rows, so the page's click handler serves both views.
+ * Bracket.html({ competition, fixtures, club, admin }) -> HTML string.
+ */
+var Bracket = (function () {
+  'use strict';
+
+  var esc = Formatters.escapeHtml;
+
+  function shortDate(iso) {
+    if (!iso) return '';
+    var d = new Date(iso);
+    return isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+  }
+
+  function side(f, which, me) {
+    var pid = which === 'a' ? f.playerAId : f.playerBId;
+    var name = which === 'a' ? f.playerAName : (f.isBye ? 'Bye' : f.playerBName);
+    var score = which === 'a' ? f.scoreA : f.scoreB;
+    var other = which === 'a' ? f.scoreB : f.scoreA;
+    var played = League.hasResult(f);
+    var cls = 'bx__side' +
+      (played && score > other ? ' is-winner' : '') +
+      (played && score < other ? ' is-loser' : '') +
+      (!pid ? ' is-tbc' : '') +
+      (pid && pid === me ? ' is-me' : '');
+    return '<div class="' + cls + '"><span class="bx__name">' + esc(name || 'TBC') + '</span>' +
+      '<span class="bx__score">' + (played ? esc(score) : '') + '</span></div>';
+  }
+
+  function box(f, opts) {
+    var me = League.myPlayerId(opts.club);
+    var played = League.hasResult(f);
+    var isCp = /^CP-/i.test(f.roundLabel || '');
+    var NAMED = { F: 'Final', WF: 'Winners final', LF: 'Losers final', GF: 'Grand final', 'GF-R': 'Grand final rematch' };
+    var head = isCp ? (f.roundName || 'Playoff') : (NAMED[f.roundLabel] || f.roundLabel);
+    var date = shortDate(f.matchDate);
+    var actions = '';
+    if (opts.club && League.canEnterResult(f, opts.club)) {
+      actions += '<button type="button" class="btn btn--small' + (played ? '' : ' btn--primary') + '" data-act="result" data-help="fixtures.result">' + (played ? 'Change' : 'Result') + '</button>';
+    }
+    if (opts.admin && !f.isBye) {
+      actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
+    }
+    var mine = me && (f.playerAId === me || f.playerBId === me);
+    return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +
+      (played && !f.resultApproved ? ' is-pending' : '') + '" data-fixture="' + esc(f.fixtureId) + '" title="' + esc(League.matchTitle(f, opts.competition.competitionType)) + '">' +
+      '<div class="bx__head"><span>' + esc(head) + '</span>' + (date ? '<span>' + esc(date) + '</span>' : '') + '</div>' +
+      side(f, 'a', me) + side(f, 'b', me) +
+      (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
+      (actions ? '<div class="bx__actions">' + actions + '</div>' : '') +
+      '</div>';
+  }
+
+  function columns(rounds, opts) {
+    return '<div class="bracket" tabindex="0" aria-label="Draw">' + rounds.map(function (r) {
+      return '<div class="bracket__col"><h3 class="bracket__title">' + esc(r.title) + '</h3>' +
+        '<div class="bracket__matches">' + r.fixtures.map(function (f) { return box(f, opts); }).join('') + '</div></div>';
+    }).join('') + '</div>';
+  }
+
+  function section(title, rounds, opts) {
+    if (!rounds.length) return '';
+    return '<section class="bracket-section">' + (title ? '<h2 class="bracket-section__title">' + esc(title) + '</h2>' : '') +
+      columns(rounds, opts) + '</section>';
+  }
+
+  function html(opts) {
+    var comp = opts.competition;
+    var list = League.visibleFixtures(opts.fixtures || []);
+    var rounds = League.byRound(list, comp.competitionType);
+    var pick = function (sides) { return rounds.filter(function (r) { return sides.indexOf(r.side) !== -1; }); };
+    var champ = League.champion(comp, list);
+    var out = '';
+    if (champ) {
+      out += '<p class="champion"><span class="champion__label">Champion</span> <strong>' + esc(champ.playerName) + '</strong></p>';
+    }
+    if (comp.competitionType === 'double-eliminator') {
+      out += section('Winners side', pick(['winners']), opts) +
+        section('Losers side', pick(['losers']), opts) +
+        section('Finals', pick(['final']), opts);
+    } else {
+      out += section('', pick(['']), opts);
+    }
+    var playoffs = pick(['playoff']);
+    if (playoffs.length) {
+      out += '<section class="bracket-section"><h2 class="bracket-section__title">Playoffs</h2><div class="bracket bracket--loose">' +
+        playoffs.map(function (r) { return r.fixtures.map(function (f) { return box(f, opts); }).join(''); }).join('') + '</div></section>';
+    }
+    return out || '<p class="muted">No matches in the draw yet.</p>';
+  }
+
+  return { html: html };
+})();

@@ -63,8 +63,12 @@
       </div>
       <p id="comp-summary" class="muted small"></p>
       <div class="filter-bar" id="fixture-filters">
+        <div class="seg" id="view-toggle" role="group" aria-label="View" hidden data-help="fixtures.view">
+          <button type="button" data-view="draw" aria-pressed="true">Draw</button>
+          <button type="button" data-view="list" aria-pressed="false">List</button>
+        </div>
         <label class="filter-bar__item" id="group-filter-wrap" hidden data-help="fixtures.group"><span>Group</span><select id="group-filter" class="field__input"></select></label>
-        <label class="filter-bar__item" data-help="fixtures.show"><span>Show</span><select id="show-filter" class="field__input">
+        <label class="filter-bar__item" id="show-filter-wrap" data-help="fixtures.show"><span>Show</span><select id="show-filter" class="field__input">
           <option value="all">All matches</option>
           <option value="open">Still to play</option>
           <option value="played">Played</option>
@@ -118,6 +122,7 @@
 <!-- /component:scripts -->
 <script src="assets/js/utils/league.js"></script>
 <script src="assets/js/components/result-dialog.js"></script>
+<script src="assets/js/components/bracket.js"></script>
 <script src="assets/js/pages/fixtures.js"></script>
 <script src="assets/js/main.js"></script>
 </body>

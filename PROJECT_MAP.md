@@ -34,7 +34,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 |---|---|
 | `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions) |
 | `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred) |
-| `fixtures.html` | A competition's matches by round with filters (group, to play or played, my matches); result entry; club admins add, edit and delete fixtures |
+| `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); result entry; club admins add, edit and delete fixtures and add playoff matches to a bracket |
 | `results.html` | Played matches, newest first, grouped by date |
 | `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures |
 | `players.html` | Club admin: players against the limit; add one or several, rename, retire, delete |
@@ -53,6 +53,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result |
+| `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |

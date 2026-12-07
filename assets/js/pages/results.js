@@ -22,7 +22,7 @@ var ResultsPage = (function () {
       box.innerHTML = '<p class="muted">No competitions yet.</p>';
       return;
     }
-    var played = (data.fixtures || []).filter(League.hasResult);
+    var played = League.visibleFixtures(data.fixtures || []).filter(League.hasResult);
     var pending = played.filter(function (f) { return !f.resultApproved; }).length;
     summary.innerHTML = esc([Formatters.compTypeLabel(comp.competitionType), Formatters.gameLabel(comp.gameType)].join(' · ')) +
       ' · ' + played.length + ' result' + (played.length === 1 ? '' : 's') +
@@ -43,7 +43,7 @@ var ResultsPage = (function () {
         html += '<section class="round"><h2 class="round__title">' + esc(day ? Formatters.formatDate(day) : 'Date not given') + '</h2><ul class="fx-list">';
         current = day;
       }
-      html += League.fixtureRow(f, { club: club, showDate: false, showRound: true });
+      html += League.fixtureRow(f, { club: club, showDate: false, showRound: true, compType: comp.competitionType });
     });
     box.innerHTML = html + '</ul></section>';
   }
