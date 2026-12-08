@@ -10,8 +10,8 @@
   --feedback-fab-color: #fff;
   --feedback-fab-border: #fff;
   position: fixed;
-  left: max(14px, env(safe-area-inset-left, 0px));
-  bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+  left: max(16px, env(safe-area-inset-left, 0px));
+  bottom: calc(3px + env(safe-area-inset-bottom, 0px));
   z-index: var(--feedback-fab-z, 1100);
   display: grid;
   place-items: center;
