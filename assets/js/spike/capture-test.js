@@ -33,12 +33,19 @@
       (node.classList && (node.classList.contains('working-indicator') || node.classList.contains('brief-message')))));
   }
 
-  /** Mark sticky elements that are stuck, with the offset that puts them where they are on screen. */
+  /**
+   * Mark what the copy loses: sticky elements that are stuck (with the offset that puts them where
+   * they are on screen) and boxes scrolled inside the page (with their scroll offsets).
+   */
   function markStuck() {
     var marked = [];
     var all = document.body.getElementsByTagName('*');
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
+      if (el.scrollLeft || el.scrollTop) {
+        el.setAttribute('data-fb-scroll', el.scrollLeft + ' ' + el.scrollTop);
+        marked.push(el);
+      }
       if (getComputedStyle(el).position !== 'sticky') continue;
       var stuck = el.getBoundingClientRect().top;
       var prev = el.style.position;
@@ -116,10 +123,23 @@
           n.style.setProperty('top', n.getAttribute('data-fb-stick') + 'px', 'important');
           n.removeAttribute('data-fb-stick');
         }
+        // A box scrolled inside the page: clip it and shift every child, absolute ones included.
+        var boxes = root.querySelectorAll('[data-fb-scroll]');
+        for (var b = 0; b < boxes.length; b++) {
+          var box = boxes[b];
+          var xy = box.getAttribute('data-fb-scroll').split(' ');
+          box.removeAttribute('data-fb-scroll');
+          box.style.setProperty('overflow', 'hidden', 'important');
+          var shift = 'translate(' + (-xy[0]) + 'px, ' + (-xy[1]) + 'px)';
+          for (var c = box.firstElementChild; c; c = c.nextElementSibling) {
+            var t = c.style.transform;
+            c.style.setProperty('transform', shift + (t && t !== 'none' ? ' ' + t : ''), 'important');
+          }
+        }
       };
       return lib.domToCanvas(document.body, opts);
     }).then(function (canvas) {
-      marked.forEach(function (el) { el.removeAttribute('data-fb-stick'); });
+      marked.forEach(function (el) { el.removeAttribute('data-fb-stick'); el.removeAttribute('data-fb-scroll'); });
       var tDraw = performance.now() - t0;
       var j = toJpeg(canvas);
       return {
@@ -142,7 +162,7 @@
         }
       };
     }, function (err) {
-      marked.forEach(function (el) { el.removeAttribute('data-fb-stick'); });
+      marked.forEach(function (el) { el.removeAttribute('data-fb-stick'); el.removeAttribute('data-fb-scroll'); });
       throw err;
     });
   }
