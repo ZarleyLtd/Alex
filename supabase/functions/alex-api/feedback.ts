@@ -144,8 +144,8 @@ export async function submitFeedback(sql: Sql, actor: Actor | null, clubIdCtx: s
   const club = requested ? await loadClub(sql, requested) : null;
   if (requested && !club) rawContext.requestedClubId = requested;
   if (club) rawContext.clubName = club.name;
-  const contextJson = JSON.stringify(rawContext);
-  if (contextJson.length > MAX_CONTEXT) throw new ApiError("The captured details are too large");
+  // Pass the object itself: postgres.js JSON-encodes jsonb parameters (a string would be stored as a string).
+  if (JSON.stringify(rawContext).length > MAX_CONTEXT) throw new ApiError("The captured details are too large");
 
   const imagesIn = Array.isArray(data.images) ? data.images : [];
   if (imagesIn.length > MAX_IMAGES) throw new ApiError(`${MAX_IMAGES} pictures at most`);
@@ -177,7 +177,7 @@ export async function submitFeedback(sql: Sql, actor: Actor | null, clubIdCtx: s
         (${id}, ${club ? club.club_id : null}, ${a.accountId}, ${a.handle},
          ${reporterRole(a, club ? club.club_id : null)}, ${kind}, ${description},
          ${optText(data.page, 60)}, ${cleanUrl(data.url)}, ${optText(data.appVersion, 60)},
-         ${contextJson}::jsonb, ${optText(data.pageText, MAX_PAGE_TEXT)}, ${paths}::text[])`;
+         ${sql.json(rawContext as never)}, ${optText(data.pageText, MAX_PAGE_TEXT)}, ${paths}::text[])`;
   } catch (err) {
     await remove(FEEDBACK_BUCKET, paths).catch(() => {});
     throw err;
