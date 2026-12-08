@@ -11,6 +11,9 @@
  * The report dialog has its own overlay above every other dialog, so the dialog being reported stays
  * open. Escape and Cancel close only the report. The screenshot library (modern-screenshot) loads on
  * first use.
+ *
+ * Native modal <dialog>s (showModal) sit in the browser's top layer and make the rest of the page
+ * inert, so while one is open the button and the report mount inside the topmost one (see host()).
  */
 var FeedbackReport = (function () {
   'use strict';
@@ -41,7 +44,9 @@ var FeedbackReport = (function () {
 
   /**
    * window.FeedbackReportConfig: canReport() and submit(payload) are required; the rest are optional.
-   * libUrl, logoPng, cachePrefix, accountEvent, ready(), reportsUrl(), ui (class names, see DEFAULT_UI).
+   * libUrl, logoPng, cachePrefix, accountEvent, ready(), reportsUrl(), openReports(), ui (class names, see DEFAULT_UI).
+   * openReports(): when set, the "Your reports" link closes the report and calls it instead of following
+   * reportsUrl (for apps whose Reports list is a dialog, not a page).
    */
   function config() {
     if (CFG) return CFG;
@@ -55,6 +60,7 @@ var FeedbackReport = (function () {
       canReport: typeof c.canReport === 'function' ? c.canReport : function () { return false; },
       submit: typeof c.submit === 'function' ? c.submit : function () { return Promise.reject(new Error('Reports are not set up in this app.')); },
       reportsUrl: typeof c.reportsUrl === 'function' ? c.reportsUrl : function () { return ''; },
+      openReports: typeof c.openReports === 'function' ? c.openReports : null,
       themed: !!c.ui
     };
     UI = {};
@@ -96,7 +102,7 @@ var FeedbackReport = (function () {
   }
 
   function openDialogs() {
-    var list = document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"]');
+    var list = document.querySelectorAll('[role="dialog"][aria-modal="true"], [role="alertdialog"], dialog[open]');
     var out = [];
     for (var i = 0; i < list.length; i++) {
       var el = list[i];
@@ -104,6 +110,43 @@ var FeedbackReport = (function () {
       out.push(el);
     }
     return out;
+  }
+
+  /**
+   * Where the button and the report mount: the topmost open modal <dialog> if there is one (it sits in
+   * the top layer and makes everything else inert), otherwise <body>. Both are position: fixed, so
+   * they stay in place either way.
+   */
+  function host() {
+    var open = document.querySelectorAll('dialog[open]');
+    for (var i = open.length - 1; i >= 0; i--) {
+      try {
+        if (open[i].matches(':modal')) return open[i];
+      } catch (e) {
+        return open[i]; // no :modal support: assume the last open dialog is on top
+      }
+    }
+    return document.body;
+  }
+
+  /** Keep the button in the current host as modal dialogs open and close. */
+  function rehost() {
+    // The app closed the dialog the report was in: the report went with it.
+    var inside = overlay && overlay.parentNode;
+    if (inside && inside !== document.body && inside.tagName === 'DIALOG' && !inside.open) close();
+    if (!fab) return;
+    var h = host();
+    if (fab.parentNode !== h) h.appendChild(fab);
+  }
+
+  /** A brief message is appended to <body>; under an open modal dialog it must move into it. */
+  function brief(text, anchor, opts) {
+    if (!window.BriefMessage) return;
+    BriefMessage.show(text, anchor, opts);
+    var h = host();
+    if (h === document.body) return;
+    var msgs = document.body.querySelectorAll(':scope > .brief-message');
+    if (msgs.length) h.appendChild(msgs[msgs.length - 1]);
   }
 
   function dialogTitle(el) {
@@ -238,10 +281,20 @@ var FeedbackReport = (function () {
 
   /**
    * Mark what the copy would get wrong: sticky elements that are stuck (with the offset that puts
-   * them where they are on screen) and boxes scrolled inside the page (with their scroll offsets).
+   * them where they are on screen), boxes scrolled inside the page (with their scroll offsets) and
+   * open modal <dialog>s (with their place on screen: the copy is not in the top layer).
    */
   function markLayout() {
     var marked = [];
+    var dialogs = document.querySelectorAll('dialog[open]');
+    for (var d = 0; d < dialogs.length; d++) {
+      var modal = false;
+      try { modal = dialogs[d].matches(':modal'); } catch (e) { modal = true; }
+      if (!modal) continue;
+      var r = dialogs[d].getBoundingClientRect();
+      dialogs[d].setAttribute('data-fb-modal', [r.left, r.top, r.width, r.height].map(Math.round).join(' '));
+      marked.push(dialogs[d]);
+    }
     var all = document.body.getElementsByTagName('*');
     for (var i = 0; i < all.length; i++) {
       var el = all[i];
@@ -268,6 +321,7 @@ var FeedbackReport = (function () {
     list.forEach(function (el) {
       el.removeAttribute('data-fb-stick');
       el.removeAttribute('data-fb-scroll');
+      el.removeAttribute('data-fb-modal');
     });
   }
 
@@ -281,6 +335,24 @@ var FeedbackReport = (function () {
       img.height = 22;
       img.alt = '';
       svg.replaceWith(img);
+    });
+    // Modal dialogs: put them where they are on screen, above the page, with a dimmed backdrop.
+    root.querySelectorAll('[data-fb-modal]').forEach(function (n) {
+      var r = n.getAttribute('data-fb-modal').split(' ');
+      n.removeAttribute('data-fb-modal');
+      var set = function (k, v) { n.style.setProperty(k, v, 'important'); };
+      set('position', 'fixed');
+      set('inset', 'auto');
+      set('left', r[0] + 'px');
+      set('top', r[1] + 'px');
+      set('width', r[2] + 'px');
+      set('height', r[3] + 'px');
+      set('margin', '0');
+      set('max-width', 'none');
+      set('max-height', 'none');
+      set('box-sizing', 'border-box');
+      set('z-index', '2147483000');
+      set('box-shadow', '0 0 0 200vmax rgba(0, 0, 0, 0.55)');
     });
     root.querySelectorAll('[data-fb-stick]').forEach(function (n) {
       n.style.setProperty('position', 'relative', 'important');
@@ -458,7 +530,7 @@ var FeedbackReport = (function () {
       '<button type="button" class="' + UI.button + ' ' + UI.quiet + ' js-fb-cancel">Cancel</button>' +
       '<button type="submit" class="' + UI.button + ' ' + UI.primary + ' js-fb-send" data-help="feedback.send">Send report</button>' +
       '</div></form>';
-    document.body.appendChild(overlay);
+    host().appendChild(overlay);
     document.body.classList.add('feedback-open');
 
     var form = overlay.querySelector('form');
@@ -502,6 +574,14 @@ var FeedbackReport = (function () {
       if (t.name === 'includeShot') renderAttached();
     });
     overlay.querySelector('.js-fb-cancel').addEventListener('click', close);
+    var reportsLink = overlay.querySelector('[data-help="feedback.yourReports"]');
+    if (reportsLink && CFG.openReports) {
+      reportsLink.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        close();
+        CFG.openReports();
+      });
+    }
     overlay.addEventListener('mousedown', function (ev) { if (ev.target === overlay) close(); });
     overlay.addEventListener('click', function (ev) {
       var big = ev.target.closest('.js-fb-enlarge');
@@ -555,7 +635,7 @@ var FeedbackReport = (function () {
       if (window.WorkingIndicator) work = WorkingIndicator.withWorking(work, 'Sending the report…');
       work.then(function () {
         close();
-        if (window.BriefMessage) BriefMessage.show('Report sent', fab, { durationMs: 1600 });
+        brief('Report sent', fab, { durationMs: 1600 });
       }, function (err) {
         showError(err && err.message ? err.message : String(err));
         sendBtn.disabled = false;
@@ -578,7 +658,7 @@ var FeedbackReport = (function () {
       ctx = readContext();
     } catch (e) {
       busy = false;
-      if (window.BriefMessage) BriefMessage.show('Couldn\'t read the page: ' + e.message, fab);
+      brief('Couldn\'t read the page: ' + e.message, fab);
       return;
     }
     var work = captureScreen().then(function (shot) { return { shot: shot }; }, function (err) {
@@ -612,6 +692,11 @@ var FeedbackReport = (function () {
       '<path d="M12 7.5v3.5M12 13.2v.3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
     fab.addEventListener('click', start);
     document.body.appendChild(fab);
+    rehost();
+    // Native modal dialogs: follow them into the top layer as they open and close.
+    if (window.MutationObserver) {
+      new MutationObserver(rehost).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['open'] });
+    }
     refresh();
     if (CFG.accountEvent) window.addEventListener(CFG.accountEvent, refresh);
     if (CFG.ready) Promise.resolve(CFG.ready()).then(refresh, function () {});
