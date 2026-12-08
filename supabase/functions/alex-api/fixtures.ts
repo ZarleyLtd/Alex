@@ -351,6 +351,9 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
   const a = parseSide(data, "A", ids);
   const b = parseSide(data, "B", ids);
   if (a.playerId && a.playerId === b.playerId) throw new ApiError("Choose two different players");
+  if (!bracket && b.slot === BYE_SLOT) {
+    throw new ApiError("A league has no bye fixtures: whoever has no match that week sits out.");
+  }
   const bestOf = parseBestOf(data.bestOf, comp.best_of);
   if (bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
   const fields = {
@@ -557,6 +560,7 @@ export async function bulkAddFixtures(sql: Sql, actor: Actor | null, clubId: str
     const line = `Row ${i + 1}`;
     const pa = byName.get(str(r.playerA).toLowerCase());
     const bye = str(r.playerB).toLowerCase() === "bye";
+    if (bye && !bracket) return null;   // a league has no bye fixtures: whoever has no match sits out
     const pb = bye ? null : byName.get(str(r.playerB).toLowerCase());
     if (!pa) errors.push(`${line}: no player called "${str(r.playerA)}"`);
     if (!bye && !pb) errors.push(`${line}: no player called "${str(r.playerB)}"`);
@@ -588,13 +592,15 @@ export async function bulkAddFixtures(sql: Sql, actor: Actor | null, clubId: str
     };
   });
   if (errors.length) throw new ApiError(errors.slice(0, 12).join("\n"));
+  const toInsert = out.filter((f): f is NonNullable<typeof f> => f !== null);
+  if (!toInsert.length) return { success: true, created: 0 };
   try {
-    await sql`insert into alex.fixtures ${sql(out)}`;
+    await sql`insert into alex.fixtures ${sql(toInsert)}`;
   } catch (err) {
     if ((err as { code?: string }).code === "23505") throw new ApiError("A knockout round code is used twice.", 409);
     throw err;
   }
-  return { success: true, created: out.length };
+  return { success: true, created: toInsert.length };
 }
 
 /* ---------- results ---------- */

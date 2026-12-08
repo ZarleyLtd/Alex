@@ -36,6 +36,46 @@ var FixturesPage = (function () {
     });
   }
 
+  /**
+   * "Not playing this week": in a league with the setting on, the group's players (everyone with
+   * a fixture in the group) who have no match in this week. Groups without a match that week are skipped.
+   */
+  function sitOutsHtml(round, comp, groupNames, manyGroups) {
+    if (comp.competitionType !== 'league' || comp.showSitOuts === false) return '';
+    var gsel = document.getElementById('group-filter').value;
+    var all = (data.fixtures || []).filter(function (f) { return !f.isBye && (!gsel || f.groupId === gsel); });
+    var groups = {};
+    all.forEach(function (f) {
+      var g = groups[f.groupId] || (groups[f.groupId] = { players: {}, playing: {}, hasRound: false });
+      if (f.playerAId) g.players[f.playerAId] = f.playerAName;
+      if (f.playerBId) g.players[f.playerBId] = f.playerBName;
+    });
+    var thisRound = League.byRound(all, comp.competitionType).filter(function (r) { return r.key === round.key; })[0];
+    if (!thisRound) return '';
+    thisRound.fixtures.forEach(function (f) {
+      var g = groups[f.groupId];
+      g.hasRound = true;
+      if (f.playerAId) g.playing[f.playerAId] = true;
+      if (f.playerBId) g.playing[f.playerBId] = true;
+    });
+    var me = League.myPlayerId(club);
+    var parts = [];
+    Object.keys(groups).forEach(function (gid) {
+      var g = groups[gid];
+      if (!g.hasRound) return;
+      var out = Object.keys(g.players).filter(function (pid) { return !g.playing[pid]; }).map(function (pid) {
+        return { pid: pid, name: g.players[pid] || '' };
+      }).sort(function (a, b) { return a.name.localeCompare(b.name); });
+      if (!out.length) return;
+      parts.push((manyGroups && groupNames[gid] ? esc(groupNames[gid]) + ': ' : '') + out.map(function (p) {
+        return p.pid === me ? '<strong>' + esc(p.name) + '</strong>' : esc(p.name);
+      }).join(', '));
+    });
+    return parts.length
+      ? '<p class="round__sitout" data-help="fixtures.sitOuts">Not playing this week: ' + parts.join('; ') + '</p>'
+      : '';
+  }
+
   function render() {
     var box = document.getElementById('fixtures-body');
     var comp = data.competition;
@@ -69,7 +109,7 @@ var FixturesPage = (function () {
         '<h2 class="round__title">' + esc(r.title) + ' <span class="round__count">' + played + ' of ' + real + ' played</span></h2>' +
         '<ul class="fx-list">' + r.fixtures.map(function (f) {
           return League.fixtureRow(f, { club: club, showDate: false, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
-        }).join('') + '</ul></section>';
+        }).join('') + '</ul>' + sitOutsHtml(r, comp, groupNames, manyGroups) + '</section>';
     }).join('');
   }
 

@@ -54,6 +54,7 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 - Double elimination: no bye matches on the losers side (a player without an opponent goes straight through). Fixtures list: no dates; byes keep an inactive v. Dates read like 7 Dec 2026 on every device. Clearing a result clears its date.
 - Invites: Share sends one message (WhatsApp etc.) with the link, the code and the steps; the link carries `?invite=<code>` and opens Register (or Join, when connected) with the code filled in. Register, reset and change password ask for the password twice.
 - New club flow: the main admin invites a club admin with no player; the club admin later links themselves (Players: "This is me" when adding a player, or Accounts: "Plays as"). Club admins can link or unlink any member (`setMemberPlayer`).
+- Leagues have no bye fixtures (migration `alex_show_sit_outs` removed the unplayed ones). The competition setting `show_sit_outs` (on by default) lists who sits out under each week on Fixtures.
 
 ## Outside this repo (approved 2026-12-06)
 

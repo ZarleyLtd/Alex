@@ -37,6 +37,7 @@ export type CompRow = {
   points_per_win: number;
   points_per_frame: number;
   use_handicaps: boolean;
+  show_sit_outs: boolean;
   starts_on: string | null;
   ends_on: string | null;
   is_current: boolean;
@@ -48,7 +49,7 @@ export type CompRow = {
 /** Competition columns as a nested sql fragment (dates as YYYY-MM-DD text). */
 function compCols(sql: Sql) {
   return sql`competition_id, club_id, name, competition_type, game_type, parent_competition_id,
-    best_of, points_per_win, points_per_frame, use_handicaps,
+    best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs,
     to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(ends_on, 'YYYY-MM-DD') as ends_on,
     is_current, archived_at, display_order, notes`;
 }
@@ -64,6 +65,7 @@ export function compOut(r: CompRow) {
     pointsPerWin: r.points_per_win,
     pointsPerFrame: r.points_per_frame,
     useHandicaps: r.use_handicaps,
+    showSitOuts: r.show_sit_outs,
     startsOn: r.starts_on || "",
     endsOn: r.ends_on || "",
     isCurrent: r.is_current,
@@ -202,6 +204,7 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     points_per_win: intOr(data.pointsPerWin, 2, 0, 10, "Points per win"),
     points_per_frame: intOr(data.pointsPerFrame, 0, 0, 10, "Points per frame"),
     use_handicaps: bool(data.useHandicaps),
+    show_sit_outs: data.showSitOuts === undefined ? true : bool(data.showSitOuts),
     starts_on: optDate(data.startsOn, "Start date"),
     ends_on: optDate(data.endsOn, "End date"),
     is_current: data.isCurrent === undefined ? true : bool(data.isCurrent),

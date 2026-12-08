@@ -479,6 +479,8 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
   font-size: 1.15rem;
 }
 .round__count { font: 400 0.82rem var(--font-body); color: var(--ink-soft); }
+.round__sitout { margin: 6px 2px 0; font-size: 0.88rem; font-style: italic; color: var(--ink-soft); }
+.round__sitout strong { font-style: normal; color: var(--ink); }
 .fx-list { list-style: none; margin: 0; padding: 0; background: var(--paper); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .fx {
   display: grid;

@@ -176,7 +176,7 @@ var ManageFixturesPage = (function () {
           var gid = form.elements.groupId ? form.elements.groupId.value : x.groupId;
           var list = groupPlayers(gid);
           form.elements.playerAId.innerHTML = playerOptions(list, x.playerAId, false);
-          form.elements.playerBId.innerHTML = playerOptions(list, x.isBye ? 'bye' : x.playerBId, true);
+          form.elements.playerBId.innerHTML = playerOptions(list, x.playerBId, false);   // no byes in a league
         };
         fillPlayers();
         if (form.elements.groupId) form.elements.groupId.addEventListener('change', fillPlayers);

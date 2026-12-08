@@ -112,7 +112,7 @@ var CompetitionsPage = (function () {
     }
     var x = c || {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
-      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, displayOrder: 0, notes: ''
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: ''
     };
     var hasFixtures = !isNew && c.fixtureCount > 0;
     var body =
@@ -138,6 +138,7 @@ var CompetitionsPage = (function () {
       '</div>' +
       '<label class="check"><input type="checkbox" name="isCurrent"' + (x.isCurrent ? ' checked' : '') + ' data-help="comps.current"> Current: shown first on Home, Standings and Fixtures</label>' +
       '<label class="check"><input type="checkbox" name="useHandicaps"' + (x.useHandicaps ? ' checked' : '') + ' data-help="comps.handicaps"> Handicapped: show each player\'s handicap beside their name</label>' +
+      '<label class="check js-scoring"><input type="checkbox" name="showSitOuts"' + (x.showSitOuts !== false ? ' checked' : '') + ' data-help="comps.sitOuts"> Show who sits out each week (when a group has an odd number of players)</label>' +
       '<label class="field"><span class="field__label">Notes</span><textarea class="field__input" name="notes" rows="3" maxlength="4000" data-help="comps.notes">' + esc(x.notes) + '</textarea></label>';
 
     var form = AccountSession.openDialog({
@@ -160,6 +161,7 @@ var CompetitionsPage = (function () {
           endsOn: el.endsOn.value,
           isCurrent: el.isCurrent.checked,
           useHandicaps: el.useHandicaps.checked,
+          showSitOuts: el.showSitOuts.checked,
           displayOrder: el.displayOrder.value || 0,
           notes: el.notes.value
         };
@@ -545,7 +547,7 @@ var CompetitionsPage = (function () {
       className: 'account-dialog__card--wide',
       body:
         '<p class="account-dialog__hint">One match per line: <strong>week, player, opponent, date</strong>' + (many ? ', <strong>group</strong>' : '') +
-        '. Separate with commas or tabs (a spreadsheet copy works). The date is optional (31/01/2027 or 2027-01-31). Write <strong>bye</strong> as the opponent for a week off. Names must match the names on the Players page.</p>' +
+        '. Separate with commas or tabs (a spreadsheet copy works). The date is optional (31/01/2027 or 2027-01-31). Leave out weeks off: whoever has no match that week sits out.Names must match the names on the Players page.</p>' +
         '<label class="field"><span class="field__label">Fixtures</span><textarea class="field__input bulk-fixtures" name="lines" rows="12" spellcheck="false" placeholder="1, Pat Byrne, Joe Swail, 06/01/2027' + (many ? ', ' + esc(current.groups[0].name) : '') + '" data-help="comps.pasteLines"></textarea></label>' +
         '<p class="field__hint">They are added to any fixtures already there. If any line is wrong, nothing is added and the problems are listed.</p>',
       submitLabel: 'Add fixtures',

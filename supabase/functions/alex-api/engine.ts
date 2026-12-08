@@ -255,7 +255,8 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
 /**
  * Circle-method round-robin for one group. Week numbers are the round labels.
  * With `double`, a second half repeats every pairing with sides swapped.
- * An odd group gives one player a bye fixture each week.
+ * In an odd group one player sits out each week; no bye fixture is made for them
+ * (the Fixtures page can list who sits out).
  */
 export function generateRoundRobin(
   groupId: string,
@@ -281,11 +282,8 @@ export function generateRoundRobin(
         let y = arr[n - 1 - i]!;
         // Alternate home/away for the fixed player, and swap on the second leg.
         if ((i === 0 && round % 2 === 1) !== (leg === 1)) [x, y] = [y, x];
-        if (x === BYE_MARK || y === BYE_MARK) {
-          const p = x === BYE_MARK ? y : x;
-          out.push({ groupId, stage: "group", roundLabel: week, roundName: null, a: real(p), b: BYE, sortOrder: sortOrder++ });
-          continue;
-        }
+        // The player drawn against the bye mark sits this week out: no fixture is made.
+        if (x === BYE_MARK || y === BYE_MARK) continue;
         out.push({ groupId, stage: "group", roundLabel: week, roundName: null, a: real(x), b: real(y), sortOrder: sortOrder++ });
       }
       const fixed = arr[0]!;

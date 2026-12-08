@@ -56,7 +56,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `getTopBreaks` | optional `comp`, `group`, `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club |
 | `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player and game type): `{ handicapId, playerId, playerName, active, gameType, handicap, effectiveDate, reason, setBy }`. Handicaps are per game type |
 
-**Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
+**Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
 
 **Fixture fields:** `fixtureId, compId, groupId, stage ('group'|'knockout'), roundLabel, roundName, playerAId, playerBId, slotA, slotB, playerAName, playerBName, isBye, matchDate, scoreA, scoreB, bestOf, sortOrder, resultEnteredBy, resultPostedAt, resultApproved, resultApprovedBy, resultApprovedAt, hasSlip, breakCount`. A side with no player yet has an empty id and a name such as "Winner of QF1", "Loser of W2-1" or "Bye".
 
@@ -112,7 +112,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `upsertPlayer` | club admin | `playerId?, playerName, active`. Limit checked on create and reactivate |
 | `deletePlayer` | club admin | `playerId` (refused if they have fixtures, breaks or an account) |
 | `bulkAddPlayers` | club admin | `names` (array or newline text) → `added[], skipped[]` |
-| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame, useHandicaps, startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create |
+| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts (default true), startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create |
 | `setCompetitionArchived` | club admin | `compId, archived`. Archiving frees a slot; bringing back checks the limit |
 | `deleteCompetition` | club admin | `compId`, plus `confirm` (= its name) when it has results |
 | `upsertCompetitionGroup` | club admin | `compId, groupId?, newGroupId, name, displayOrder` (leagues only) |
@@ -128,7 +128,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteAllFixtures` | club admin | `compId` (refused when results exist) |
 | `upsertFixture` | club admin | `fixtureId?, compId, groupId, roundLabel, roundName, playerAId or slotA, playerBId or slotB ('bye' allowed on B), matchDate, bestOf, sortOrder`. Players can't change once there's a result. In a bracket, a `wo:`/`lo:` side whose feeding match is already played is filled straight away |
 | `deleteFixture` | club admin | `fixtureId` |
-| `bulkAddFixtures` | club admin | `compId, rows[]: { groupId, roundLabel, playerA, playerB ('bye' allowed), matchDate, bestOf }` by player name; all or nothing |
+| `bulkAddFixtures` | club admin | `compId, rows[]: { groupId, roundLabel, playerA, playerB ('bye' allowed in a bracket; in a league a bye row is skipped), matchDate, bestOf }` by player name; all or nothing |
 | `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears the result and its date), optional `matchDate` → `resultApproved` |
 | `checkFixtureResultChange` | as above | same data; dry run of the permission and bracket checks |
 | `approveFixtureResult` | approver | `fixtureId` |
@@ -151,7 +151,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 
 | Format | Codes |
 |---|---|
-| League | week numbers `1`, `2`, … (a group with an odd number of players gets a bye fixture each week) |
+| League | week numbers `1`, `2`, … (a group with an odd number of players has one player sitting out each week; no bye fixture is made, and `upsertFixture` refuses a bye in a league) |
 | Knockout | `L64-n`, `L32-n`, `L16-n`, `QF1`–`QF4`, `SF1`–`SF2`, `F` |
 | Double-eliminator | `W{r}-{m}`, `WF`, `L{r}-{m}`, `LF`, `GF`, `GF-R` (shown only when the losers'-side finalist wins `GF`) |
 | Custom playoff (any bracket) | `CP-n` plus an optional round name |
