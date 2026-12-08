@@ -1,8 +1,10 @@
 /*
- * Feedback report button and dialog (assets/js/components/feedback-report.js).
- * Themed through the custom properties below; the app's style.css sets them. The dialog's card
- * reuses the app's account-dialog classes for its look.
- * Stacking: above the app's dialogs (1000), below the working indicator (1200) and help (2300+).
+ * Feedback report button and dialog (feedback-report.js). Shared CursorSites pattern: canonical copy in
+ * cursor-sites-shared/feedback/, synced by scripts/sync-ui.ps1; don't edit an app's copy.
+ * Themed through the custom properties below; the app's own stylesheet sets them. An app that maps the
+ * dialog onto its own classes (FeedbackReportConfig.ui) uses its own look; otherwise the dialog gets
+ * .feedback-dialog--plain and the default look at the end of this file.
+ * Stacking: above app dialogs (about 1000), below a working indicator (1200) and help (2300+).
  */
 
 .feedback-fab {
@@ -90,6 +92,63 @@ img.feedback-dialog__thumb { display: block; width: auto; max-width: 100%; max-h
 }
 .feedback-dialog__facts dt { font-weight: 700; }
 .feedback-dialog__facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* ---------- default look (no ui map in FeedbackReportConfig) ---------- */
+
+.feedback-dialog--plain {
+  --feedback-card-bg: #fff;
+  --feedback-text: #222;
+  --feedback-muted: #666;
+  --feedback-line: #d8d8d8;
+  --feedback-radius: 10px;
+  color: var(--feedback-text);
+  font: inherit;
+}
+.feedback-dialog--plain .feedback-dialog__card {
+  width: min(34rem, 100%);
+  max-height: 100%;
+  overflow: auto;
+  padding: 18px 20px 16px;
+  border-radius: var(--feedback-radius);
+  background: var(--feedback-card-bg);
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+}
+.feedback-dialog--plain .feedback-dialog__head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 12px; margin-bottom: 12px; }
+.feedback-dialog--plain .feedback-dialog__title { margin: 0; font-size: 1.3rem; }
+.feedback-dialog--plain .feedback-dialog__aside { font-size: 0.88rem; }
+.feedback-dialog--plain .feedback-dialog__aside a { color: var(--feedback-accent); }
+.feedback-dialog--plain .feedback-dialog__hint { margin: 0 0 0.6rem; font-size: 0.85rem; color: var(--feedback-muted); }
+.feedback-dialog--plain .feedback-dialog__field { display: block; margin: 0 0 0.9rem; }
+.feedback-dialog--plain .feedback-dialog__label { display: block; margin-bottom: 0.25rem; font-weight: 600; font-size: 0.9rem; }
+.feedback-dialog--plain .feedback-dialog__input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 0.55rem 0.7rem;
+  border: 1px solid var(--feedback-line);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+}
+.feedback-dialog--plain .feedback-dialog__input:focus { outline: 2px solid var(--feedback-accent); outline-offset: 1px; }
+.feedback-dialog--plain .feedback-dialog__error { margin: 0 0 10px; padding: 8px 10px; border-radius: 6px; background: #fdecea; color: #a1261b; font-size: 0.9rem; }
+.feedback-dialog--plain .feedback-dialog__actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 12px; }
+.feedback-dialog--plain .feedback-dialog__btn {
+  min-height: 2.5rem;
+  padding: 0.45rem 1rem;
+  border: 1px solid var(--feedback-line);
+  border-radius: 6px;
+  background: #fff;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.feedback-dialog--plain .feedback-dialog__btn:disabled { opacity: 0.55; cursor: default; }
+.feedback-dialog--plain .feedback-dialog__btn--primary { border-color: var(--feedback-accent); background: var(--feedback-accent); color: #fff; }
+.feedback-dialog--plain .feedback-dialog__btn--quiet { border-color: transparent; background: transparent; color: var(--feedback-accent); }
+.feedback-dialog--plain .feedback-dialog__btn--small { min-height: 2rem; padding: 0.25rem 0.7rem; font-size: 0.85rem; }
 
 @media print {
   .feedback-fab, .feedback-dialog { display: none !important; }

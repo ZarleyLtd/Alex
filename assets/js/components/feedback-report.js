@@ -1,37 +1,66 @@
 /**
- * Feedback reports (docs/plans/feedback-reports.md): a floating button for people who may report.
- * Tapping it reads where they are (page, URL, open dialogs, page text, what's filled in), draws the
- * screen into an image, then opens the report dialog: Bug or Idea, a description, the screenshot,
- * attached pictures and what is sent with it. Reports go to alex-api `submitFeedback`.
+ * Feedback reports: a floating button for people who may report. Tapping it reads where they are
+ * (page, URL, open dialogs, page text, what's filled in), draws the screen into an image, then opens
+ * the report dialog: Bug or Idea, a description, the screenshot, attached pictures and what is sent
+ * with it. The app's config sends the report to its own backend.
  *
- * The report dialog has its own overlay above every other dialog: AccountSession.openDialog would
- * close the dialog being reported. Escape and Cancel close only the report.
+ * Shared CursorSites pattern: canonical copy in cursor-sites-shared/feedback/, synced into each app
+ * by scripts/sync-ui.ps1. Don't edit an app's copy; the app's settings go in window.FeedbackReportConfig
+ * (see cursor-sites-shared/feedback/FEEDBACK_REPORT.md), loaded before this script.
  *
- * Only ADAPTER (below) is Alex-specific; the rest is meant to become shared code.
- * The screenshot library (assets/js/vendor/modern-screenshot.js) loads on first use.
+ * The report dialog has its own overlay above every other dialog, so the dialog being reported stays
+ * open. Escape and Cancel close only the report. The screenshot library (modern-screenshot) loads on
+ * first use.
  */
 var FeedbackReport = (function () {
   'use strict';
 
-  /* ---------- Alex-specific ---------- */
+  /* ---------- the app's settings ---------- */
 
-  var ADAPTER = {
-    libUrl: 'assets/js/vendor/modern-screenshot.js',
-    logoPng: 'assets/icons/jpLogo-white-rotated-2000.png',
-    cachePrefix: 'alex-shell-',
-    accountEvent: 'alex-account-change',
-    /** Keep in step with mayReport() in supabase/functions/alex-api/feedback.ts. */
-    canReport: function () {
-      return typeof AccountSession !== 'undefined' && AccountSession.isAdmin();
-    },
-    submit: function (payload) {
-      return ApiClient.post('submitFeedback', payload);
-    },
-    /** The Reports page, or '' for none. */
-    reportsUrl: function () {
-      return typeof AppConfig !== 'undefined' ? AppConfig.pageUrl('feedback.html') : '';
-    }
+  /** Class names for the dialog's parts. An app maps them onto its own dialog, field and button styles. */
+  var DEFAULT_UI = {
+    card: 'feedback-dialog__card',
+    head: 'feedback-dialog__head',
+    title: 'feedback-dialog__title',
+    aside: 'feedback-dialog__aside',
+    body: 'feedback-dialog__body',
+    hint: 'feedback-dialog__hint',
+    error: 'feedback-dialog__error',
+    actions: 'feedback-dialog__actions',
+    field: 'feedback-dialog__field',
+    label: 'feedback-dialog__label',
+    input: 'feedback-dialog__input',
+    button: 'feedback-dialog__btn',
+    primary: 'feedback-dialog__btn--primary',
+    quiet: 'feedback-dialog__btn--quiet',
+    small: 'feedback-dialog__btn--small'
   };
+
+  var CFG = null;
+  var UI = null;
+
+  /**
+   * window.FeedbackReportConfig: canReport() and submit(payload) are required; the rest are optional.
+   * libUrl, logoPng, cachePrefix, accountEvent, ready(), reportsUrl(), ui (class names, see DEFAULT_UI).
+   */
+  function config() {
+    if (CFG) return CFG;
+    var c = window.FeedbackReportConfig || {};
+    CFG = {
+      libUrl: c.libUrl || 'assets/js/vendor/modern-screenshot.js',
+      logoPng: c.logoPng || 'assets/icons/jpLogo-white-rotated-2000.png',
+      cachePrefix: c.cachePrefix || '',
+      accountEvent: c.accountEvent || '',
+      ready: typeof c.ready === 'function' ? c.ready : null,
+      canReport: typeof c.canReport === 'function' ? c.canReport : function () { return false; },
+      submit: typeof c.submit === 'function' ? c.submit : function () { return Promise.reject(new Error('Reports are not set up in this app.')); },
+      reportsUrl: typeof c.reportsUrl === 'function' ? c.reportsUrl : function () { return ''; },
+      themed: !!c.ui
+    };
+    UI = {};
+    Object.keys(DEFAULT_UI).forEach(function (k) { UI[k] = (c.ui && c.ui[k]) || DEFAULT_UI[k]; });
+    return CFG;
+  }
 
   /* ---------- limits ---------- */
 
@@ -174,7 +203,7 @@ var FeedbackReport = (function () {
   function appVersion() {
     if (!window.caches || !caches.keys) return Promise.resolve('');
     return caches.keys().then(function (keys) {
-      return keys.filter(function (k) { return k.indexOf(ADAPTER.cachePrefix) === 0; }).sort().pop() || '';
+      return keys.filter(function (k) { return CFG.cachePrefix && k.indexOf(CFG.cachePrefix) === 0; }).sort().pop() || '';
     }).catch(function () { return ''; });
   }
 
@@ -185,7 +214,7 @@ var FeedbackReport = (function () {
     if (libPromise) return libPromise;
     libPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
-      s.src = ADAPTER.libUrl;
+      s.src = CFG.libUrl;
       s.onload = function () { window.modernScreenshot ? resolve(window.modernScreenshot) : reject(new Error('Screenshot library missing')); };
       s.onerror = function () { libPromise = null; reject(new Error('Screenshot library failed to load')); };
       document.head.appendChild(s);
@@ -247,7 +276,7 @@ var FeedbackReport = (function () {
     if (!root.querySelectorAll) return;
     root.querySelectorAll('.jp-logo svg').forEach(function (svg) {
       var img = document.createElement('img');
-      img.src = ADAPTER.logoPng;
+      img.src = CFG.logoPng;
       img.width = 37;
       img.height = 22;
       img.alt = '';
@@ -390,32 +419,33 @@ var FeedbackReport = (function () {
   function openReport(ctx, shot, shotError) {
     var attached = [];   // data URLs
     overlay = document.createElement('div');
-    overlay.className = 'feedback-dialog';
+    overlay.className = 'feedback-dialog' + (CFG.themed ? '' : ' feedback-dialog--plain');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-labelledby', 'feedback-dialog-title');
     var fieldCount = ctx.fields.length;
+    var reportsUrl = CFG.reportsUrl();
     overlay.innerHTML =
-      '<form class="account-dialog__card feedback-dialog__card" novalidate>' +
-      '<div class="account-dialog__head"><h2 id="feedback-dialog-title" class="account-dialog__title">Report a bug or idea</h2>' +
-      (ADAPTER.reportsUrl() ? '<div class="account-dialog__aside"><a href="' + esc(ADAPTER.reportsUrl()) + '" data-help="feedback.yourReports">Your reports</a></div>' : '') +
+      '<form class="' + UI.card + '" novalidate>' +
+      '<div class="' + UI.head + '"><h2 id="feedback-dialog-title" class="' + UI.title + '">Report a bug or idea</h2>' +
+      (reportsUrl ? '<div class="' + UI.aside + '"><a href="' + esc(reportsUrl) + '" data-help="feedback.yourReports">Your reports</a></div>' : '') +
       '</div>' +
-      '<div class="account-dialog__body">' +
+      '<div class="' + UI.body + '">' +
       '<div class="feedback-dialog__kind" role="radiogroup" aria-label="Kind" data-help="feedback.kind">' +
       '<label><input type="radio" name="kind" value="bug" checked> Bug</label>' +
       '<label><input type="radio" name="kind" value="idea"> Idea</label>' +
       '</div>' +
-      '<label class="field" data-help="feedback.description"><span class="field__label">What happened, and what did you expect?</span>' +
-      '<textarea class="field__input" name="description" rows="5" maxlength="' + MAX_DESCRIPTION + '" required></textarea></label>' +
+      '<label class="' + UI.field + '" data-help="feedback.description"><span class="' + UI.label + ' js-fb-label">What happened, and what did you expect?</span>' +
+      '<textarea class="' + UI.input + '" name="description" rows="5" maxlength="' + MAX_DESCRIPTION + '" required></textarea></label>' +
       '<div class="feedback-dialog__shots">' +
       (shot
         ? '<figure class="feedback-dialog__shot" data-help="feedback.screenshot">' +
           '<button type="button" class="feedback-dialog__thumb js-fb-enlarge" aria-label="Show the screenshot larger"><img alt="Screenshot of the screen" src="' + shot + '"></button>' +
           '<figcaption><label class="feedback-dialog__tick"><input type="checkbox" name="includeShot" checked> Include screenshot</label></figcaption></figure>'
-        : '<p class="account-dialog__hint feedback-dialog__noshot">' + esc(shotError ? 'Couldn\'t capture the screen. You can attach a picture.' : 'No screenshot.') + '</p>') +
+        : '<p class="' + UI.hint + ' feedback-dialog__noshot">' + esc(shotError ? 'Couldn\'t capture the screen. You can attach a picture.' : 'No screenshot.') + '</p>') +
       '<div class="feedback-dialog__attached js-fb-attached"></div>' +
       '</div>' +
-      '<p><button type="button" class="btn btn--small js-fb-attach" data-help="feedback.attach">Attach a picture</button>' +
+      '<p><button type="button" class="' + UI.button + ' ' + UI.small + ' js-fb-attach" data-help="feedback.attach">Attach a picture</button>' +
       '<input type="file" accept="image/*" multiple hidden class="js-fb-file"></p>' +
       '<label class="feedback-dialog__tick" data-help="feedback.includeText"><input type="checkbox" name="includeText" checked> Text on the page</label>' +
       (fieldCount
@@ -423,20 +453,20 @@ var FeedbackReport = (function () {
         : '') +
       '<details class="feedback-dialog__details" data-help="feedback.details"><summary>Details sent with it</summary><div class="js-fb-facts">' + detailsHtml(ctx, '') + '</div></details>' +
       '</div>' +
-      '<p class="account-dialog__error" role="alert" hidden></p>' +
-      '<div class="account-dialog__actions">' +
-      '<button type="button" class="btn btn--quiet js-fb-cancel">Cancel</button>' +
-      '<button type="submit" class="btn btn--primary js-fb-send" data-help="feedback.send">Send report</button>' +
+      '<p class="' + UI.error + ' js-fb-error" role="alert" hidden></p>' +
+      '<div class="' + UI.actions + '">' +
+      '<button type="button" class="' + UI.button + ' ' + UI.quiet + ' js-fb-cancel">Cancel</button>' +
+      '<button type="submit" class="' + UI.button + ' ' + UI.primary + ' js-fb-send" data-help="feedback.send">Send report</button>' +
       '</div></form>';
     document.body.appendChild(overlay);
     document.body.classList.add('feedback-open');
 
     var form = overlay.querySelector('form');
-    var errorEl = overlay.querySelector('.account-dialog__error');
+    var errorEl = overlay.querySelector('.js-fb-error');
     var fileInput = overlay.querySelector('.js-fb-file');
     var attachBtn = overlay.querySelector('.js-fb-attach');
     var sendBtn = overlay.querySelector('.js-fb-send');
-    var descLabel = overlay.querySelector('.field__label');
+    var descLabel = overlay.querySelector('.js-fb-label');
     var desc = form.elements.description;
     var version = '';
 
@@ -453,7 +483,7 @@ var FeedbackReport = (function () {
       var box = overlay.querySelector('.js-fb-attached');
       box.innerHTML = attached.map(function (src, i) {
         return '<figure class="feedback-dialog__shot"><img class="feedback-dialog__thumb" alt="Attached picture ' + (i + 1) + '" src="' + src + '">' +
-          '<figcaption><button type="button" class="btn btn--quiet btn--small" data-fb-remove="' + i + '">Remove</button></figcaption></figure>';
+          '<figcaption><button type="button" class="' + UI.button + ' ' + UI.quiet + ' ' + UI.small + '" data-fb-remove="' + i + '">Remove</button></figcaption></figure>';
       }).join('');
       attachBtn.disabled = imageCount() >= MAX_IMAGES;
     }
@@ -521,7 +551,7 @@ var FeedbackReport = (function () {
         images: images
       };
       sendBtn.disabled = true;
-      var work = ADAPTER.submit(payload);
+      var work = CFG.submit(payload);
       if (window.WorkingIndicator) work = WorkingIndicator.withWorking(work, 'Sending the report…');
       work.then(function () {
         close();
@@ -563,11 +593,12 @@ var FeedbackReport = (function () {
   }
 
   function refresh() {
-    if (fab) fab.hidden = !ADAPTER.canReport();
+    if (fab) fab.hidden = !config().canReport();
   }
 
   function init() {
     if (fab) return;
+    config();
     fab = document.createElement('button');
     fab.type = 'button';
     fab.className = 'feedback-fab';
@@ -582,8 +613,8 @@ var FeedbackReport = (function () {
     fab.addEventListener('click', start);
     document.body.appendChild(fab);
     refresh();
-    window.addEventListener(ADAPTER.accountEvent, refresh);
-    if (typeof AccountSession !== 'undefined' && AccountSession.ready) AccountSession.ready().then(refresh);
+    if (CFG.accountEvent) window.addEventListener(CFG.accountEvent, refresh);
+    if (CFG.ready) Promise.resolve(CFG.ready()).then(refresh, function () {});
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

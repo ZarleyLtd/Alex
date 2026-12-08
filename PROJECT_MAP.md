@@ -28,7 +28,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `docs/API.md` | Full API contract |
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
-| `.claude/skills/feedback-review/SKILL.md` | Project skill: review new reports into `docs/plans/feedback-<date>.md` and set their statuses; `close` mode marks built items done |
+| `docs/plans/feedback-<date>.md` | Work packages written by the shared `feedback-review` skill from the reports |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 
 ## Frontend
@@ -73,8 +73,9 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |
 | `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
-| `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button (main admin), screen capture, report dialog; only its `ADAPTER` is Alex-specific |
-| `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), loaded by `feedback-report.js` on first use |
+| `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button, screen capture and report dialog. Synced from `cursor-sites-shared/feedback/`; never edit here |
+| `assets/js/config/feedback-config.js` | Alex's settings for the report button: who may report (main admin), sending with `submitFeedback`, the Reports link, and the dialog's Alex classes |
+| `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), synced with the report button and loaded by it on first use |
 | `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
