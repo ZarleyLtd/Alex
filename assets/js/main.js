@@ -10,6 +10,18 @@
     navigator.serviceWorker.register('sw.js').catch(function () {});
   }
 
+  // TEMPORARY capture test (docs/plans/feedback-reports.md, phase 0): ?capturetest=1 on, =0 off.
+  try {
+    var ct = new URLSearchParams(location.search).get('capturetest');
+    if (ct === '1') localStorage.setItem('alexCaptureTest', '1');
+    if (ct === '0') localStorage.removeItem('alexCaptureTest');
+    if (localStorage.getItem('alexCaptureTest') === '1') {
+      var cts = document.createElement('script');
+      cts.src = 'assets/js/spike/capture-test.js';
+      document.body.appendChild(cts);
+    }
+  } catch (e) { /* storage blocked: no test button */ }
+
   var PAGES = [
     { root: 'home-root', module: 'HomePage' },
     { root: 'standings-root', module: 'StandingsPage' },
