@@ -82,7 +82,7 @@ window.AlexHelpCatalog = {
     'result.breaks': { title: 'Breaks', body: 'Breaks made in this match (snooker only). Each one is saved as soon as you add it, and appears on Top breaks.' },
     'result.breakPlayer': { title: 'Who made it', body: 'The player who made the break.' },
     'result.breakValue': { title: 'Break', body: 'The break\'s score, from 1 to 155.' },
-    'result.breakAdd': { title: 'Add break', body: 'Save this break to the match.' },
+    'result.breakAdd': { title: 'Add', body: 'Save this break to the match.' },
     'result.breakDelete': { title: 'Remove', body: 'Take this break off the match.' },
     'result.photo': { title: 'Scorecard photo', body: 'A photo of the signed scoresheet, for the approver to check. Only the two players, approvers and club admins can see it.' },
     'result.photoAdd': { title: 'Add photo', body: 'Take or choose a photo. It is shrunk to about 100 KB and saved straight away, replacing any photo already there.' },

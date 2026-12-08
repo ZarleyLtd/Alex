@@ -126,8 +126,8 @@ var ResultDialog = (function () {
           '<label><span class="visually-hidden">Player</span><select class="field__input js-break-player" data-help="result.breakPlayer">' +
           '<option value="' + esc(f.playerAId) + '">' + esc(f.playerAName) + '</option>' +
           '<option value="' + esc(f.playerBId) + '">' + esc(f.playerBName) + '</option></select></label>' +
-          '<label><span class="visually-hidden">Break</span><input class="field__input js-break-value" type="number" inputmode="numeric" min="1" max="155" step="1" placeholder="Break" data-help="result.breakValue"></label>' +
-          '<button type="button" class="btn btn--small js-break-add" data-help="result.breakAdd">Add break</button>' +
+          '<label><span class="visually-hidden">Break</span><input class="field__input js-break-value" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="3" autocomplete="off" placeholder="Break" data-help="result.breakValue"></label>' +
+          '<button type="button" class="btn btn--small js-break-add" data-help="result.breakAdd">Add</button>' +
           '</div></section>'
         : '') +
       '<section class="result-extra" data-help="result.photo"><h3 class="result-extra__title">Scorecard photo</h3>' +
@@ -259,6 +259,11 @@ var ResultDialog = (function () {
           return ApiClient.post('upsertBreak', { fixtureId: f.fixtureId, playerId: form.querySelector('.js-break-player').value, value: value })
             .then(function () { changed = true; input.value = ''; return loadBreaks(); });
         });
+      });
+      // Digits only in the break box (no spinners: it is a text box with a number keypad).
+      form.querySelector('.js-break-value').addEventListener('input', function (ev) {
+        var clean = ev.target.value.replace(/\D/g, '').slice(0, 3);
+        if (clean !== ev.target.value) ev.target.value = clean;
       });
       // Enter in the break box adds the break instead of saving the result.
       form.querySelector('.js-break-value').addEventListener('keydown', function (ev) {
