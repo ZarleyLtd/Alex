@@ -15,6 +15,7 @@ import * as clubs from "./clubs.ts";
 import { normClubId, requireClub } from "./clubs.ts";
 import * as comps from "./competitions.ts";
 import { ApiError, type Data, type Sql, corsHeaders, db, errorJson, json, str } from "./db.ts";
+import * as feedback from "./feedback.ts";
 import * as fixtures from "./fixtures.ts";
 import * as players from "./players.ts";
 import * as stats from "./stats.ts";
@@ -68,6 +69,12 @@ const GLOBAL_POST: Record<string, PostHandler> = {
   // Club optional: main admin invites have none; revoking works from the invite row.
   issueInvite: (c) => accounts.issueInvite(c.sql, c.actor, c.clubId, c.data),
   revokeInvite: (c) => accounts.revokeInvite(c.sql, c.actor, c.data),
+  // Feedback reports (club optional: the envelope's clubId is recorded when there is one)
+  submitFeedback: (c) => feedback.submitFeedback(c.sql, c.actor, c.clubId, c.data),
+  listFeedback: (c) => feedback.listFeedback(c.sql, c.actor, c.data),
+  getFeedback: (c) => feedback.getFeedback(c.sql, c.actor, c.data),
+  setFeedbackStatus: (c) => feedback.setFeedbackStatus(c.sql, c.actor, c.data),
+  deleteFeedback: (c) => feedback.deleteFeedback(c.sql, c.actor, c.data),
 };
 
 type ClubHandler = (ctx: Ctx, club: clubs.ClubRow) => Promise<unknown>;

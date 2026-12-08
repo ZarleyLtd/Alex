@@ -17,7 +17,8 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `.../engine.ts` | Pure fixture generation (round-robin, knockout, double-elimination) and slot labels |
 | `.../fixtures.ts` | Fixtures, bracket feeds, results, approvals, result slips, breaks |
 | `.../stats.ts` | Standings with tiebreaks, top breaks, handicaps |
-| `.../storage.ts` | Storage helpers for both buckets |
+| `.../feedback.ts` | Feedback reports: send, list, view, review status, delete (who may send: `mayReport`) |
+| `.../storage.ts` | Storage helpers for the hero, result-slip and feedback buckets |
 
 ## Docs
 

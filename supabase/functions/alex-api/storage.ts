@@ -1,12 +1,14 @@
 // Supabase Storage helpers. supabase-js is used only here, for Storage.
 //   alex-heroes        public bucket: uploaded club hero images
 //   alex-result-slips  private bucket: scorecard photos, served via signed URLs
+//   alex-feedback      private bucket: feedback report screenshots and pictures
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
 import { ApiError } from "./db.ts";
 
 export const HERO_BUCKET = "alex-heroes";
 export const SLIP_BUCKET = "alex-result-slips";
+export const FEEDBACK_BUCKET = "alex-feedback";
 const SLIP_URL_TTL = 3600;
 const MAX_IMAGE_BYTES = 1_000_000;
 const MIME_OK = new Set(["image/jpeg", "image/png", "image/webp"]);
@@ -97,7 +99,12 @@ export async function removeFolder(bucket: string, prefix: string) {
 }
 
 export async function signedSlipUrl(path: string): Promise<string | null> {
-  const { data, error } = await client().storage.from(SLIP_BUCKET).createSignedUrl(path, SLIP_URL_TTL);
+  return await signedUrl(SLIP_BUCKET, path);
+}
+
+/** A signed URL (1 hour) for an object in a private bucket, or null. */
+export async function signedUrl(bucket: string, path: string): Promise<string | null> {
+  const { data, error } = await client().storage.from(bucket).createSignedUrl(path, SLIP_URL_TTL);
   if (error || !data?.signedUrl) return null;
   return data.signedUrl as string;
 }

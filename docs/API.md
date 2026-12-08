@@ -147,6 +147,20 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 - A player's save waits for approval. The two players can keep editing until `resultWindowHours` after the first post (0 = no edits after posting).
 - Clearing a result also removes its scorecard photo.
 
+### Feedback reports (club optional)
+
+Bugs and ideas sent from inside the app (plan: `docs/plans/feedback-reports.md`). The envelope's `clubId` is recorded when there is one; an unknown club is kept as `context.requestedClubId`. Images go to the private bucket `alex-feedback` as `<reportId>/<n>.jpg`.
+
+| Action | Who | Data |
+|---|---|---|
+| `submitFeedback` | main admin (for now) | `kind ('bug'|'idea'), description` (≤5,000), `page, url, appVersion, context` (object, ≤30 KB as JSON), `pageText` (≤60 KB), `images[]: { base64, mimeType }` (≤3, ≤1 MB each) → `id`. Secret URL parameters (`invite`, `code`, `token`, `reset`, `password`) are removed. 30 reports an hour per account (`RATE_LIMITED`) |
+| `listFeedback` | signed in: your own reports; main admin: all (`mine` for own only) | `status` (`new`, `planned`, `done`, `declined`, `duplicate` or `all`), `before` (ISO time, for the next page), `limit` (≤100, default 50) → `reports[]` (below, without `context` and `pageText`), `counts` per status, `nextBefore`, `canReport`, `canReview` |
+| `getFeedback` | the reporter, main admin | `id` → `report` (below, with `context`, `pageText` and `images[]: { url }`, signed for 1 hour) |
+| `setFeedbackStatus` | main admin | `id, status`, and optionally `reviewNote` (≤2,000, for the reporter), `planRef` (≤300), `duplicateOf` (required for `duplicate`). Leaving a key out keeps its value |
+| `deleteFeedback` | main admin; the reporter while the report is `new` | `id`. Deletes the images too |
+
+**Report:** `{ id, clubId, clubName, reporterHandle, reporterRole ('main-admin'|'club-admin'|'approver'|'player'), kind, description, page, url, appVersion, imageCount, status, reviewNote, planRef, duplicateOf, reviewedAt, createdAt, updatedAt }`.
+
 ## Round codes
 
 | Format | Codes |
