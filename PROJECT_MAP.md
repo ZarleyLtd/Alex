@@ -28,6 +28,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `docs/API.md` | Full API contract |
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
+| `.claude/skills/feedback-review/SKILL.md` | Project skill: review new reports into `docs/plans/feedback-<date>.md` and set their statuses; `close` mode marks built items done |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 
 ## Frontend
@@ -48,7 +49,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
 | `club-accounts.html` | Club admin: members, roles and who each plays as (link or unlink, yourself included), player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
-| `feedback.html` | Reports: bugs and ideas sent with the report button. Reporters see their own with status and note; the main admin sees all, opens one (pictures, captured details, Open this page) and sets status, note and plan reference, or deletes it |
+| `feedback.html` | Reports: bugs and ideas sent with the report button. Reporters see their own with status and note; the main admin sees all, opens one (pictures, captured details, Open this page) and sets status and a reply, or deletes it; the plan pointer is filled in by the review skill |
 | `master-accounts.html` | Main admin: every account with its clubs; main admin rights, disable or enable, reset codes, add to a club, main admin invites |
 | `manifest.json`, `sw.js` | Installable app: manifest, and a network-first service worker that precaches the shell (bump `alex-shell-vN` when the shell changes) |
 | `assets/icons/` | App icons (`icon.svg`, `icon-192.png`, `icon-512.png`): the hat-tip still on mahogany |
