@@ -1,4 +1,4 @@
-﻿// Service worker: precaches the app shell, then network-first for same-origin GETs with the
+// Service worker: precaches the app shell, then network-first for same-origin GETs with the
 // cache as the offline fallback. API calls (another origin) are never cached.
 // Bump CACHE whenever SHELL or a precached file changes.
 var CACHE = 'alex-shell-v17';
