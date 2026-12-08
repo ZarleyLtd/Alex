@@ -26,6 +26,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `CLAUDE.md` | Working guide and v1 decisions |
 | `docs/API.md` | Full API contract |
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
+| `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 
 ## Frontend
