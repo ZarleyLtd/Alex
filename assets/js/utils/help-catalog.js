@@ -61,6 +61,10 @@ window.AlexHelpCatalog = {
       title: 'Clubs',
       body: 'Only the main admin sees this page. Each card is one club, with its usage against its limits. Set up a club, change its limits or picture, invite its first club admin, or delete it.'
     },
+    feedback: {
+      title: 'Reports',
+      body: 'Bugs and ideas sent with the report button. You see your own and what has happened to them; the main admin sees every report, reads what was captured with it and sets its status.'
+    },
     'master-accounts': {
       title: 'All accounts',
       body: 'Only the main admin sees this page. Every account in every club: make or remove main admins, disable an account, make a password reset code, add an account to a club, and invite another main admin.'
@@ -293,6 +297,21 @@ window.AlexHelpCatalog = {
       title: 'Details sent with it',
       body: 'What else goes with every report: the page, its address (with any codes removed), the open dialog, the app version and the device.'
     },
+    'feedback.yourReports': { title: 'Your reports', body: 'Opens the Reports page: what you have sent and what has happened to each report.' },
+    'chrome.navReports': { title: 'Reports', body: 'Bugs and ideas sent with the report button, and their status.' },
+    'feedback.statusFilter': { title: 'Status', body: 'Show reports with one status, or all of them. The number is how many have that status.' },
+    'feedback.list': { title: 'Reports', body: 'Newest first: Bug or Idea, its status, the first line of the description, where it was sent from and any note from the reviewer. Tap one to open it.' },
+    'feedback.more': { title: 'Show older reports', body: 'Loads the next, older reports.' },
+    'feedback.open': { title: 'Open', body: 'Shows the whole report: the description, the pictures, the page it was sent from and what was captured with it.' },
+    'feedback.images': { title: 'Pictures', body: 'The screenshot and any attached pictures. Tap one to open it full size.' },
+    'feedback.openPage': { title: 'Open this page', body: 'Goes to the page the report was sent from, with the same address.' },
+    'feedback.captured': { title: 'What was captured', body: 'Everything sent with the report: the device and screen, open dialogs, what was filled in and the text on the page.' },
+    'feedback.review': { title: 'Review', body: 'For the main admin: set where the report stands and leave a note the reporter can read.' },
+    'feedback.status': { title: 'Status', body: 'New: not looked at yet. Planned: in a work plan. Done: fixed or built. Declined: not going to be done. Duplicate: the same as another report.' },
+    'feedback.reviewNote': { title: 'Note for the reporter', body: 'A short note the reporter sees on their Reports page, such as why it was declined or what was changed.' },
+    'feedback.planRef': { title: 'Where it is planned or done', body: 'The plan file and item, or the commit, that deals with this report.' },
+    'feedback.duplicateOf': { title: 'Duplicate of', body: 'The ID of the report this one repeats. Needed when the status is Duplicate.' },
+    'feedback.delete': { title: 'Delete this report', body: 'Deletes the report and its pictures. The main admin can delete any report; a reporter can delete their own while it is still New.' },
     'feedback.send': {
       title: 'Send report',
       body: 'Sends the report. It is kept with the app, and you hear back through its status.'

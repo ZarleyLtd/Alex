@@ -48,6 +48,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
 | `club-accounts.html` | Club admin: members, roles and who each plays as (link or unlink, yourself included), player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
+| `feedback.html` | Reports: bugs and ideas sent with the report button. Reporters see their own with status and note; the main admin sees all, opens one (pictures, captured details, Open this page) and sets status, note and plan reference, or deletes it |
 | `master-accounts.html` | Main admin: every account with its clubs; main admin rights, disable or enable, reset codes, add to a club, main admin invites |
 | `manifest.json`, `sw.js` | Installable app: manifest, and a network-first service worker that precaches the shell (bump `alex-shell-vN` when the shell changes) |
 | `assets/icons/` | App icons (`icon.svg`, `icon-192.png`, `icon-512.png`): the hat-tip still on mahogany |
@@ -73,7 +74,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
 | `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button (main admin), screen capture, report dialog; only its `ADAPTER` is Alex-specific |
 | `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), loaded by `feedback-report.js` on first use |
-| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`) |
+| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
 | `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip |

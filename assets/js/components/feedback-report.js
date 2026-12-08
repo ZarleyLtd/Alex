@@ -26,6 +26,10 @@ var FeedbackReport = (function () {
     },
     submit: function (payload) {
       return ApiClient.post('submitFeedback', payload);
+    },
+    /** The Reports page, or '' for none. */
+    reportsUrl: function () {
+      return typeof AppConfig !== 'undefined' ? AppConfig.pageUrl('feedback.html') : '';
     }
   };
 
@@ -393,7 +397,9 @@ var FeedbackReport = (function () {
     var fieldCount = ctx.fields.length;
     overlay.innerHTML =
       '<form class="account-dialog__card feedback-dialog__card" novalidate>' +
-      '<div class="account-dialog__head"><h2 id="feedback-dialog-title" class="account-dialog__title">Report a bug or idea</h2></div>' +
+      '<div class="account-dialog__head"><h2 id="feedback-dialog-title" class="account-dialog__title">Report a bug or idea</h2>' +
+      (ADAPTER.reportsUrl() ? '<div class="account-dialog__aside"><a href="' + esc(ADAPTER.reportsUrl()) + '" data-help="feedback.yourReports">Your reports</a></div>' : '') +
+      '</div>' +
       '<div class="account-dialog__body">' +
       '<div class="feedback-dialog__kind" role="radiogroup" aria-label="Kind" data-help="feedback.kind">' +
       '<label><input type="radio" name="kind" value="bug" checked> Bug</label>' +

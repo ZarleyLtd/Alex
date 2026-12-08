@@ -52,7 +52,7 @@ Alex is the pilot. Once it works here, it becomes a shared CursorSites pattern (
    - the *Text on the page* and *What's filled in* ticks (the second is shown only when there are fields)
    - *Details sent with it*: a collapsible, read-only view of exactly what is sent (page, URL, dialog, version, device)
    - **Send report**. On success the dialog closes and a brief message "Report sent" appears next to the button. On failure the dialog stays open with the error, and nothing typed is lost.
-4. **The Reports page** (`feedback.html`). It is a main-admin menu item for now, and works with or without `?club=`, as the master pages do.
+4. **The Reports page** (`feedback.html`). The report dialog links to it (*Your reports*). It is a main-admin menu item for now, and works with or without `?club=`, as the master pages do.
    - The list is newest first, with status chips (New, Planned, Done, Declined, All). Each row shows the kind, the first line of the description, the page, the club, the date, a status badge and the reviewer's note.
    - Tapping a row opens the detail: the full description, the images (signed URLs; tap to open), the captured details (collapsible), *Open this page* (reopens the recorded URL) and the page text (collapsed).
    - The main admin can also set the status and note, or delete the report (with the confirm dialog). The reporter can delete their own report while it is still New.
@@ -152,8 +152,8 @@ It starts as a project skill in `.claude/skills/feedback-review/SKILL.md` and mo
 |---|---|---|
 | 0 | **Spike.** Done 8 Dec 2026: see *Phase 0 findings*. | Done. |
 | 1 | **Backend.** Done 8 Dec 2026 (deployed; the main admin's console test passed). Migration (table and bucket, via `apply_migration`, then rename the local file), `feedback.ts`, router entries, `docs/API.md`, deploy, `verify-api`. | A report can be submitted, listed and fetched; non-admins get `FORBIDDEN`. |
-| 2 | **Capture and dialog.** Built 8 Dec 2026; passes the headless checks, waiting for the phone test. `feedback-report.js` and its CSS, components, help catalog, `sw.js`. | Reporting from an open result dialog keeps that dialog open, and the report shows its title and fields with no password fields. Invite codes are stripped from the URL. A failed capture still lets the report be sent. |
-| 3 | **Reports page.** `feedback.html`, `feedback.js`, menu item, help, `PROJECT_MAP.md`, the `CLAUDE.md` *Feedback reports* section. | The list, detail, status changes and delete work; images open. |
+| 2 | **Capture and dialog.** Done 8 Dec 2026 (headless checks, and real reports from the owner's Android phone). `feedback-report.js` and its CSS, components, help catalog, `sw.js`. | Reporting from an open result dialog keeps that dialog open, and the report shows its title and fields with no password fields. Invite codes are stripped from the URL. A failed capture still lets the report be sent. |
+| 3 | **Reports page.** Built 8 Dec 2026; passes the headless checks, waiting for the owner's check. `feedback.html`, `feedback.js`, menu item, help, `PROJECT_MAP.md`, the `CLAUDE.md` *Feedback reports* section. | The list, detail, status changes and delete work; images open. |
 | 4 | **Review skill.** Project skill, `.feedback/` ignored, a dry run on real reports. | A plan file is written and statuses are set from real reports. |
 | 5 | **Shared pattern.** In `cursor-sites-shared`: `feedback/FEEDBACK_REPORT.md` (UX, capture and privacy rules, table template, action contract, adapter), the client JS, CSS and library synced by `sync-ui.ps1`, skills `feedback-report` (add to an app) and `feedback-review`, and rows in `CLAUDE.md` and `CONVENTIONS.md`. Then pilot a second app. | A second app takes reports and the same review skill works on it. |
 
