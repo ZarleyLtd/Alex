@@ -11,12 +11,12 @@
   --feedback-fab-border: #fff;
   position: fixed;
   left: max(16px, env(safe-area-inset-left, 0px));
-  bottom: calc(3px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(7px + env(safe-area-inset-bottom, 0px));
   z-index: var(--feedback-fab-z, 1100);
   display: grid;
   place-items: center;
-  width: 46px;
-  height: 46px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border: 2px solid var(--feedback-fab-border);
   border-radius: 50%;
@@ -28,6 +28,7 @@
 }
 .feedback-fab[hidden],
 body.feedback-open .feedback-fab { display: none; }
+.feedback-fab svg { width: 20px; height: 20px; }
 .feedback-fab:hover,
 .feedback-fab:focus-visible { opacity: 1; }
 .feedback-fab:focus-visible { outline: 3px solid var(--feedback-fab-border); outline-offset: 2px; }
