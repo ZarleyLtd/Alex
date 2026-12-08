@@ -27,7 +27,8 @@ var SiteNav = (function () {
     document.querySelectorAll('.navbar__menu a[href]').forEach(function (a) {
       var target = (a.getAttribute('href') || '').split('?')[0].split('#')[0];
       var li = a.closest('li');
-      if (li) li.classList.toggle('active', target === file);
+      // "Open another club" also points at index.html; it is never the current page.
+      if (li) li.classList.toggle('active', target === file && !a.hasAttribute('data-keep-href'));
     });
   }
 

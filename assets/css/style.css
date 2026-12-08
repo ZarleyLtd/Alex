@@ -312,15 +312,13 @@ body.no-club .nav-club { display: none !important; }
   color: var(--ivory);
   --jp-logo-color: var(--brass-light);
 }
-.footer__inner { position: relative; padding-top: 22px; padding-bottom: 22px; text-align: center; }
-.footer__nav ul { list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; }
-.footer__nav a { color: var(--brass-light); text-decoration: none; font-weight: 600; font-size: 0.92rem; }
-.footer__nav a:hover { text-decoration: underline; }
-.footer__credit { margin: 0 0 6px; font-size: 0.9rem; }
+.footer__inner { position: relative; min-height: 38px; padding-top: 14px; padding-bottom: 14px; text-align: center; display: flex; align-items: center; justify-content: center; }
+.footer__credit { margin: 0; font-size: 0.9rem; }
 .footer__bttop {
   position: absolute;
   right: 16px;
-  top: 18px;
+  top: 50%;
+  transform: translateY(-50%);
   width: 38px;
   height: 38px;
   display: inline-flex;

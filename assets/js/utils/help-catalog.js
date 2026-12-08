@@ -259,7 +259,7 @@ window.AlexHelpCatalog = {
     },
     'chrome.otherClub': {
       title: 'Open another club',
-      body: 'Goes to the start page, where you can type another club\'s ID or pick one of your clubs.'
+      body: 'The last item in the menu. Goes to the start page, where you can type another club\'s ID or pick one of your clubs. In the installed app, this is the way back to the start page.'
     },
     'chrome.credit': {
       title: 'Created by',
