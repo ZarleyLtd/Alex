@@ -757,5 +757,14 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
   --working-panel-bg: rgba(46, 18, 9, 0.94);
   --working-panel-color: var(--ivory);
 }
+.feedback-fab {
+  --feedback-fab-bg: var(--mahogany);
+  --feedback-fab-color: var(--brass-light);
+  --feedback-fab-border: var(--brass);
+}
+.feedback-dialog {
+  --feedback-accent: var(--baize);
+  background: rgba(20, 10, 5, 0.6);
+}
 .manage__head h2 .muted { font: 400 0.85rem var(--font-body); }
 .account-dialog__body > p.field__hint { margin-bottom: 0.9rem; }

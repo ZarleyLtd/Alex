@@ -9,7 +9,7 @@ Alex is the pilot. Once it works here, it becomes a shared CursorSites pattern (
 | Topic | Decision |
 |---|---|
 | Who reports | Main admin only at first (`accounts.is_admin`). One `mayReport` check on each side (client and server), so widening to club admins later is a one-line change. |
-| Trigger | A small floating button in the bottom-right corner, shown only to people who may report. It sits above every dialog, so it can report on whatever is open. |
+| Trigger | A small floating button in the bottom-left corner (bottom-right would cover the footer's back-to-top button), shown only to people who may report. It sits above every dialog, so it can report on whatever is open. |
 | Screenshot | Taken automatically when the button is tapped, before the report dialog opens, by a vendored DOM-to-image library loaded only on first use. Preview with an *Include* tick; the reporter can also attach their own pictures. |
 | Captured data | Basics always (below). Two optional extras, ticked by default: **text on the page** and **what's filled in** (dialog and form field values). Recent API calls and JS errors are *not* captured in v1. |
 | Storage | The app's own database: table `alex.feedback_reports` and private bucket `alex-feedback`, written by `alex-api`. |
@@ -151,8 +151,8 @@ It starts as a project skill in `.claude/skills/feedback-review/SKILL.md` and mo
 | # | Work | Done when |
 |---|---|---|
 | 0 | **Spike.** Done 8 Dec 2026: see *Phase 0 findings*. | Done. |
-| 1 | **Backend.** Migration (table and bucket, via `apply_migration`, then rename the local file), `feedback.ts`, router entries, `docs/API.md`, deploy, `verify-api`. | A report can be submitted, listed and fetched; non-admins get `FORBIDDEN`. |
-| 2 | **Capture and dialog.** `feedback-report.js` and its CSS, components, help catalog, `sw.js`. | Reporting from an open result dialog keeps that dialog open, and the report shows its title and fields with no password fields. Invite codes are stripped from the URL. A failed capture still lets the report be sent. |
+| 1 | **Backend.** Done 8 Dec 2026 (deployed; the main admin's console test passed). Migration (table and bucket, via `apply_migration`, then rename the local file), `feedback.ts`, router entries, `docs/API.md`, deploy, `verify-api`. | A report can be submitted, listed and fetched; non-admins get `FORBIDDEN`. |
+| 2 | **Capture and dialog.** Built 8 Dec 2026; passes the headless checks, waiting for the phone test. `feedback-report.js` and its CSS, components, help catalog, `sw.js`. | Reporting from an open result dialog keeps that dialog open, and the report shows its title and fields with no password fields. Invite codes are stripped from the URL. A failed capture still lets the report be sent. |
 | 3 | **Reports page.** `feedback.html`, `feedback.js`, menu item, help, `PROJECT_MAP.md`, the `CLAUDE.md` *Feedback reports* section. | The list, detail, status changes and delete work; images open. |
 | 4 | **Review skill.** Project skill, `.feedback/` ignored, a dry run on real reports. | A plan file is written and statuses are set from real reports. |
 | 5 | **Shared pattern.** In `cursor-sites-shared`: `feedback/FEEDBACK_REPORT.md` (UX, capture and privacy rules, table template, action contract, adapter), the client JS, CSS and library synced by `sync-ui.ps1`, skills `feedback-report` (add to an app) and `feedback-review`, and rows in `CLAUDE.md` and `CONVENTIONS.md`. Then pilot a second app. | A second app takes reports and the same review skill works on it. |

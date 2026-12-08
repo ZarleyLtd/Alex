@@ -261,6 +261,42 @@ window.AlexHelpCatalog = {
       title: 'Created by',
       body: 'Who made this app. Tap the logo to replay its animation.'
     },
+    'chrome.feedback': {
+      title: 'Report a bug or idea',
+      body: 'Tells the app\'s maker about a problem or an idea. It notes the page you are on, takes a picture of the screen (an open dialog included) and opens a short form for you to describe it. Only some accounts see this button.'
+    },
+    'feedback.kind': {
+      title: 'Bug or idea',
+      body: 'Bug: something doesn\'t work as it should. Idea: something new or better you would like.'
+    },
+    'feedback.description': {
+      title: 'Description',
+      body: 'In your own words. For a bug, what you did, what happened and what you expected. For an idea, what you would like and why.'
+    },
+    'feedback.screenshot': {
+      title: 'Screenshot',
+      body: 'A picture of the screen as it was when you tapped the report button. Tap it to see it larger; untick to leave it out.'
+    },
+    'feedback.attach': {
+      title: 'Attach a picture',
+      body: 'Add your own pictures, such as a screenshot taken with your phone. Up to three pictures in all; each is shrunk to about 100 KB.'
+    },
+    'feedback.includeText': {
+      title: 'Text on the page',
+      body: 'Sends the text that was on the page and in any open dialog, so the report shows exactly what you saw.'
+    },
+    'feedback.includeFields': {
+      title: 'What\'s filled in',
+      body: 'Sends what was typed or chosen in the open dialog and the page\'s boxes and lists. Passwords are never sent.'
+    },
+    'feedback.details': {
+      title: 'Details sent with it',
+      body: 'What else goes with every report: the page, its address (with any codes removed), the open dialog, the app version and the device.'
+    },
+    'feedback.send': {
+      title: 'Send report',
+      body: 'Sends the report. It is kept with the app, and you hear back through its status.'
+    },
     'chrome.backToTop': {
       title: 'Back to top',
       body: 'Scrolls back to the top of the page.'

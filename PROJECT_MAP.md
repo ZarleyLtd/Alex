@@ -71,6 +71,8 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |
 | `assets/js/components/contextual-help.js` | Click-to-target help (copied from ierne-snooker) |
+| `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button (main admin), screen capture, report dialog; only its `ADAPTER` is Alex-specific |
+| `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), loaded by `feedback-report.js` on first use |
 | `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
