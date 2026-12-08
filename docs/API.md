@@ -45,7 +45,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 |---|---|---|
 | `ping` | | `{ service }` |
 | `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
-| `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount, playedCount` |
+| `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount` (every fixture row), `matchCount` (those that will be played: no byes, and the `GF-R` rematch only once the grand final is won by B) and `playedCount` |
 | `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
 | `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
 | `getPlayerComps` | `playerId` | `competitions[]: { compId, name, isCurrent, competitionType, gameType, archived }` |

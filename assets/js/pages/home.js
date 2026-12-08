@@ -90,14 +90,16 @@ var HomePage = (function () {
   function compCard(c) {
     var frames = Formatters.frameWord(c.gameType, true);
     var meta = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), 'best of ' + c.bestOf + ' ' + frames];
-    var progress = c.fixtureCount ? Math.round((c.playedCount / c.fixtureCount) * 100) : 0;
+    // Matches that will be played: byes and an unneeded rematch final don't count.
+    var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
+    var progress = total ? Math.min(100, Math.round((c.playedCount / total) * 100)) : 0;
     var page = c.competitionType === 'league' ? 'standings.html' : 'fixtures.html';
     return '<a class="card comp-card" href="' + esc(AppConfig.pageUrl(page, { comp: c.compId })) + '">' +
       '<h3 class="comp-card__name">' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h3>' +
       '<p class="comp-card__meta">' + esc(meta.join(' · ')) + '</p>' +
       '<p class="comp-card__meta">' + c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') +
-      (c.fixtureCount ? ' · ' + c.playedCount + ' of ' + c.fixtureCount + ' matches played' : '') + '</p>' +
-      (c.fixtureCount ? '<div class="comp-card__progress" aria-hidden="true"><span style="width:' + progress + '%"></span></div>' : '') +
+      (total ? ' · ' + c.playedCount + ' of ' + total + ' matches played' : '') + '</p>' +
+      (total ? '<div class="comp-card__progress" aria-hidden="true"><span style="width:' + progress + '%"></span></div>' : '') +
       '</a>';
   }
 

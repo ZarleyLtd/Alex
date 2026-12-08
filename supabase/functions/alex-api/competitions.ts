@@ -131,10 +131,17 @@ export async function ensureKnockoutGroup(sql: Sql, comp: CompRow) {
 
 export async function getCompetitions(sql: Sql, clubId: string, params: URLSearchParams) {
   const includeArchived = bool(params.get("archived"));
-  const rows = await sql<(CompRow & { player_count: number; fixture_count: number; played_count: number })[]>`
+  // match_count leaves out what will never be played: byes, and the grand-final rematch (GF-R)
+  // unless the grand final was won by player B (the same rule as League.visibleFixtures).
+  const rows = await sql<(CompRow & { player_count: number; fixture_count: number; match_count: number; played_count: number })[]>`
     select ${compCols(sql)},
            (select count(*)::int from alex.competition_players cp where cp.competition_id = c.competition_id) as player_count,
            (select count(*)::int from alex.fixtures f where f.competition_id = c.competition_id) as fixture_count,
+           (select count(*)::int from alex.fixtures f where f.competition_id = c.competition_id
+              and f.slot_b is distinct from 'bye'
+              and (f.round_label is distinct from 'GF-R' or exists (
+                select 1 from alex.fixtures g where g.competition_id = c.competition_id
+                   and g.round_label = 'GF' and g.score_b > g.score_a))) as match_count,
            (select count(*)::int from alex.fixtures f where f.competition_id = c.competition_id
               and f.score_a is not null) as played_count
       from alex.competitions c
@@ -149,6 +156,7 @@ export async function getCompetitions(sql: Sql, clubId: string, params: URLSearc
       ...compOut(r),
       playerCount: r.player_count,
       fixtureCount: r.fixture_count,
+      matchCount: r.match_count,
       playedCount: r.played_count,
     })),
   };

@@ -56,7 +56,8 @@ var CompetitionsPage = (function () {
       return;
     }
     box.innerHTML = list.length ? '<ul class="admin-rows">' + list.map(function (c) {
-      var progress = c.fixtureCount ? c.playedCount + ' of ' + c.fixtureCount + ' matches played' : 'no fixtures yet';
+      var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
+      var progress = c.fixtureCount ? c.playedCount + ' of ' + total + ' matches played' : 'no fixtures yet';
       return '<li class="admin-row' + (c.archived ? ' is-retired' : '') + '" data-comp="' + esc(c.compId) + '">' +
         '<div class="admin-row__main"><span class="admin-row__name">' + esc(c.name) + '</span>' +
         (c.archived ? ' <span class="badge badge--suspended">Archived</span>' : c.isCurrent ? ' <span class="badge">Current</span>' : '') +
