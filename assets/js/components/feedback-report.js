@@ -33,6 +33,7 @@ var FeedbackReport = (function () {
 
   var MAX_IMAGES = 3;
   var MAX_IMAGE_W = 1280;
+  var MAX_IMAGE_H = 2000;
   var TARGET_BYTES = 110 * 1024;
   var MAX_PAGE_TEXT = 50000;
   var MAX_FIELD_VALUE = 2000;
@@ -265,20 +266,29 @@ var FeedbackReport = (function () {
     });
   }
 
-  /** The canvas as a JPEG data URL of about TARGET_BYTES, at most MAX_IMAGE_W wide. */
+  function scaled(canvas, factor) {
+    var d = document.createElement('canvas');
+    d.width = Math.max(1, Math.round(canvas.width * factor));
+    d.height = Math.max(1, Math.round(canvas.height * factor));
+    d.getContext('2d').drawImage(canvas, 0, 0, d.width, d.height);
+    return d;
+  }
+
+  /**
+   * The canvas as a JPEG data URL of about TARGET_BYTES: at most MAX_IMAGE_W wide and MAX_IMAGE_H
+   * tall, quality lowered step by step, and if the lowest quality is still too big, smaller again.
+   */
   function canvasToJpeg(canvas) {
     var c = canvas;
-    if (c.width > MAX_IMAGE_W) {
-      var d = document.createElement('canvas');
-      d.width = MAX_IMAGE_W;
-      d.height = Math.round(c.height * MAX_IMAGE_W / c.width);
-      d.getContext('2d').drawImage(c, 0, 0, d.width, d.height);
-      c = d;
-    }
+    var fit = Math.min(1, MAX_IMAGE_W / c.width, MAX_IMAGE_H / c.height);
+    if (fit < 1) c = scaled(c, fit);
     var url = '';
-    for (var q = 0.85; q >= 0.35; q -= 0.1) {
-      url = c.toDataURL('image/jpeg', q);
-      if ((url.length - 23) * 3 / 4 <= TARGET_BYTES) break;
+    for (var round = 0; round < 4; round++) {
+      for (var q = 0.85; q >= 0.35; q -= 0.1) {
+        url = c.toDataURL('image/jpeg', q);
+        if ((url.length - 23) * 3 / 4 <= TARGET_BYTES) return url;
+      }
+      c = scaled(c, 0.8);
     }
     return url;
   }
@@ -319,9 +329,9 @@ var FeedbackReport = (function () {
       var img = new Image();
       img.onload = function () {
         URL.revokeObjectURL(url);
-        var w = img.naturalWidth;
-        var h = img.naturalHeight;
-        if (w > MAX_IMAGE_W) { h = Math.round(h * MAX_IMAGE_W / w); w = MAX_IMAGE_W; }
+        var fit = Math.min(1, MAX_IMAGE_W / img.naturalWidth, MAX_IMAGE_H / img.naturalHeight);
+        var w = Math.round(img.naturalWidth * fit);
+        var h = Math.round(img.naturalHeight * fit);
         var c = document.createElement('canvas');
         c.width = w;
         c.height = h;
