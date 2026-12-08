@@ -150,8 +150,11 @@ var FeedbackPage = (function () {
       STATUSES.map(function (s) {
         return '<option value="' + s.key + '"' + (s.key === r.status ? ' selected' : '') + '>' + s.label + '</option>';
       }).join('') + '</select></label>' +
-      '<label class="field"><span class="field__label">Note for the reporter</span><textarea class="field__input" name="reviewNote" rows="3" maxlength="2000" data-help="feedback.reviewNote">' + esc(r.reviewNote || '') + '</textarea></label>' +
-      '<label class="field"><span class="field__label">Where it is planned or done</span><input class="field__input" name="planRef" maxlength="300" value="' + esc(r.planRef || '') + '" placeholder="docs/plans/feedback-….md#item-1, or a commit" data-help="feedback.planRef"></label>' +
+      '<label class="field"><span class="field__label">Reply to the reporter</span><textarea class="field__input" name="reviewNote" rows="3" maxlength="2000" data-help="feedback.reviewNote">' + esc(r.reviewNote || '') + '</textarea></label>' +
+      '<p class="account-dialog__hint">They see this on their Reports page.</p>' +
+      '<p class="feedback-detail__planref" data-help="feedback.planRef"><strong>Plan item or fix:</strong> ' +
+      (r.planRef ? '<code>' + esc(r.planRef) + '</code>' : '<span class="muted">not planned yet</span>') +
+      ' <span class="muted">(filled in by the review)</span></p>' +
       '<label class="field js-dup"' + (r.status === 'duplicate' ? '' : ' hidden') + '><span class="field__label">Duplicate of (report ID)</span><input class="field__input" name="duplicateOf" value="' + esc(r.duplicateOf || '') + '" data-help="feedback.duplicateOf"></label>' +
       '</div>';
   }
@@ -186,7 +189,6 @@ var FeedbackPage = (function () {
             id: r.id,
             status: f.elements.status.value,
             reviewNote: f.elements.reviewNote.value,
-            planRef: f.elements.planRef.value,
             duplicateOf: f.elements.duplicateOf.value.trim()
           };
           return ApiClient.post('setFeedbackStatus', data).then(function () {

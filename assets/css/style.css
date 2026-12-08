@@ -784,6 +784,8 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .feedback-detail__images { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
 .feedback-detail__images img { display: block; max-height: 180px; width: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
 .feedback-detail__review { margin: 8px 0 4px; padding-top: 4px; border-top: 1px solid var(--line); }
+.feedback-detail__review .account-dialog__hint { margin-top: -0.7rem; }
+.feedback-detail__planref { margin: 0 0 0.9rem; font-size: 0.9rem; overflow-wrap: anywhere; }
 .feedback-detail__sub { margin: 14px 0 6px; font-size: 1rem; }
 .feedback-detail__more { margin: 10px 0 6px; }
 .feedback-detail__more summary { cursor: pointer; font-weight: 600; }

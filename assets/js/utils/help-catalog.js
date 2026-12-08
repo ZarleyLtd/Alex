@@ -308,8 +308,8 @@ window.AlexHelpCatalog = {
     'feedback.captured': { title: 'What was captured', body: 'Everything sent with the report: the device and screen, open dialogs, what was filled in and the text on the page.' },
     'feedback.review': { title: 'Review', body: 'For the main admin: set where the report stands and leave a note the reporter can read.' },
     'feedback.status': { title: 'Status', body: 'New: not looked at yet. Planned: in a work plan. Done: fixed or built. Declined: not going to be done. Duplicate: the same as another report.' },
-    'feedback.reviewNote': { title: 'Note for the reporter', body: 'A short note the reporter sees on their Reports page, such as why it was declined or what was changed.' },
-    'feedback.planRef': { title: 'Where it is planned or done', body: 'The plan file and item, or the commit, that deals with this report.' },
+    'feedback.reviewNote': { title: 'Reply to the reporter', body: 'A short reply the reporter sees on their Reports page, such as what will change or why it won\'t be done. The review usually writes it; change it if you want different wording.' },
+    'feedback.planRef': { title: 'Plan item or fix', body: 'Where the work for this report is: the plan file and item while it is planned, then the commit that fixed it. The review fills it in, so there is nothing to type here.' },
     'feedback.duplicateOf': { title: 'Duplicate of', body: 'The ID of the report this one repeats. Needed when the status is Duplicate.' },
     'feedback.delete': { title: 'Delete this report', body: 'Deletes the report and its pictures. The main admin can delete any report; a reporter can delete their own while it is still New.' },
     'feedback.send': {
