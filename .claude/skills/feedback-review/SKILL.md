@@ -20,6 +20,7 @@ This skill has two modes:
 - **Ask before writing statuses.** Show the user the plan summary and the status each report will get, then update.
 - Use only the Supabase MCP tools on project `yzyipxvlsoxfphwobfkb` and only schema `alex` (see the `shared-supabase` skill). Use `execute_sql` for reads and status updates; no migrations here.
 - Write `review_note` for the reporter, in plain language: what will happen, not how. They see it on their Reports page.
+- **Name reports the way the user knows them.** In questions, summaries and the status table, refer to a report by its reporter, date and time (local, e.g. "mrjohnpower, 8 Dec 20:40"), page and a few words of what it says, never by its ID. Report IDs belong only in the plan file and the SQL.
 
 ## Review mode
 
@@ -45,17 +46,18 @@ from alex.feedback_reports where status = 'planned' order by created_at;
 
 If there are no new reports, say so and stop. If a report's page text matters and was cut at 4000 characters, fetch more with `substr(page_text, …)`.
 
-`context` holds `page`, `url`, `basics` (title, viewport, devicePixelRatio, scroll, installedApp, online, userAgent, reportedAt, `dialogs` that were open, and `page` extras a page added) and `fields` (what was filled in: label and value). `clubName`, or `requestedClubId` for an unknown club, is added by the server.
+`context` is a flat object: `title`, `viewport`, `devicePixelRatio`, `scroll`, `installedApp`, `online`, `language`, `userAgent`, `reportedAt`, `dialogs` (those open: title and class), `fields` (what was filled in: `label`, `value`, `where`), any extras the page added, and `clubName` (or `requestedClubId` for an unknown club) from the server. The page and URL are columns. The page text of another report on the same club can be useful evidence too.
 
 ### 2. Pull the pictures
 
 For each report with `image_paths`, from Git Bash in the repo root:
 
 ```bash
+mkdir -p "./.feedback/<id>"
 MSYS_NO_PATHCONV=1 supabase storage cp "ss:///alex-feedback/<path>" "./.feedback/<path>" --experimental
 ```
 
-Use the path exactly as stored (`<uuid>/<n>.jpg`, checked to be that shape before using it), and a relative destination. `.feedback/` is in `.gitignore`. Then look at each picture with the Read tool. Picture 1 is usually the automatic screenshot; later ones were attached.
+Use the path exactly as stored (`<uuid>/<n>.jpg`, checked to be that shape before using it), and a relative destination; the CLI does not create the folder, hence the `mkdir`. `.feedback/` is in `.gitignore`. Then look at each picture with the Read tool. Picture 1 is usually the automatic screenshot; later ones were attached.
 
 ### 3. Investigate each report
 
@@ -66,7 +68,7 @@ Use the path exactly as stored (`<uuid>/<n>.jpg`, checked to be that shape befor
 
 ### 4. Ask
 
-Use `AskUserQuestion` for unclear reports, product decisions inside an idea (for example which of two behaviours is wanted), and whether to decline an idea. Say which report each question is about, in a few words. Don't ask about things the code answers.
+Use `AskUserQuestion` for unclear reports, product decisions inside an idea (for example which of two behaviours is wanted), and whether to decline an idea. Say which report each question is about by reporter, date and time and a few words of it (see Rules), not its ID. Don't ask about things the code answers.
 
 ### 5. Write the plan
 
@@ -85,7 +87,7 @@ End with a short **Not planned** list: duplicates, already fixed, declined and t
 
 ### 6. Confirm and update the reports
 
-Show the user the items and each report's new status and reply. After they agree, update each report with `execute_sql`, writing literal values with doubled single quotes:
+Show the user the items and each report's new status and reply, naming reports by reporter, date and time (see Rules). After they agree, update each report with `execute_sql`, writing literal values with doubled single quotes:
 
 ```sql
 update alex.feedback_reports
