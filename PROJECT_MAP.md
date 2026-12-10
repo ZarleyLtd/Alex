@@ -34,6 +34,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 | `prototypes/hat-tip-photo.html` | Prototype of the hat-tip redrawn after a photo of Alex (feedback-2026-12-10 item 1), with the current one for comparison |
 | `prototypes/hat-tip-frames.html` | Prototype of the hat-tip from the owner's six-frame drawing `prototypes/Alex_tip_hat_simple.svg`, played once per tap (feedback-2026-12-10 item 1) |
+| `prototypes/index-frames.html`, `prototypes/hat-tip-frames.js` | Copy of the landing page and Home with the six-frame Alex (whole frame) in the header and landing; `hat-tip-frames.js` is a drop-in for `hat-tip.js` (feedback-2026-12-10 item 1) |
 
 ## Frontend
 

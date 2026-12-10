@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<!-- PROTOTYPE (feedback-2026-12-10 item 1): a copy of index.html with the six-frame Alex
+     (prototypes/Alex_tip_hat_simple.svg, whole frame) in place of the vector hat-tip.
+     <base> makes every path resolve from the site root, as in the real page.
+     Not kept in step with index.html, and not touched by scripts/sync-components.mjs. -->
+<base href="../">
+<!-- component:head -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#3b170c">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="assets/icons/icon-192.png">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="assets/css/jp-logo.css">
+<link rel="stylesheet" href="assets/css/brief-message.css">
+<link rel="stylesheet" href="assets/css/confirm-dialog.css">
+<link rel="stylesheet" href="assets/css/working-indicator.css">
+<link rel="stylesheet" href="assets/css/contextual-help.css">
+<link rel="stylesheet" href="assets/css/hat-tip.css">
+<link rel="stylesheet" href="assets/css/feedback-report.css">
+<link rel="stylesheet" href="assets/css/style.css">
+<!-- /component:head -->
+<title>Alex (prototype: six-frame hat-tip)</title>
+<style>
+  /* Prototype: the whole-frame Alex */
+  .hat-frames { display: block; cursor: pointer; overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .hat-frames svg { display: block; width: 100%; height: auto; }
+  .hat-frames .fr { display: none; }
+  .hat-frames .fr.on { display: inline; }
+  .hat-frames:focus { outline: none; }
+  .hat-frames:focus-visible { outline: 2px solid var(--brass, #c9a227); outline-offset: 3px; }
+  .brand__hat { width: 54px; height: auto; }
+  .brand__hat .hat-frames { border-radius: 6px; box-shadow: 0 0 0 2px var(--brass, #c9a227); }
+  @media (max-width: 420px) { .brand__hat { width: 48px; height: auto; } }
+  .landing__hat { width: min(360px, 84vw); }
+  .landing__hat .hat-frames { border-radius: 14px; box-shadow: 0 0 0 4px var(--brass, #c9a227), 0 0 0 7px #3b170c, 0 10px 30px rgba(0, 0, 0, .45); }
+  @media (prefers-reduced-motion: reduce) { .hat-frames { cursor: default; } }
+  .proto-flag {
+    position: fixed; bottom: 10px; left: 50%; transform: translateX(-50%); z-index: 9999;
+    background: #c9a227; color: #2b1209; font: 600 12px/1.2 system-ui, sans-serif;
+    padding: 4px 10px; border-radius: 999px; pointer-events: none; opacity: .92;
+  }
+</style>
+<meta name="description" content="Leagues, knockouts and results for snooker and pool clubs.">
+</head>
+<body data-page="home">
+<div class="proto-flag">Prototype: six-frame Alex. The app is unchanged.</div>
+<!-- component:header -->
+<a class="skip-link" href="#main-content">Skip to content</a>
+<header class="top js-header">
+  <div class="top__bar">
+    <span class="brand__hat" data-hat-tip="header" data-help="chrome.hatTip"></span>
+    <a class="brand" href="index.html" data-help="chrome.brand">
+      <span class="brand__word">Alex</span>
+      <span class="brand__club js-club-name"></span>
+    </a>
+    <div class="top__tools">
+      <button type="button" class="account-chip js-account-chip" data-help="chrome.account">Connect</button>
+      <button type="button" class="help-toggle" data-help-toggle aria-pressed="false" aria-label="Help: tap, then tap a control" title="Help">?</button>
+      <button type="button" class="navbar__toggle" data-help="chrome.menu" aria-label="Menu" aria-expanded="false" aria-controls="site-menu">
+        <span class="navbar__toggle-bars" aria-hidden="true"></span>
+        <span class="navbar__toggle-label">Menu</span>
+      </button>
+    </div>
+  </div>
+  <nav class="navbar" aria-label="Main">
+    <ul class="navbar__menu" id="site-menu">
+      <li><a data-help="chrome.navHome" href="index.html">Home</a></li>
+      <li class="nav-club"><a data-help="chrome.navStandings" href="standings.html">Standings</a></li>
+      <li class="nav-club"><a data-help="chrome.navFixtures" href="fixtures.html">Fixtures</a></li>
+      <li class="nav-club"><a data-help="chrome.navResults" href="results.html">Results</a></li>
+      <li class="nav-club"><a data-help="chrome.navBreaks" href="top-breaks.html">Top breaks</a></li>
+      <li class="nav-club"><a data-help="chrome.navHandicaps" href="handicaps.html">Handicaps</a></li>
+      <li class="nav-club"><a data-help="chrome.navRules" href="rules.html">Rules</a></li>
+      <li class="nav-approver nav-group-start"><a data-help="chrome.navApprovals" href="approvals.html">Approvals</a></li>
+      <li class="nav-club-admin nav-group-start"><a data-help="chrome.navCompetitions" href="competitions.html">Competitions</a></li>
+      <li class="nav-club-admin"><a data-help="chrome.navPlayers" href="players.html">Players</a></li>
+      <li class="nav-club-admin"><a data-help="chrome.navFees" href="fees.html">Entry fees</a></li>
+      <li class="nav-club-admin"><a data-help="chrome.navAccounts" href="club-accounts.html">Accounts</a></li>
+      <li class="nav-club-admin"><a data-help="chrome.navSettings" href="club-settings.html">Settings</a></li>
+      <li class="nav-main-admin nav-group-start"><a data-help="chrome.navClubs" href="master-clubs.html">Clubs</a></li>
+      <li class="nav-main-admin"><a data-help="chrome.navAccountsAll" href="master-accounts.html">All accounts</a></li>
+      <li class="nav-main-admin"><a data-help="chrome.navReports" href="feedback.html">Reports</a></li>
+      <li class="nav-group-start"><a data-help="chrome.otherClub" href="index.html?start=1" data-keep-href>Open another club</a></li>
+    </ul>
+  </nav>
+</header>
+<!-- /component:header -->
+
+<main id="main-content" class="site-main">
+  <div id="home-root">
+
+    <!-- Landing: no club in the URL -->
+    <section id="landing" class="landing" hidden>
+      <div class="landing__stage">
+        <div class="landing__hat" data-hat-tip="hero" data-help="chrome.hatTip"></div>
+        <div class="landing__intro">
+          <h1 class="landing__title">Alex</h1>
+          <p class="landing__tagline">Leagues, knockouts and results for snooker and pool clubs.</p>
+          <p class="landing__named">Named for Alex &ldquo;Hurricane&rdquo; Higgins (1949&ndash;2010)</p>
+        </div>
+      </div>
+      <div class="wrapper landing__cards">
+        <form class="card landing__open" id="landing-open-form" novalidate>
+          <h2>Open your club</h2>
+          <p class="muted">Your club's link takes you straight there. Or type the club's ID.</p>
+          <div class="open-row">
+            <label class="field">
+              <span class="field__label">Club ID</span>
+              <input class="field__input" name="clubId" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="30" placeholder="e.g. riverside" data-help="landing.clubId">
+            </label>
+            <button type="submit" class="btn btn--primary" data-help="landing.open">Open</button>
+          </div>
+          <p class="account-dialog__error" id="landing-open-error" role="alert" hidden></p>
+          <p class="landing__last" id="landing-last" hidden>
+            <a class="btn" id="landing-last-link" href="index.html" data-keep-href data-help="landing.reopen"></a>
+          </p>
+        </form>
+
+        <section class="card" id="landing-mine" hidden>
+          <h2>Your clubs</h2>
+          <ul class="club-list" id="landing-mine-list" data-help="landing.yourClubs"></ul>
+          <p class="landing__admin" id="landing-admin" hidden>
+            <a class="btn" href="master-clubs.html" data-help="landing.manageClubs">Manage clubs</a>
+          </p>
+        </section>
+
+        <section class="card" id="landing-account">
+          <h2>Players and club admins</h2>
+          <p>Connect with your nickname to post results, or register with the invite code your club admin gave you.</p>
+          <p>
+            <button type="button" class="btn btn--primary js-account-chip">Connect</button>
+            <button type="button" class="btn" id="landing-register" data-help="landing.register">Register</button>
+          </p>
+        </section>
+      </div>
+    </section>
+
+    <!-- Club home: ?club=<id> -->
+    <section id="club-error" class="club-error card" hidden>
+      <h1 class="club-error__title">Club</h1>
+      <p class="club-error__message"></p>
+      <p><a class="btn" href="index.html" data-keep-href>Find your club</a></p>
+    </section>
+
+    <div id="club-home" hidden>
+      <section class="hero" data-help="home.hero">
+        <img class="hero__img" id="hero-img" alt="">
+        <div class="hero__scrim"></div>
+        <div class="hero__content wrapper">
+          <p class="hero__kicker" id="hero-kicker"></p>
+          <h1 class="hero__title" id="hero-title"></h1>
+          <p class="hero__venue" id="hero-venue" hidden></p>
+        </div>
+      </section>
+      <div class="wrapper page-body">
+        <p class="notice home-pending" id="home-pending" hidden data-help="home.pending"></p>
+        <section class="card club-notes" id="club-notes" hidden></section>
+        <section class="section">
+          <h2 class="section__title">Competitions</h2>
+          <div id="home-competitions" class="comp-grid" data-help="home.competitions">
+            <p class="muted">Loading&hellip;</p>
+          </div>
+        </section>
+        <section class="section card" id="club-contact" hidden>
+          <h2>Contact</h2>
+          <p id="club-contact-text"></p>
+        </section>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- component:footer -->
+<footer class="footer">
+  <div class="wrapper footer__inner">
+    <p class="footer__credit">
+      Created by <button type="button" class="jp-logo" data-help="chrome.credit" aria-label="JP logo: tap to replay its animation"><img src="assets/icons/jpLogo-white-rotated-2000.png" alt="JP" width="37" height="22"></button>
+    </p>
+    <button type="button" id="backToTop" class="footer__bttop" aria-label="Back to top" title="Back to top" data-help="chrome.backToTop">
+      <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M8 6L12 2L16 6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M12 2V22" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </button>
+  </div>
+</footer>
+<!-- /component:footer -->
+
+<!-- component:scripts -->
+<script src="assets/js/config/app-config.js"></script>
+<script src="assets/js/config/feedback-config.js"></script>
+<script src="assets/js/utils/formatters.js"></script>
+<script src="assets/js/utils/api-client.js"></script>
+<script src="assets/js/utils/brief-message.js"></script>
+<script src="assets/js/utils/confirm-dialog.js"></script>
+<script src="assets/js/utils/working-indicator.js"></script>
+<script src="assets/js/utils/account-session.js"></script>
+<script src="assets/js/utils/require-club.js"></script>
+<script src="assets/js/utils/preserve-club-param.js"></script>
+<script src="assets/js/utils/hero-library.js"></script>
+<script src="assets/js/utils/help-catalog.js"></script>
+<script src="assets/js/components/site-nav.js"></script>
+<script src="prototypes/hat-tip-frames.js"></script>
+<script src="assets/js/components/jp-logo.js"></script>
+<script src="assets/js/components/contextual-help.js"></script>
+<script src="assets/js/components/feedback-report.js"></script>
+<!-- /component:scripts -->
+<script src="assets/js/pages/home.js"></script>
+<script>/* Prototype: don't install the app's service worker from here. */ if (navigator.serviceWorker) navigator.serviceWorker.register = function () { return Promise.resolve(); };</script>
+<script src="assets/js/main.js"></script>
+</body>
+</html>
