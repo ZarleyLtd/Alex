@@ -112,23 +112,20 @@
       '<path d="M200,320 L176,309 L178,333 Z M200,320 L224,309 L222,333 Z" fill="#b3202a"/>' +
       '<rect x="194" y="313" width="12" height="14" rx="3" fill="#8a1620"/>' +
       '<g class="head">' +
-      // Back hair: full feathered crown (seen when the hat lifts), over the ears, to the collar
-      '<path d="M200,122 C150,122 130,154 134,196 C136,222 140,240 146,256 C142,266 136,272 128,276 C140,280 152,274 160,262 L240,262 C248,274 260,280 272,276 C264,272 258,266 254,256 C260,240 264,222 266,196 C270,154 250,122 200,122 Z" fill="' + HAIR + '"/>' +
+      // Back hair: close to the head; crown shows when the hat lifts; over the ears to the collar
+      '<path d="M200,130 C158,130 140,156 141,192 C142,220 145,240 150,256 C146,263 141,267 135,270 C144,273 153,270 159,262 L241,262 C247,270 256,273 265,270 C259,267 254,263 250,256 C255,240 258,220 259,192 C260,156 242,130 200,130 Z" fill="' + HAIR + '"/>' +
       // Collar flicks
-      '<path d="M150,258 C144,270 136,277 124,280 C134,283 146,278 155,266 Z" fill="' + HAIR_DARK + '"/>' +
-      '<path d="M250,258 C256,270 264,277 276,280 C266,283 254,278 245,266 Z" fill="' + HAIR_DARK + '"/>' +
-      // Crown strands and parting (on his right, the viewer's left)
-      '<path d="M176,126 C171,138 169,150 170,162" stroke="' + HAIR_DARK + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="M178,132 C200,126 228,132 246,150" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="M166,136 C154,146 146,162 144,180" stroke="' + HAIR_LIGHT + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
-      '<path d="M141,204 C141,224 144,240 149,254 M259,204 C259,224 256,240 251,254" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M151,256 C147,265 141,270 133,273 C141,275 150,272 156,264 Z" fill="' + HAIR_DARK + '"/>' +
+      '<path d="M249,256 C253,265 259,270 267,273 C259,275 250,272 244,264 Z" fill="' + HAIR_DARK + '"/>' +
+      // Crown highlight and side strands
+      '<path d="M182,138 C204,134 228,140 244,156" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M146,206 C146,224 148,240 152,252 M254,206 C254,224 252,240 248,252" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
       // Face: narrower, high cheekbones, pointed chin
       '<path d="M160,196 C157,222 160,244 170,262 C180,280 192,292 200,293 C208,292 220,280 230,262 C240,244 243,222 240,196 C226,184 174,184 160,196 Z" fill="' + SKIN + '"/>' +
       '<ellipse cx="174" cy="243" rx="8" ry="4.5" fill="#e8907a" opacity=".3"/>' +
       '<ellipse cx="226" cy="243" rx="8" ry="4.5" fill="#e8907a" opacity=".3"/>' +
-      // Side hair framing the face, covering the ears
-      '<path d="M162,190 C150,206 148,232 154,258 C158,244 162,226 172,208 Z" fill="' + HAIR + '"/>' +
-      '<path d="M238,190 C250,206 252,232 246,258 C242,244 238,226 228,208 Z" fill="' + HAIR + '"/>' +
+      '<path d="M163,192 C155,208 153,232 157,254 C160,242 164,226 171,210 Z" fill="' + HAIR + '"/>' +
+      '<path d="M237,192 C245,208 247,232 243,254 C240,242 236,226 229,210 Z" fill="' + HAIR + '"/>' +
       // Eyes: a little narrowed, smiling
       '<g class="eye-l">' +
       '<ellipse cx="182" cy="219" rx="10" ry="5.5" fill="#fff"/>' +
@@ -149,11 +146,17 @@
       '<path d="M172,222.5 C178,218.5 187,218.5 192,222.5 M208,222.5 C213,218.5 222,218.5 228,222.5" stroke="' + CREASE + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
       '<path d="M168,216 L162,213 M168,221 L162,224 M232,216 L238,213 M232,221 L238,224" stroke="' + CREASE + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
       '</g>' +
-      // Fringe: long, swept from the parting across the forehead to the far temple
-      '<path d="M172,146 C204,142 242,158 254,192 C256,208 251,220 243,228 C241,214 235,206 226,204 C212,208 196,210 182,207 C172,205 164,201 158,195 C157,172 162,154 172,146 Z" fill="' + HAIR + '"/>' +
-      '<path d="M176,156 C202,154 232,168 244,194" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
-      '<path d="M170,172 C196,168 222,178 236,198" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
-      '<path d="M164,193 C182,193 200,199 216,206" stroke="' + HAIR_DARK + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      // Hair left of the parting (his right): a short sweep down towards the ear
+      '<path d="M172,136 C158,146 151,168 152,198 C158,198 164,200 168,206 C169,182 170,158 172,136 Z" fill="' + HAIR + '"/>' +
+      '<path d="M168,148 C161,162 158,178 158,194" stroke="' + HAIR_LIGHT + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      // Fringe: from the parting, swept across the forehead to the far temple
+      '<path d="M178,134 C206,136 236,156 246,190 C248,205 246,217 240,225 C238,213 233,206 225,204 C211,208 198,209 187,207 C182,186 179,160 178,134 Z" fill="' + HAIR + '"/>' +
+      '<path d="M182,146 C206,148 228,162 236,184" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M181,170 C200,170 220,180 232,198" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M186,195 C196,196 206,200 216,206" stroke="' + HAIR_DARK + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      // The parting: a clear line of scalp, opening into a small notch at the hairline
+      '<path d="M172,132 L178,132 C179,160 182,186 187,208 L167,206 C169,182 170,158 172,132 Z" fill="' + SKIN + '"/>' +
+      '<path d="M172,133 C170.5,158 169,182 167.5,205 M178,133 C179,160 182,186 186.5,207" stroke="' + HAIR_DARK + '" stroke-width="1.6" fill="none" stroke-linecap="round"/>' +
       // Brows
       '<path class="brow-l" d="M171,207 C178,202 187,202 193,205" stroke="#5a3820" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
       '<path d="M207,205 C213,201 222,201 229,206" stroke="#5a3820" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
