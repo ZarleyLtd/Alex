@@ -52,7 +52,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `getFixtures` | optional `comp`, `competitionType` | `competition`, `groups[]`, `fixtures[]` (below), `handicaps` (`{ playerId: value }` for the competition's game type when it uses handicaps, else null). Without `comp`: the first current competition; `competition: null` when there is none |
 | `getPlayerFixtures` | `playerId` | `fixtures[]` with `compName`, across competitions that aren't archived |
 | `getBreaksForFixture` | `fixtureId` | `breaks[]: { breakId, playerId, value }` |
-| `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved }`, already in tiebreak order |
+| `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved, position, tied }`, already in tiebreak order (points, frame difference, head-to-head among the tied players, applied again within any set still level). Players still level share a `position` and have `tied: true`; they are listed by name only for a stable order |
 | `getTopBreaks` | optional `comp`, `group`, `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club |
 | `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player and game type): `{ handicapId, playerId, playerName, active, gameType, handicap, effectiveDate, reason, setBy }`. Handicaps are per game type |
 
@@ -112,7 +112,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `upsertPlayer` | club admin | `playerId?, playerName, active`. Limit checked on create and reactivate |
 | `deletePlayer` | club admin | `playerId` (refused if they have fixtures, breaks or an account) |
 | `bulkAddPlayers` | club admin | `names` (array or newline text) → `added[], skipped[]` |
-| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts (default true), startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create |
+| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame (a league needs at least one above 0), useHandicaps, showSitOuts (default true), startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create |
 | `setCompetitionArchived` | club admin | `compId, archived`. Archiving frees a slot; bringing back checks the limit |
 | `deleteCompetition` | club admin | `compId`, plus `confirm` (= its name) when it has results |
 | `upsertCompetitionGroup` | club admin | `compId, groupId?, newGroupId, name, displayOrder` (leagues only) |

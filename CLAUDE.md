@@ -18,7 +18,7 @@ Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of 
 - v1 includes double-elimination, breaks, handicaps, and player-posted results with approval plus a scorecard photo.
 - Singles only. The schema leaves room for sides or teams later.
 - Game type is set per competition (snooker, 8-ball, 9-ball, 10-ball, blackball) with a club default. Pool competitions say "racks" instead of "frames" and hide breaks.
-- Scoring per competition: points per win and points per frame won (2/0 is ierne-snooker style, 0/1 is CrossGuns style). Tiebreak: points, frame difference, head-to-head among the tied players, then name.
+- Scoring per competition: points per win and points per frame won (2/0 is ierne-snooker style, 0/1 is CrossGuns style). Tiebreak: points, frame difference, head-to-head among the tied players (applied again within any set still level). Players still level share a place (`3=`); name is never a tiebreak. A league must award points for a win or per frame won (both 0 is refused).
 - Accounts only, with no shared Admin Mode PIN. Roles: **main admin** (`accounts.is_admin`: every club plus the master pages) and, per club, **club admin**, **approver** or **player** (`account_clubs.role`). A club admin need not be a player.
 - Limits: `clubs.max_competitions` counts competitions that are not archived; `clubs.max_players` counts active players; 0 means unlimited. The Edge Function enforces them (code `LIMIT_REACHED`) and the UI shows "x of y".
 - No public directory of clubs: you need the club's link (`?club=<id>`).

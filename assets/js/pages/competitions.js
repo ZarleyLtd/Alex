@@ -151,6 +151,9 @@ var CompetitionsPage = (function () {
         var el = fm.elements;
         var name = el.name.value.trim();
         if (!name) throw new Error('Enter a name.');
+        if (el.competitionType.value === 'league' && !Number(el.pointsPerWin.value) && !Number(el.pointsPerFrame.value)) {
+          throw new Error('A league needs points for a win or for each frame won.');
+        }
         var payload = {
           name: name,
           competitionType: el.competitionType.value,

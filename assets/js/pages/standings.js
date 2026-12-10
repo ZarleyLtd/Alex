@@ -1,12 +1,19 @@
 /**
  * standings.html: league tables, one per group, already in tiebreak order from the server
- * (points, frame difference, head-to-head among the tied players, then name).
+ * (points, frame difference, head-to-head among the tied players). Players still level share a
+ * place: the server sends position and tied, and the page shows e.g. 3=.
  */
 var StandingsPage = (function () {
   'use strict';
 
   var esc = Formatters.escapeHtml;
   var club = null;
+
+  /** "3" or "3=" for a shared place; falls back to the row number for an older server. */
+  function posText(r, i) {
+    var pos = r.position || i + 1;
+    return pos + (r.tied ? '=' : '');
+  }
 
   function table(group, comp, showTitle) {
     var me = League.myPlayerId(club);
@@ -23,7 +30,7 @@ var StandingsPage = (function () {
     var body = group.rows.map(function (r, i) {
       var diff = r.frameDiff > 0 ? '+' + r.frameDiff : String(r.frameDiff);
       return '<tr' + (r.playerId === me ? ' class="is-me"' : '') + '>' +
-        '<td class="st__pos">' + (i + 1) + '</td>' +
+        '<td class="st__pos' + ((r.position || i + 1) === 1 ? ' st__pos--top' : '') + '"' + (r.tied ? ' title="Level: shares this place"' : '') + '>' + posText(r, i) + '</td>' +
         '<th class="st__name" scope="row">' + esc(r.playerName) + (r.unapproved ? '<span class="st__pending" title="Includes results awaiting approval">*</span>' : '') + '</th>' +
         '<td>' + r.played + '</td><td>' + r.won + '</td>' + (anyDrawn ? '<td>' + r.drawn + '</td>' : '') + '<td>' + r.lost + '</td>' +
         '<td class="st__wide">' + r.framesFor + '</td><td class="st__wide">' + r.framesAgainst + '</td>' +
@@ -52,7 +59,7 @@ var StandingsPage = (function () {
     var anyPending = groups.some(function (g) { return g.rows.some(function (r) { return r.unapproved; }); });
     box.innerHTML = groups.map(function (g) { return table(g, comp, groups.length > 1); }).join('') +
       '<p class="muted small standings__key" data-help="standings.key">Ties are split by points, then ' + esc(Formatters.frameWord(comp.gameType)) +
-      ' difference, then the results between the tied players, then name.' +
+      ' difference, then the results between the tied players. Players still level share a place (3=).' +
       (anyPending ? ' * includes results awaiting approval.' : '') +
       ' <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">Fixtures</a>' +
       ' &middot; <a href="' + esc(AppConfig.pageUrl('results.html', { comp: comp.compId })) + '">Results</a></p>';

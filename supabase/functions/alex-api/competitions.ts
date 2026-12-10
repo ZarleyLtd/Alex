@@ -219,6 +219,9 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     display_order: intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
     notes: optText(data.notes, 4000),
   };
+  if (type === "league" && fields.points_per_win === 0 && fields.points_per_frame === 0) {
+    throw new ApiError("A league needs points for a win or for each frame won");
+  }
 
   if (compId) {
     const prior = await requireComp(sql, clubId, compId);

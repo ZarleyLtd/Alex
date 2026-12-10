@@ -27,6 +27,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `CLAUDE.md` | Working guide and v1 decisions |
 | `docs/API.md` | Full API contract |
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
+| `docs/plans/parity-and-standings.md` | Plan: features taken from ierne-snooker and CrossGuns, and the standings review (shared places, no name tiebreak) |
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
 | `docs/plans/feedback-<date>.md` | Work packages written by the shared `feedback-review` skill from the reports |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |

@@ -140,7 +140,7 @@ window.AlexHelpCatalog = {
 
     /* ---------- standings, fixtures, results ---------- */
     'standings.comp': { title: 'Competition', body: 'Choose which league to show. Knockouts have no table: see them on the Fixtures page.' },
-    'standings.key': { title: 'How ties are split', body: 'Players level on points are split by frame difference, then by the results between the tied players, then by name. A star marks a row that counts results still waiting for approval.' },
+    'standings.key': { title: 'How ties are split', body: 'Players level on points are split by frame difference, then by the results between the tied players. Players still level after that share a place, shown like 3=. A star marks a row that counts results still waiting for approval.' },
     'fixtures.comp': { title: 'Competition', body: 'Choose which competition\'s matches to show.' },
     'fixtures.group': { title: 'Group', body: 'Show one group\'s matches, or every group.' },
     'fixtures.show': { title: 'Show', body: 'All matches, only the ones still to play, or only the played ones.' },

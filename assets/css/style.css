@@ -596,11 +596,11 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .st thead th { font-size: 0.78rem; letter-spacing: 0.04em; color: var(--ink-soft); border-bottom: 2px solid var(--brass); }
 .st abbr { text-decoration: none; }
 .st tbody tr:last-child th, .st tbody tr:last-child td { border-bottom: 0; }
-.st .st__pos { width: 2.2rem; color: var(--ink-soft); }
+.st .st__pos { width: 2.6rem; color: var(--ink-soft); }
 .st .st__name { text-align: left; font-weight: 600; white-space: normal; min-width: 8rem; }
 .st thead .st__name { font-weight: 700; }
 .st .st__pts { font-weight: 800; color: var(--baize-deep); }
-.st tbody tr:first-child .st__pos { color: var(--brass-deep); font-weight: 800; }
+.st tbody tr:first-child .st__pos, .st .st__pos--top { color: var(--brass-deep); font-weight: 800; }
 .st tr.is-me { background: rgba(201, 162, 39, 0.14); }
 .st__pending { margin-left: 2px; color: var(--brass-deep); font-weight: 700; }
 @media (max-width: 559px) {

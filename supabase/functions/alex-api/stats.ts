@@ -3,8 +3,10 @@
 // Standings order (per group):
 //   1. points (each competition sets points per win and per frame won)
 //   2. frame difference
-//   3. head-to-head among the tied players (mini-league points, then frame difference)
-//   4. name
+//   3. head-to-head among the tied players (mini-league points, then frame difference),
+//      applied again within any smaller set that is still level
+// Players still level after that share a place (`position`, `tied`). Name is not a tiebreak:
+// tied players are listed by name only so the order on screen is stable.
 
 import { type Actor, actorLabel, requireClubAdmin } from "./accounts.ts";
 import { KO_GROUP_ID, compOut, resolveComp } from "./competitions.ts";
@@ -24,39 +26,67 @@ type StandRow = {
   unapproved: boolean;
 };
 
+type RankedRow = StandRow & { position: number; tied: boolean };
+
 type H2H = { player_id: string; opponent_id: string; h2h_points: number; h2h_frame_diff: number };
 
-function applyHeadToHead(rows: StandRow[], h2h: H2H[]): StandRow[] {
-  const sorted = [...rows].sort((a, b) =>
-    b.points - a.points || b.frameDiff - a.frameDiff || a.playerName.localeCompare(b.playerName)
-  );
-  const map = new Map(h2h.map((r) => [`${r.player_id}|${r.opponent_id}`, r]));
-  const out: StandRow[] = [];
-  let i = 0;
-  while (i < sorted.length) {
-    let j = i + 1;
-    while (j < sorted.length && sorted[j]!.points === sorted[i]!.points && sorted[j]!.frameDiff === sorted[i]!.frameDiff) j++;
-    const tied = sorted.slice(i, j);
-    if (tied.length > 1) {
-      const mini = new Map(tied.map((t) => [t.playerId, { pts: 0, fd: 0 }]));
-      for (const a of tied) {
-        for (const b of tied) {
-          if (a === b) continue;
-          const r = map.get(`${a.playerId}|${b.playerId}`);
-          if (!r) continue;
-          const s = mini.get(a.playerId)!;
-          s.pts += Number(r.h2h_points) || 0;
-          s.fd += Number(r.h2h_frame_diff) || 0;
-        }
-      }
-      tied.sort((a, b) => {
-        const sa = mini.get(a.playerId)!;
-        const sb = mini.get(b.playerId)!;
-        return sb.pts - sa.pts || sb.fd - sa.fd || a.playerName.localeCompare(b.playerName);
-      });
+/**
+ * Splits rows into runs that are level by `key` (already sorted by it, best first).
+ * `key` returns a tuple of numbers; equal tuples are level.
+ */
+function splitLevel<T>(rows: T[], key: (r: T) => number[]): T[][] {
+  const sorted = [...rows].sort((a, b) => {
+    const ka = key(a);
+    const kb = key(b);
+    for (let i = 0; i < ka.length; i++) if (kb[i]! !== ka[i]!) return kb[i]! - ka[i]!;
+    return 0;
+  });
+  const runs: T[][] = [];
+  for (const r of sorted) {
+    const last = runs[runs.length - 1];
+    if (last && key(last[0]!).every((v, i) => v === key(r)[i])) last.push(r);
+    else runs.push([r]);
+  }
+  return runs;
+}
+
+/**
+ * Orders a set of players level on points and frame difference by their matches against each
+ * other. Any smaller set still level is compared again on its own matches; when a pass separates
+ * nobody, that set stays tied. Returns the runs in order, each run being one shared place.
+ */
+function breakTie(tied: StandRow[], h2h: Map<string, H2H>): StandRow[][] {
+  if (tied.length < 2) return [tied];
+  const mini = new Map(tied.map((t) => [t.playerId, { pts: 0, fd: 0 }]));
+  for (const a of tied) {
+    for (const b of tied) {
+      if (a === b) continue;
+      const r = h2h.get(`${a.playerId}|${b.playerId}`);
+      if (!r) continue;
+      const s = mini.get(a.playerId)!;
+      s.pts += Number(r.h2h_points) || 0;
+      s.fd += Number(r.h2h_frame_diff) || 0;
     }
-    out.push(...tied);
-    i = j;
+  }
+  const runs = splitLevel(tied, (t) => {
+    const s = mini.get(t.playerId)!;
+    return [s.pts, s.fd];
+  });
+  if (runs.length === 1) return runs; // no one separated: they stay tied
+  return runs.flatMap((run) => breakTie(run, h2h));
+}
+
+function rankStandings(rows: StandRow[], h2hRows: H2H[]): RankedRow[] {
+  const h2h = new Map(h2hRows.map((r) => [`${r.player_id}|${r.opponent_id}`, r]));
+  const out: RankedRow[] = [];
+  for (const level of splitLevel(rows, (r) => [r.points, r.frameDiff])) {
+    for (const run of breakTie(level, h2h)) {
+      const position = out.length + 1;
+      const tied = run.length > 1;
+      // Name only keeps the screen order stable; it doesn't rank anyone.
+      run.sort((a, b) => a.playerName.localeCompare(b.playerName));
+      for (const r of run) out.push({ ...r, position, tied });
+    }
   }
   return out;
 }
@@ -131,7 +161,7 @@ export async function getStandings(sql: Sql, clubId: string, params: URLSearchPa
       return {
         groupId: g.group_id,
         name: g.name,
-        rows: applyHeadToHead(rows, h2h.filter((r) => r.group_id === g.group_id)),
+        rows: rankStandings(rows, h2h.filter((r) => r.group_id === g.group_id)),
       };
     }),
   };

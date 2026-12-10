@@ -231,13 +231,19 @@ var League = (function () {
     return 'Best of ' + n + ' ' + Formatters.frameWord(gameType, n !== 1);
   }
 
-  /** "2 points a win and 1 a frame", for the standings key and the competitions list. */
+  /**
+   * How a league scores, leaving out any part worth 0: "2 points per win", "1 point per frame won",
+   * or "2 points per win and 1 per frame won". For the Standings heading and the competitions list.
+   */
   function scoringText(comp, gameType) {
-    var parts = [];
     var fw = Formatters.frameWord(gameType || comp.gameType);
-    parts.push(comp.pointsPerWin + ' point' + (comp.pointsPerWin === 1 ? '' : 's') + ' a win');
-    if (comp.pointsPerFrame) parts.push(comp.pointsPerFrame + ' a ' + fw + ' won');
-    return parts.join(' and ');
+    var win = Number(comp.pointsPerWin) || 0;
+    var frame = Number(comp.pointsPerFrame) || 0;
+    var pts = function (n) { return n + ' point' + (n === 1 ? '' : 's'); };
+    if (win && frame) return pts(win) + ' per win and ' + frame + ' per ' + fw + ' won';
+    if (frame) return pts(frame) + ' per ' + fw + ' won';
+    if (win) return pts(win) + ' per win';
+    return 'No league points';
   }
 
   return {
