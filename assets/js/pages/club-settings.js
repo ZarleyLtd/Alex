@@ -24,7 +24,7 @@ var ClubSettingsPage = (function () {
     el.notes.value = club.notes || '';
     el.rules.value = club.rules || '';
     el.keepPreviousRules.checked = false;
-    el.minTopBreak.value = club.minTopBreak || 0;
+    el.currency.value = club.currency || '€';
     var prevLine = document.getElementById('previous-rules-line');
     prevLine.querySelector('.js-previous-text').textContent = club.previousRules
       ? 'Previous rules are kept' + (club.previousRulesUntil ? ' (until ' + Formatters.formatDate(club.previousRulesUntil) + ')' : '') + '.'
@@ -62,7 +62,7 @@ var ClubSettingsPage = (function () {
     return {
       shortName: club.shortName, venue: club.venue, contact: club.contact, defaultGame: club.defaultGame,
       notes: club.notes, rules: club.rules, playerResults: club.playerResults,
-      resultWindowHours: club.resultWindowHours, minTopBreak: club.minTopBreak || 0
+      resultWindowHours: club.resultWindowHours, currency: club.currency || '€'
     };
   }
 
@@ -93,9 +93,9 @@ var ClubSettingsPage = (function () {
       BriefMessage.show('Hours are a whole number from 0 to 720.', btn, { durationMs: 2200 });
       return;
     }
-    var minBreak = Number(el.minTopBreak.value || 0);
-    if (!Number.isInteger(minBreak) || minBreak < 0 || minBreak > 147) {
-      BriefMessage.show('The smallest break is a whole number from 0 to 147.', btn, { durationMs: 2200 });
+    var currency = el.currency.value.trim();
+    if (!currency) {
+      BriefMessage.show('Give a currency symbol, for example €.', btn, { durationMs: 2200 });
       return;
     }
     send({
@@ -108,7 +108,7 @@ var ClubSettingsPage = (function () {
       keepPreviousRules: el.keepPreviousRules.checked,
       playerResults: el.playerResults.checked,
       resultWindowHours: hours,
-      minTopBreak: minBreak
+      currency: currency
     }, btn);
   }
 

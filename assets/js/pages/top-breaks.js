@@ -67,6 +67,30 @@ var TopBreaksPage = (function () {
     return has && !group && box.checked;
   }
 
+  /**
+   * "Breaks of 50 or more." from the minimum of each competition in the list: the one chosen
+   * (with its knockout stages when they are included), or every snooker competition for the club.
+   */
+  function syncMin(compId, withStages) {
+    var min = document.getElementById('breaks-min');
+    var comps = compId
+      ? [compsById[compId]].concat(withStages ? League.stagesOf(allComps, compId) : [])
+      : allComps.filter(function (c) { return c.gameType === 'snooker' && !c.archived; });
+    comps = comps.filter(Boolean);
+    var values = comps.map(function (c) { return c.minTopBreak || 0; });
+    var set = values.filter(function (v, i) { return values.indexOf(v) === i; });
+    var text = '';
+    if (set.length === 1 && set[0] > 0) {
+      text = 'Breaks of ' + set[0] + ' or more.';
+    } else if (set.length > 1) {
+      var parts = comps.filter(function (c) { return c.minTopBreak > 0; })
+        .map(function (c) { return c.name + ' ' + c.minTopBreak; });
+      text = 'Smallest break listed: ' + parts.join(', ') + '.';
+    }
+    min.textContent = text;
+    min.hidden = !text;
+  }
+
   function load() {
     var compId = document.getElementById('comp-select').value;
     var limit = document.getElementById('breaks-limit').value;
@@ -76,7 +100,9 @@ var TopBreaksPage = (function () {
       if (compId) params.comp = compId;
       var group = document.getElementById('group-filter').value;
       if (compId && group) params.group = group;
-      if (syncStages(compId)) params.withStages = 1;
+      var stages = syncStages(compId);
+      if (stages) params.withStages = 1;
+      syncMin(compId, stages);
       return ApiClient.get('getTopBreaks', params);
     })
       .then(function (res) { render(res.breaks || []); })
@@ -88,9 +114,6 @@ var TopBreaksPage = (function () {
       if (!r.ok) return;
       club = r.club;
       var select = document.getElementById('comp-select');
-      var min = document.getElementById('breaks-min');
-      min.textContent = club.minTopBreak ? 'Breaks of ' + club.minTopBreak + ' or more.' : '';
-      min.hidden = !club.minTopBreak;
       ApiClient.get('getCompetitions', { archived: 1 }).then(function (res) {
         allComps = res.competitions || [];
         var snooker = allComps.filter(function (c) { return c.gameType === 'snooker'; });

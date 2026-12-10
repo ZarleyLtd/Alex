@@ -172,6 +172,7 @@ export async function getStandings(sql: Sql, clubId: string, params: URLSearchPa
  * withStages=1 with a league also counts its linked knockout stages (competitions whose parent
  * it is); group= then still narrows to that league group, so stages are left out.
  * player= narrows to one player's breaks (for the player page).
+ * Each break is listed only when it reaches its own competition's min_top_break.
  */
 export async function getTopBreaks(sql: Sql, clubId: string, params: URLSearchParams) {
   const compParam = str(params.get("comp"));
@@ -212,7 +213,7 @@ export async function getTopBreaks(sql: Sql, clubId: string, params: URLSearchPa
        and (${comp?.competition_id ?? null}::uuid is null or f.competition_id = ${comp?.competition_id ?? null}::uuid
             or (${withStages} and c.parent_competition_id = ${comp?.competition_id ?? null}::uuid))
        and (${group}::text is null or f.group_id = ${group})
-       and b.value >= (select min_top_break from alex.clubs where club_id = ${clubId})
+       and b.value >= c.min_top_break
        and (${player}::uuid is null or b.player_id = ${player}::uuid)
      order by b.value desc, f.match_date nulls last, p.player_name
      limit ${limit}

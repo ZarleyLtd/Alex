@@ -40,7 +40,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 **CORS-simple requests:** reads are `GET ?action=…&club=…` with no custom headers. Writes are `POST` with `application/x-www-form-urlencoded` and one `data` field holding JSON `{ action, clubId, data, sessionToken }`.
 
-**Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `stats.ts` (standings, top breaks, handicaps), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
+**Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `stats.ts` (standings, top breaks, handicaps), `fees.ts` (entry fees), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
 
 **Clubs:** every page except the landing page needs `?club=<id>`. `require-club.js` locks the page (class `club-invalid`) when the ID is missing, unknown or suspended. The last club is remembered for the installed app. The competition chosen on Standings, Fixtures, Results or Top Breaks is remembered per club (`localStorage` `alex.comp.<clubId>`) and used when the address has no `?comp=` (`League.fillCompSelect`).
 

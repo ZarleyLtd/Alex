@@ -44,7 +44,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | Action | Params | Returns |
 |---|---|---|
 | `ping` | | `{ service }` |
-| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, previousRules, previousRulesUntil, minTopBreak, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
+| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, previousRules, previousRulesUntil, currency, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
 | `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount` (every fixture row), `matchCount` (those that will be played: no byes, and the `GF-R` rematch only once the grand final is won by B) and `playedCount` |
 | `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
 | `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
@@ -53,10 +53,10 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `getPlayerFixtures` | `playerId` | `fixtures[]` with `compName`, across competitions that aren't archived |
 | `getBreaksForFixture` | `fixtureId` | `breaks[]: { breakId, playerId, value }` |
 | `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved, position, tied }`, already in tiebreak order (points, frame difference, head-to-head among the tied players, applied again within any set still level). Players still level share a `position` and have `tied: true`; they are listed by name only for a stable order |
-| `getTopBreaks` | optional `comp`, `group`, `withStages=1` (a league: also its knockout stages; ignored with `group`), `player` (one player's breaks), `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club. Breaks under the club's `minTopBreak` are left out (they are still recorded) |
+| `getTopBreaks` | optional `comp`, `group`, `withStages=1` (a league: also its knockout stages; ignored with `group`), `player` (one player's breaks), `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club. Each break is listed only when it reaches its competition's `minTopBreak` (smaller breaks are still recorded) |
 | `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player and game type): `{ handicapId, playerId, playerName, active, gameType, handicap, effectiveDate, reason, setBy }`. Handicaps are per game type |
 
-**Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
+**Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts, minTopBreak (0–147; 0 lists every break on Top Breaks), entryFee (an amount such as 10 or 7.5, or null for none), startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
 
 **Fixture fields:** `fixtureId, compId, groupId, stage ('group'|'knockout'), roundLabel, roundName, playerAId, playerBId, slotA, slotB, playerAName, playerBName, isBye, matchDate, scoreA, scoreB, bestOf, sortOrder, resultEnteredBy, resultPostedAt, resultApproved, resultApprovedBy, resultApprovedAt, hasSlip, breakCount`. A side with no player yet has an empty id and a name such as "Winner of QF1", "Loser of W2-1" or "Bye".
 
@@ -103,7 +103,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteClub` | main admin | `clubId, confirm` (= the club ID). Deletes everything, including photos |
 | `uploadClubHero` | main admin | `clubId, base64, mimeType` (≤1 MB) → `heroUrl`. An upload wins over `heroKey` |
 | `removeClubHero` | main admin | `clubId` |
-| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720), minTopBreak (0–147, 0 lists every break)`; `keepPreviousRules: true` copies the old rules and today's date to the previous rules when the rules change; `removePreviousRules: true` clears them |
+| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720), currency (symbol, up to 3 characters, default €)`; `keepPreviousRules: true` copies the old rules and today's date to the previous rules when the rules change; `removePreviousRules: true` clears them |
 
 ### Players, competitions, groups
 
@@ -112,7 +112,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `upsertPlayer` | club admin | `playerId?, playerName, active`. Limit checked on create and reactivate |
 | `deletePlayer` | club admin | `playerId` (refused if they have fixtures, breaks or an account) |
 | `bulkAddPlayers` | club admin | `names` (array or newline text) → `added[], skipped[]` |
-| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame (a league needs at least one above 0), useHandicaps, showSitOuts (default true), startsOn, endsOn, isCurrent, displayOrder, notes`; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create. `parentCompId` makes a knockout or double elimination a stage of a league (not archived, same club); empty unlinks, leaving it out keeps the current link, and a league can't have one. A league with stages can't change format |
+| `upsertCompetition` | club admin | `compId?, name, competitionType, gameType, parentCompId, bestOf (odd 1–25), pointsPerWin, pointsPerFrame (a league needs at least one above 0), useHandicaps, showSitOuts (default true), minTopBreak, entryFee (`""` for none), startsOn, endsOn, isCurrent, displayOrder, notes`; leaving out `minTopBreak` or `entryFee` keeps what the competition has; on create a league gets group `A` (`groupName`), a bracket gets group `ko`. Limit checked on create. `parentCompId` makes a knockout or double elimination a stage of a league (not archived, same club); empty unlinks, leaving it out keeps the current link, and a league can't have one. A league with stages can't change format |
 | `setCompetitionArchived` | club admin | `compId, archived`. Archiving frees a slot; bringing back checks the limit |
 | `deleteCompetition` | club admin | `compId`, plus `confirm` (= its name) when it has results |
 | `upsertCompetitionGroup` | club admin | `compId, groupId?, newGroupId, name, displayOrder` (leagues only) |
@@ -139,6 +139,13 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteBreak` | result editors | `breakId` |
 | `upsertHandicap` | club admin | `handicapId?, playerId, gameType, handicap (−200–200), effectiveDate, reason?` (up to 300 characters); `setBy` is recorded from the account. One per player, game type and date |
 | `deleteHandicap` | club admin | `handicapId` |
+
+### Entry fees (club admin)
+
+| Action | Who | `data` |
+|---|---|---|
+| `listEntryFees` | club admin | `compId`. Returns `competition: { compId, name, entryFee }`, `currency`, `fees[]: { playerId, playerName, active, entrant, groupId, paid, amount, paidOn, method, paidByPlayerId, paidByPlayerName, paidByName, note, recordedBy, updatedAt }` (every entrant, plus anyone who left the competition with a row still recorded) and `totals: { entrants, paid, collected, expected, outstanding }` (`expected` and `outstanding` are null with no fee) |
+| `saveEntryFee` | club admin | `compId, playerId, paid, amount, paidOn, method ('cash'|'bank_transfer'|'card'|'online'|'other'), paidByPlayerId or paidByName, note`. Paid with no amount or date takes the competition's fee and today. Not paid clears the payment and keeps the note; with no note the row is removed. Returns `fee` |
 
 **Result rules:**
 

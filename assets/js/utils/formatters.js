@@ -107,6 +107,18 @@ var Formatters = (function () {
   }
 
   /** "7 Dec 2026, 14:05" (24-hour clock). */
+  /** 10 → "10", 7.5 → "7.50" (whole amounts without cents). */
+  function amount(n) {
+    var v = Number(n);
+    if (!isFinite(v)) return '';
+    return v % 1 === 0 ? String(v) : v.toFixed(2);
+  }
+
+  /** An amount with the club's currency symbol: "€10", "£7.50". */
+  function money(n, currency) {
+    return n == null || n === '' ? '' : (currency || '€') + amount(n);
+  }
+
   function formatDateTime(iso) {
     if (!iso) return '';
     var p = dateParts(iso);
@@ -133,6 +145,8 @@ var Formatters = (function () {
     limitText: limitText,
     paragraphs: paragraphs,
     formatDate: formatDate,
+    amount: amount,
+    money: money,
     formatDayMonth: formatDayMonth,
     formatDateTime: formatDateTime,
     ruleSections: ruleSections,

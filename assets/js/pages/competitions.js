@@ -42,6 +42,7 @@ var CompetitionsPage = (function () {
     if (c.competitionType === 'league') bits.push(League.scoringText(c));
     var parent = c.parentCompId && find(c.parentCompId);
     if (parent) bits.push('Knockout of ' + parent.name);
+    if (c.entryFee != null) bits.push('Entry ' + Formatters.money(c.entryFee, club.currency));
     return bits.join(' · ');
   }
 
@@ -127,7 +128,7 @@ var CompetitionsPage = (function () {
     var x = c || {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
       pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: '',
-      parentCompId: ''
+      parentCompId: '', minTopBreak: 0, entryFee: null
     };
     if (isNew && preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
     var hasFixtures = !isNew && c.fixtureCount > 0;
@@ -155,6 +156,12 @@ var CompetitionsPage = (function () {
       '<label class="field"><span class="field__label">Starts</span><input class="field__input" type="date" name="startsOn" value="' + esc(x.startsOn) + '" data-help="comps.dates"></label>' +
       '<label class="field"><span class="field__label">Ends</span><input class="field__input" type="date" name="endsOn" value="' + esc(x.endsOn) + '" data-help="comps.dates"></label>' +
       '</div>' +
+      '<div class="field-row">' +
+      '<label class="field"><span class="field__label">Entry fee (' + esc(club.currency || '€') + ')</span><input class="field__input" name="entryFee" inputmode="decimal" maxlength="10" placeholder="None" value="' + esc(x.entryFee == null ? '' : Formatters.amount(x.entryFee)) + '" data-help="comps.entryFee">' +
+      '<span class="field__hint">Optional. Club admins track who has paid on Entry fees.</span></label>' +
+      '<label class="field js-snooker"><span class="field__label">Smallest break to list</span><input class="field__input" name="minTopBreak" type="number" min="0" max="147" step="1" inputmode="numeric" value="' + esc(x.minTopBreak || 0) + '" data-help="comps.minTopBreak">' +
+      '<span class="field__hint">Top Breaks lists this competition\'s breaks of at least this. 0 lists every break.</span></label>' +
+      '</div>' +
       '<label class="check"><input type="checkbox" name="isCurrent"' + (x.isCurrent ? ' checked' : '') + ' data-help="comps.current"> Current: shown first on Home, Standings and Fixtures</label>' +
       '<label class="check"><input type="checkbox" name="useHandicaps"' + (x.useHandicaps ? ' checked' : '') + ' data-help="comps.handicaps"> Handicapped: show each player\'s handicap beside their name</label>' +
       '<label class="check js-scoring"><input type="checkbox" name="showSitOuts"' + (x.showSitOuts !== false ? ' checked' : '') + ' data-help="comps.sitOuts"> Show who sits out each week (when a group has an odd number of players)</label>' +
@@ -172,6 +179,10 @@ var CompetitionsPage = (function () {
         if (el.competitionType.value === 'league' && !Number(el.pointsPerWin.value) && !Number(el.pointsPerFrame.value)) {
           throw new Error('A league needs points for a win or for each frame won.');
         }
+        var fee = el.entryFee.value.trim().replace(',', '.');
+        if (fee && !/^\d{1,7}(\.\d{1,2})?$/.test(fee)) throw new Error('The entry fee is an amount such as 10 or 7.50.');
+        var minBreak = Number(el.minTopBreak.value || 0);
+        if (!Number.isInteger(minBreak) || minBreak < 0 || minBreak > 147) throw new Error('The smallest break is a whole number from 0 to 147.');
         var payload = {
           name: name,
           competitionType: el.competitionType.value,
@@ -186,6 +197,8 @@ var CompetitionsPage = (function () {
           showSitOuts: el.showSitOuts.checked,
           displayOrder: el.displayOrder.value || 0,
           notes: el.notes.value,
+          entryFee: fee,
+          minTopBreak: minBreak,
           parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
         };
         if (!isNew) payload.compId = c.compId;
@@ -201,8 +214,10 @@ var CompetitionsPage = (function () {
       var league = typeSel.value === 'league';
       Array.prototype.forEach.call(form.querySelectorAll('.js-scoring'), function (n) { n.hidden = !league; });
       Array.prototype.forEach.call(form.querySelectorAll('.js-stage'), function (n) { n.hidden = league; });
+      Array.prototype.forEach.call(form.querySelectorAll('.js-snooker'), function (n) { n.hidden = form.elements.gameType.value !== 'snooker'; });
     };
     typeSel.addEventListener('change', syncScoring);
+    form.elements.gameType.addEventListener('change', syncScoring);
     syncScoring();
   }
 

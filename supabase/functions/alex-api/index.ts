@@ -15,6 +15,7 @@ import * as clubs from "./clubs.ts";
 import { normClubId, requireClub } from "./clubs.ts";
 import * as comps from "./competitions.ts";
 import { ApiError, type Data, type Sql, corsHeaders, db, errorJson, json, str } from "./db.ts";
+import * as fees from "./fees.ts";
 import * as feedback from "./feedback.ts";
 import * as fixtures from "./fixtures.ts";
 import * as players from "./players.ts";
@@ -114,6 +115,9 @@ const CLUB_POST: Record<string, ClubHandler> = {
   deleteBreak: (c, club) => fixtures.deleteBreak(c.sql, club, c.actor, c.data),
   upsertHandicap: (c) => stats.upsertHandicap(c.sql, c.actor, c.clubId, c.data),
   deleteHandicap: (c) => stats.deleteHandicap(c.sql, c.actor, c.clubId, c.data),
+  // Entry fees (club admin)
+  listEntryFees: (c) => fees.listEntryFees(c.sql, c.actor, c.clubId, c.data),
+  saveEntryFee: (c) => fees.saveEntryFee(c.sql, c.actor, c.clubId, c.data),
 };
 
 /** Actions that don't need the actor loaded. */

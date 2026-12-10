@@ -684,6 +684,12 @@ label.btn.is-busy { opacity: 0.6; pointer-events: none; }
 .player-link { color: inherit; text-decoration: none; }
 .player__breaks-title { padding: 16px 20px 4px; }
 .player__sub { margin: 14px 0 4px; font-size: 1rem; }
+.fees__totals { margin: 4px 0 10px; }
+.admin-row.fees__row { flex-wrap: nowrap; }
+.admin-row.fees__row .admin-row__main { flex: 1 1 auto; min-width: 0; }
+.fees__tick { display: flex; align-items: center; cursor: pointer; }
+.fees__tick input { width: 22px; height: 22px; accent-color: var(--baize-deep); }
+.fees__row.is-paid .admin-row__meta { color: var(--baize-deep); }
 .player-link:hover, .player-link:focus-visible { color: var(--baize-deep); text-decoration: underline; }
 .rules { margin-top: 10px; }
 .rules__intro { margin-bottom: 10px; }

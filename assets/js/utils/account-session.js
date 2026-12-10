@@ -24,6 +24,7 @@
     { page: 'competitions.html', label: 'Competitions' },
     { page: 'manage-fixtures.html', label: 'Manage fixtures' },
     { page: 'players.html', label: 'Players' },
+    { page: 'fees.html', label: 'Entry fees' },
     { page: 'approvals.html', label: 'Approvals' },
     { page: 'club-accounts.html', label: 'Accounts' },
     { page: 'club-settings.html', label: 'Club settings' }

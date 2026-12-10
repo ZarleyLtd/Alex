@@ -28,7 +28,8 @@
     { root: 'master-accounts-root', module: 'MasterAccountsPage' },
     { root: 'feedback-root', module: 'FeedbackPage' },
     { root: 'not-found-root', module: 'NotFoundPage' },
-    { root: 'player-root', module: 'PlayerPage' }
+    { root: 'player-root', module: 'PlayerPage' },
+    { root: 'fees-root', module: 'FeesPage' }
   ];
 
   function start() {

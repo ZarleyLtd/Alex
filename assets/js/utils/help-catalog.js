@@ -49,6 +49,10 @@ window.AlexHelpCatalog = {
       title: 'Player',
       body: 'One player in this club: the competitions they play in, with their record and place in each league, their matches still to play and played, their best breaks and their handicaps. Tap a name on Standings, Top breaks or Handicaps to get here.'
     },
+    'fees': {
+      title: 'Entry fees',
+      body: 'For club admins: who has paid each competition\'s entry fee. Tick Paid to record a payment of the competition\'s fee today, or open Details for the amount, date, how it was paid, who paid and a note. Players who leave a competition keep their row while something is recorded for them. Set the fee itself on Competitions and the currency in Club settings.'
+    },
     'not-found': {
       title: 'Page not found',
       body: 'This address isn\'t a page of the app, often because a link is old or mistyped. Go back to your club, or open a club.'
@@ -59,7 +63,7 @@ window.AlexHelpCatalog = {
     },
     'club-settings': {
       title: 'Club settings',
-      body: 'For club admins: the club\'s short name, venue, contact, default game, Home page notes and rules, and how players post results. The name, limits, picture and status are the main admin\'s.'
+      body: 'For club admins: the club\'s short name, venue, contact, default game, Home page notes and rules, how players post results, and the currency for entry fees. The name, limits, picture and status are the main admin\'s.'
     },
     'club-accounts': {
       title: 'Accounts',
@@ -102,7 +106,7 @@ window.AlexHelpCatalog = {
     'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
     'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
     'breaks.withStages': { title: 'Include the knockout', body: 'Also list the breaks made in this league\'s knockout stage. It is greyed out while one group is picked, because the knockout has no groups.' },
-    'breaks.min': { title: 'Smallest break', body: 'The club lists only breaks of at least this size. Smaller breaks are still recorded with the result. Club admins set it in Club settings.' },
+    'breaks.min': { title: 'Smallest break', body: 'Each competition can list only breaks of at least a set size. Smaller breaks are still recorded with the result. Club admins set it for each competition on Competitions.' },
     'breaks.group': { title: 'Group', body: 'Show the breaks made in one group of this league, or in every group.' },
     'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
     'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap for one game, from a date, with a reason if you like. Their earlier handicaps stay in the history.' },
@@ -126,7 +130,7 @@ window.AlexHelpCatalog = {
     'settings.rules': { title: 'Rules', body: 'The club\'s rules, shown on the Rules page. A line starting with ## and a space starts a section (for example ## Fees); on the Rules page each section opens and closes on its own.' },
     'settings.keepPrevious': { title: 'Keep previous rules', body: 'When you save changed rules, keep the old ones as Previous rules, dated today, with a link from the Rules page. Only the last replaced rules are kept.' },
     'settings.removePrevious': { title: 'Remove previous rules', body: 'Delete the kept previous rules. The Rules page stops linking to them.' },
-    'settings.minTopBreak': { title: 'Smallest break to list', body: 'Top Breaks lists only breaks of at least this size, for example 25. 0 lists every break. Breaks below it are still recorded with each result.' },
+    'settings.currency': { title: 'Currency symbol', body: 'Shown with entry fees, for example €, £ or $. Up to 3 characters.' },
     'rules.toggle': { title: 'Open all', body: 'Open every section of the rules, or close them all again.' },
     'rules.section': { title: 'Section', body: 'Tap the heading to open or close it. Tapping the text of an open section closes it too.' },
     'rules.previous': { title: 'Previous rules', body: 'The rules the club used before the current ones, kept when they were replaced.' },
@@ -154,6 +158,7 @@ window.AlexHelpCatalog = {
     'chrome.navResults': { title: 'Results', body: 'Played matches, newest first.' },
     'chrome.navCompetitions': { title: 'Competitions', body: 'Club admins: set up competitions, choose who plays and make the fixtures.' },
     'chrome.navPlayers': { title: 'Players', body: 'Club admins: the club\'s list of players.' },
+    'chrome.navFees': { title: 'Entry fees', body: 'Club admins: who has paid each competition\'s entry fee.' },
 
     /* ---------- standings, fixtures, results ---------- */
     'standings.comp': { title: 'Competition', body: 'Choose which league to show. Knockouts have no table: see them on the Fixtures page.' },
@@ -221,7 +226,20 @@ window.AlexHelpCatalog = {
     'comps.stages': { title: 'Knockout stage', body: 'Knockouts that follow on from this league. Each is a competition of its own, with its own players and draw, and counts against the competition limit.' },
     'comps.stageAdd': { title: 'Add knockout stage', body: 'Start a knockout linked to this league, with the league\'s game, match length and handicap setting filled in. Then tick its players and make the draw.' },
     'comps.stageParent': { title: 'League', body: 'The league this knockout is a stage of. Tap to manage the league.' },
-    'comps.notes': { title: 'Notes', body: 'Anything players should know, such as the entry fee or the prize.' },
+    'comps.notes': { title: 'Notes', body: 'Anything players should know, such as the prize or how to pay.' },
+    'comps.entryFee': { title: 'Entry fee', body: 'Optional. The fee for each player, in the club\'s currency. Track who has paid on the Entry fees page. Leave it blank for no fee.' },
+    'comps.minTopBreak': { title: 'Smallest break to list', body: 'Snooker only. Top Breaks lists this competition\'s breaks of at least this size, for example 25. 0 lists every break. Breaks below it are still recorded with each result.' },
+    'fees.comp': { title: 'Competition', body: 'The competition whose entry fees are shown.' },
+    'fees.totals': { title: 'Totals', body: 'How many entrants have paid, and the amount collected out of the amount due (the fee times the number of entrants).' },
+    'fees.unpaid': { title: 'Unpaid only', body: 'Show only the entrants who haven\'t paid yet.' },
+    'fees.list': { title: 'Entrants', body: 'Every player in the competition, with what is recorded about their fee. "Left" marks a player no longer in the competition who has a payment or note recorded.' },
+    'fees.paid': { title: 'Paid', body: 'Tick to record a payment of the competition\'s fee today. Untick to clear the payment (you are asked first).' },
+    'fees.details': { title: 'Details', body: 'Record or change the amount, the date, how it was paid, who paid and a note.' },
+    'fees.amount': { title: 'Amount', body: 'What was paid. It starts at the competition\'s fee.' },
+    'fees.paidOn': { title: 'Date paid', body: 'The day the fee was paid. It starts at today.' },
+    'fees.method': { title: 'How', body: 'Cash, bank transfer, card, online or other. Optional.' },
+    'fees.paidBy': { title: 'Paid by', body: 'Who paid, when it wasn\'t the player: another player, or someone else by name.' },
+    'fees.note': { title: 'Note', body: 'Anything to remember, up to 300 characters. A note is kept even when the fee isn\'t paid.' },
     'comps.groupAdd': { title: 'Add group', body: 'Split the league into groups (divisions). Each group has its own fixtures and table.' },
     'comps.groupRename': { title: 'Rename', body: 'Change the group\'s name.' },
     'comps.groupDelete': { title: 'Delete group', body: 'Remove an empty group. Move its players to another group first.' },

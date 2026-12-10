@@ -1,6 +1,6 @@
 # Features from ierne-snooker and CrossGuns, and a standings review
 
-Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. Phase D built 10 Dec 2026. Phase E built 10 Dec 2026 (migration `alex_previous_rules_min_break`). Phase F not started. Keep this plan in step with the code as items are built.
+Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. Phase D built 10 Dec 2026. Phase E built 10 Dec 2026 (migration `alex_previous_rules_min_break`). Phase F built 10 Dec 2026 (migration `alex_entry_fees_comp_min_break`), with item 12's minimum break moved to each competition. Every item of this plan is built except item 16. Keep this plan in step with the code as items are built.
 
 This plan comes from a review of `../ierne-snooker` and `../PubliiCrossguns` for features that Alex lacks (10 Dec 2026). The owner chose which ones to build. Item numbers are the review's, so some are missing:
 
@@ -45,7 +45,7 @@ The owner accepted every default (10 Dec 2026).
 1. **Item S:** how should a shared place show? Default: `3=` on every tied row, and the tied players listed by name (only to set the order on screen; it doesn't rank them).
 2. **Item 2:** should a linked knockout be able to take its players from the league table (for example the top 2 of each group)? Default: not in this round. The club admin ticks the players, as for any knockout. Taking them from the table is a possible follow-up.
 3. **Item 8:** can everyone who has the club link see the player page, as with the other club pages? Default: yes.
-4. **Item 12:** should the minimum break be set per club or per competition? Default: per club.
+4. **Item 12:** should the minimum break be set per club or per competition? Default: per club. **Answer (10 Dec 2026): per competition.** Built per club in Phase E, then moved in Phase F.
 5. **Item 15:** who can see entry fees? Default: club admins and the main admin only. Which currency? Default: a per-club currency symbol, € unless changed.
 
 ---
@@ -301,6 +301,8 @@ CrossGuns lists only breaks of 25 or more. In Alex it becomes a choice.
 - Top Breaks says "Breaks of 25 or more" when it is set.
 - Per club, unless question 4 says per competition.
 
+**As built (Phase F):** per competition, as question 4's answer asked. `competitions.min_top_break` is set in the competition dialog (snooker only), and `getTopBreaks` checks each break against its own competition, so a league's knockout stage keeps its own minimum. The Top Breaks note says "Breaks of 50 or more." when every competition listed shares one minimum, and names each competition's minimum when they differ. Phase E's `clubs.min_top_break` was copied to the club's competitions and is no longer read. Dropping the column was declined twice when applying the migration, so it is still there; drop it in a later migration.
+
 **Files:** migration, `clubs.ts`, `stats.ts`, `club-settings.js` / `.html`, `top-breaks.js`, `help-catalog.js`, `docs/API.md`. **Size:** S.
 
 ---
@@ -337,6 +339,13 @@ ierne planned this (its `docs/plans/feedback-2026-12-10.md` item 3) and hasn't b
 
    It goes in the menu as `nav-club-admin`, in `CLUB_ADMIN_LINKS`, and in `main.js` `PAGES`. Only club admins and the main admin can see it (question 5).
 6. **Players and Competitions:** no changes, so a stray tap can't take a player off a competition. This is the reason ierne gave for a separate page.
+
+**As built:**
+- The Paid tick asks before it clears a recorded payment. Details opens the dialog; "Paid by" picks another player or "Someone else…" with a name.
+- Unticking Paid keeps the note; a row with neither payment nor note is removed.
+- A player who leaves the competition keeps their row, marked "Left", while a payment or note is recorded.
+- Totals count entrants only; the amount due is the fee times the number of entrants.
+- The competition's meta line on Competitions shows "Entry €10".
 
 **Files:** migration, `supabase/functions/alex-api/fees.ts` (new), `index.ts`, `competitions.ts`, `clubs.ts`, `fees.html` (new), `assets/js/pages/fees.js` (new), `competitions.js`, `club-settings.js` / `.html`, `components/header.html` (menu, then `node scripts/sync-components.mjs`), `account-session.js`, `main.js`, `style.css`, `help-catalog.js`, `docs/API.md`, `PROJECT_MAP.md`, `sw.js`. **Size:** L.
 

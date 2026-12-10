@@ -107,6 +107,20 @@ export function intOr(v: unknown, fallback: number, min: number, max: number, la
   return n === null ? fallback : n;
 }
 
+/** An amount of money such as "10", "7.5" or "€12.50" as whole cents; null when blank. */
+export function optCents(v: unknown, label = "Amount"): number | null {
+  if (typeof v === "number") v = String(v);
+  const s = str(v).replace(/^[^\d.,-]+/, "").replace(",", ".");
+  if (!s) return null;
+  if (!/^\d{1,7}(\.\d{1,2})?$/.test(s)) throw new ApiError(`${label} must be an amount such as 10 or 7.50`);
+  return Math.round(Number(s) * 100);
+}
+
+/** Cents as an amount for the page (10.5 for 1050); null stays null. */
+export function amountOut(cents: number | null | undefined): number | null {
+  return cents === null || cents === undefined ? null : cents / 100;
+}
+
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function optDate(v: unknown, label = "Date"): string | null {

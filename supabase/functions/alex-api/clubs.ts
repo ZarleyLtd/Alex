@@ -27,7 +27,7 @@ export type ClubRow = {
   rules: string | null;
   previous_rules: string | null;
   previous_rules_until: string | Date | null;
-  min_top_break: number;
+  currency: string;
   player_results: boolean;
   result_window_hours: number;
   status: string;
@@ -126,7 +126,7 @@ function clubOut(club: ClubRow, used?: { competitions: number; players: number }
     rules: club.rules || "",
     previousRules: club.previous_rules || "",
     previousRulesUntil: dayText(club.previous_rules_until),
-    minTopBreak: club.min_top_break ?? 0,
+    currency: club.currency || "€",
     playerResults: club.player_results,
     resultWindowHours: club.result_window_hours,
     status: club.status,
@@ -260,7 +260,7 @@ export async function updateClubSettings(sql: Sql, actor: Actor | null, clubId: 
     rules: optText(data.rules, 20000),
     player_results: data.playerResults === undefined ? club.player_results : bool(data.playerResults),
     result_window_hours: intOr(data.resultWindowHours, club.result_window_hours, 0, 720, "Result window"),
-    min_top_break: intOr(data.minTopBreak, club.min_top_break ?? 0, 0, 147, "Minimum break"),
+    currency: data.currency === undefined ? club.currency || "€" : optText(data.currency, 3) || "€",
   };
   // Previous rules: keepPreviousRules files the rules being replaced (when they change);
   // removePreviousRules drops what was kept.
