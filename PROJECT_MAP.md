@@ -32,6 +32,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
 | `docs/plans/feedback-<date>.md` | Work packages written by the shared `feedback-review` skill from the reports |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
+| `prototypes/hat-tip-photo.html` | Prototype of the hat-tip redrawn after a photo of Alex (feedback-2026-12-10 item 1), with the current one for comparison |
 
 ## Frontend
 

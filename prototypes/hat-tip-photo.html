@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Alex: hat-tip redraw prototype</title>
+<!-- Prototype for feedback-2026-12-10 item 1 (Stage A). An original cartoon drawn after the features in a photo
+     of Alex (feathered side-swept hair, narrow face, crinkly grin); not traced. The app is unchanged:
+     the current cartoon below comes from the live assets/js/components/hat-tip.js for comparison. -->
+<link rel="stylesheet" href="../assets/css/hat-tip.css">
+<style>
+  :root { --brass: #c9a227; --ivory: #f4f1ea; }
+  body { margin: 0; background: #0b1a12; color: var(--ivory); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font: 700 22px/1.2 Georgia, "Times New Roman", serif; margin: 0; }
+  .intro { padding: 16px; max-width: 760px; margin: 0 auto; }
+  .intro p { opacity: .8; font-size: 14px; margin: 6px 0 0; }
+  .mock-header {
+    display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+    background: linear-gradient(#5a2716, #3b170c); border-bottom: 3px solid var(--brass);
+  }
+  .mock-header .wordmark { font: 700 26px/1 Georgia, "Times New Roman", serif; letter-spacing: .04em; }
+  .mock-header .hat { width: 42px; height: 42px; }
+  .mock-header small { margin-left: auto; opacity: .7; font-size: 12px; }
+  .compare { display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; padding: 24px 16px; }
+  .compare figure { margin: 0; text-align: center; }
+  .compare .hero { width: min(300px, 80vw); }
+  .compare figcaption { margin-top: 8px; font-size: 14px; opacity: .8; }
+  .controls { text-align: center; padding: 0 16px 24px; }
+  .controls button {
+    font: inherit; padding: 10px 22px; border-radius: 999px; border: 2px solid var(--brass);
+    background: #3b170c; color: var(--ivory); cursor: pointer;
+  }
+  .controls p { font-size: 13px; opacity: .7; }
+  .mock-footer { text-align: center; padding: 18px; background: #111; font-size: 14px; }
+  .mock-footer img { height: 22px; vertical-align: middle; }
+
+  /* New parts of the redraw: eye crinkles and crescent lids fade in with the grin. */
+  .hat-tip .crinkle { opacity: 0; }
+  .hat-tip.play .crinkle { animation: ht-grin var(--dur) linear both; }
+</style>
+</head>
+<body>
+
+<header class="mock-header">
+  <span class="hat" data-new="h"></span>
+  <span class="wordmark">Alex</span>
+  <span class="hat" data-hat-tip="hero"></span>
+  <small>header size: new · current</small>
+</header>
+
+<div class="intro">
+  <h1>Hat-tip redraw: prototype</h1>
+  <p>Face and hair redrawn after the photo sent with the report: lighter, feathered hair with a side-swept fringe over the ears,
+     a slimmer face with a pointed chin, and a crinkly grin. The hat, the hat tip, the wink and the match dress are as before.
+     Tap either cartoon to replay it.</p>
+</div>
+
+<div class="compare">
+  <figure>
+    <div class="hero" data-new="hero"></div>
+    <figcaption>New</figcaption>
+  </figure>
+  <figure>
+    <div class="hero" data-hat-tip="hero"></div>
+    <figcaption>Current (in the app)</figcaption>
+  </figure>
+</div>
+
+<div class="controls">
+  <button type="button" id="replay">Replay both</button>
+  <p>With reduced motion turned on, both stay on the still frame.</p>
+</div>
+
+<footer class="mock-footer">Created by <img src="../assets/icons/jpLogo-animated.svg" alt="JP"></footer>
+
+<script src="../assets/js/components/hat-tip.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var HAIR = '#8a5a34', HAIR_DARK = '#6b4226', HAIR_LIGHT = '#b47f4e';
+  var SKIN = '#f0c3a0', SKIN_LINE = '#d29572', CREASE = '#c98a66';
+
+  function newSvg(s) {
+    return '' +
+      '<svg class="hat-tip" viewBox="0 0 400 400" role="img" aria-label="Alex tips his hat. Tap to replay." tabindex="0" focusable="true">' +
+      '<defs>' +
+      '<radialGradient id="nt-baize-' + s + '" cx="50%" cy="42%" r="62%"><stop offset="0" stop-color="#22914f"/><stop offset="1" stop-color="#083d22"/></radialGradient>' +
+      '<linearGradient id="nt-rim-' + s + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e2c25a"/><stop offset="1" stop-color="#8a6a14"/></linearGradient>' +
+      '<clipPath id="nt-clip-' + s + '"><circle cx="200" cy="200" r="186"/></clipPath>' +
+      '</defs>' +
+      '<circle cx="200" cy="200" r="198" fill="url(#nt-rim-' + s + ')"/>' +
+      '<circle cx="200" cy="200" r="190" fill="#3b170c"/>' +
+      '<g clip-path="url(#nt-clip-' + s + ')">' +
+      '<rect width="400" height="400" fill="url(#nt-baize-' + s + ')"/>' +
+      '<g class="swirl" fill="none" stroke="#fff" stroke-linecap="round">' +
+      '<path d="M200,58 A142,142 0 0 1 342,200" stroke-width="9"/>' +
+      '<path d="M200,342 A142,142 0 0 1 58,200" stroke-width="9"/>' +
+      '<path d="M200,96 A104,104 0 0 1 304,200" stroke-width="6"/>' +
+      '<path d="M200,304 A104,104 0 0 1 96,200" stroke-width="6"/>' +
+      '</g>' +
+      // Torso: unchanged match dress
+      '<path d="M30,400 C40,345 110,318 200,314 C290,318 360,345 370,400 Z" fill="#f4f1ea"/>' +
+      '<path d="M86,400 C92,358 122,330 162,318 L200,400 Z" fill="#2b2420"/>' +
+      '<path d="M314,400 C308,358 278,330 238,318 L200,400 Z" fill="#2b2420"/>' +
+      '<circle cx="187" cy="374" r="3.5" fill="#c9a227"/>' +
+      '<circle cx="213" cy="374" r="3.5" fill="#c9a227"/>' +
+      '<path d="M184,262 L183,318 C192,324 208,324 217,318 L216,262 Z" fill="#e2ad88"/>' +
+      '<path d="M180,306 L160,326 L196,322 Z" fill="#fff" stroke="#d9d2c3" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M220,306 L240,326 L204,322 Z" fill="#fff" stroke="#d9d2c3" stroke-width="1.5" stroke-linejoin="round"/>' +
+      '<path d="M200,320 L176,309 L178,333 Z M200,320 L224,309 L222,333 Z" fill="#b3202a"/>' +
+      '<rect x="194" y="313" width="12" height="14" rx="3" fill="#8a1620"/>' +
+      '<g class="head">' +
+      // Back hair: full feathered crown (seen when the hat lifts), over the ears, to the collar
+      '<path d="M200,122 C150,122 130,154 134,196 C136,222 140,240 146,256 C142,266 136,272 128,276 C140,280 152,274 160,262 L240,262 C248,274 260,280 272,276 C264,272 258,266 254,256 C260,240 264,222 266,196 C270,154 250,122 200,122 Z" fill="' + HAIR + '"/>' +
+      // Collar flicks
+      '<path d="M150,258 C144,270 136,277 124,280 C134,283 146,278 155,266 Z" fill="' + HAIR_DARK + '"/>' +
+      '<path d="M250,258 C256,270 264,277 276,280 C266,283 254,278 245,266 Z" fill="' + HAIR_DARK + '"/>' +
+      // Crown strands and parting (on his right, the viewer's left)
+      '<path d="M176,126 C171,138 169,150 170,162" stroke="' + HAIR_DARK + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M178,132 C200,126 228,132 246,150" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M166,136 C154,146 146,162 144,180" stroke="' + HAIR_LIGHT + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M141,204 C141,224 144,240 149,254 M259,204 C259,224 256,240 251,254" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      // Face: narrower, high cheekbones, pointed chin
+      '<path d="M160,196 C157,222 160,244 170,262 C180,280 192,292 200,293 C208,292 220,280 230,262 C240,244 243,222 240,196 C226,184 174,184 160,196 Z" fill="' + SKIN + '"/>' +
+      '<ellipse cx="174" cy="243" rx="8" ry="4.5" fill="#e8907a" opacity=".3"/>' +
+      '<ellipse cx="226" cy="243" rx="8" ry="4.5" fill="#e8907a" opacity=".3"/>' +
+      // Side hair framing the face, covering the ears
+      '<path d="M162,190 C150,206 148,232 154,258 C158,244 162,226 172,208 Z" fill="' + HAIR + '"/>' +
+      '<path d="M238,190 C250,206 252,232 246,258 C242,244 238,226 228,208 Z" fill="' + HAIR + '"/>' +
+      // Eyes: a little narrowed, smiling
+      '<g class="eye-l">' +
+      '<ellipse cx="182" cy="219" rx="10" ry="5.5" fill="#fff"/>' +
+      '<circle cx="183.5" cy="219.5" r="4.2" fill="#4a3018"/>' +
+      '<circle cx="185.1" cy="218" r="1.3" fill="#fff"/>' +
+      '<path d="M171,218 C177,211.5 188,211.5 193,216" stroke="#2a1a10" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '</g>' +
+      '<g class="eye-r">' +
+      '<ellipse cx="218" cy="219" rx="10" ry="5.5" fill="#fff"/>' +
+      '<circle cx="219.5" cy="219.5" r="4.2" fill="#4a3018"/>' +
+      '<circle cx="221.1" cy="218" r="1.3" fill="#fff"/>' +
+      '<path d="M207,216 C212,211.5 223,211.5 229,218" stroke="#2a1a10" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '</g>' +
+      // Crinkle (with the grin): cheeks push the lower lids up into crescents, crow\'s feet appear
+      '<g class="crinkle">' +
+      '<path d="M170,224 C176,217.5 188,217.5 194,224 L194,227 L170,227 Z" fill="' + SKIN + '"/>' +
+      '<path d="M206,224 C212,217.5 224,217.5 230,224 L230,227 L206,227 Z" fill="' + SKIN + '"/>' +
+      '<path d="M172,222.5 C178,218.5 187,218.5 192,222.5 M208,222.5 C213,218.5 222,218.5 228,222.5" stroke="' + CREASE + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '<path d="M168,216 L162,213 M168,221 L162,224 M232,216 L238,213 M232,221 L238,224" stroke="' + CREASE + '" stroke-width="1.8" fill="none" stroke-linecap="round"/>' +
+      '</g>' +
+      // Fringe: long, swept from the parting across the forehead to the far temple
+      '<path d="M172,146 C204,142 242,158 254,192 C256,208 251,220 243,228 C241,214 235,206 226,204 C212,208 196,210 182,207 C172,205 164,201 158,195 C157,172 162,154 172,146 Z" fill="' + HAIR + '"/>' +
+      '<path d="M176,156 C202,154 232,168 244,194" stroke="' + HAIR_LIGHT + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+      '<path d="M170,172 C196,168 222,178 236,198" stroke="' + HAIR_DARK + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M164,193 C182,193 200,199 216,206" stroke="' + HAIR_DARK + '" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      // Brows
+      '<path class="brow-l" d="M171,207 C178,202 187,202 193,205" stroke="#5a3820" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M207,205 C213,201 222,201 229,206" stroke="#5a3820" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+      // Nose: slim
+      '<path d="M202,216 C202,227 200,234 197,240 C200,244 205,244 208,241" stroke="' + SKIN_LINE + '" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>' +
+      // Smile lines
+      '<path d="M187,247 C182,253 182,259 185,264 M214,245 C219,251 220,257 217,263" stroke="' + SKIN_LINE + '" stroke-width="2" fill="none" stroke-linecap="round" opacity=".5"/>' +
+      // At rest: wide, closed, slightly lopsided grin
+      '<path class="smirk" d="M181,259 C192,268 209,268 222,254 M222,254 L225,251" stroke="#8a4632" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+      // During the tip: the big grin
+      '<g class="grin">' +
+      '<path d="M178,256 C190,275 212,276 226,251 C212,262 192,264 178,256 Z" fill="#6b2f22"/>' +
+      '<path d="M183,259 C194,264 210,263 221,256 L220,260 C208,266 195,267 184,263 Z" fill="#fff"/>' +
+      '</g>' +
+      '</g>' +
+      // Fedora: unchanged
+      '<g class="hat"><g transform="rotate(-5 200 170)">' +
+      '<path d="M106,178 C140,158 260,158 294,178 C288,191 250,194 200,196 C150,194 112,191 106,178 Z" fill="#2b2b30"/>' +
+      '<path d="M112,181 C150,191 250,191 288,181" stroke="#4a4a52" stroke-width="2.5" fill="none" stroke-linecap="round"/>' +
+      '<path d="M142,172 C140,140 146,108 160,96 C170,88 184,86 200,96 C216,86 230,88 240,96 C254,108 260,140 258,172 Z" fill="#34343a"/>' +
+      '<path d="M163,104 C157,122 157,142 162,152 C168,138 170,120 168,104 Z" fill="#26262b"/>' +
+      '<path d="M237,104 C243,122 243,142 238,152 C232,138 230,120 232,104 Z" fill="#26262b"/>' +
+      '<path d="M150,148 C148,130 152,112 160,102" stroke="#55555d" stroke-width="4" fill="none" stroke-linecap="round"/>' +
+      '<path d="M142,150 C170,158 230,158 258,150 L258,170 C230,177 170,177 142,170 Z" fill="#b3202a"/>' +
+      '</g></g>' +
+      // Arm and hand: unchanged
+      '<g class="arm">' +
+      '<path d="M137,204 C126,252 102,332 66,432 L134,442 C150,342 161,262 169,198 Z" fill="#f4f1ea"/>' +
+      '<path d="M160,232 C152,300 140,360 126,432" stroke="#d9d2c3" stroke-width="3" fill="none"/>' +
+      '<path d="M136,206 L169,198 L167,216 L133,224 Z" fill="#e4ddd0"/>' +
+      '<circle cx="151" cy="213" r="3" fill="#c9a227"/>' +
+      '<path d="M133,188 C130,174 145,166 158,170 C169,173 172,186 168,197 C164,208 151,212 142,208 C135,204 134,196 133,188 Z" fill="#f0c3a0" stroke="#c98a66" stroke-width="2"/>' +
+      '<path d="M142,174 C147,181 147,191 143,198 M151,171 C156,179 156,190 152,199 M160,173 C164,180 164,188 161,195" stroke="#c98a66" stroke-width="2" fill="none" stroke-linecap="round"/>' +
+      '</g>' +
+      '</g>' +
+      '</svg>';
+  }
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  var n = 0;
+  var fresh = [];
+  document.querySelectorAll('[data-new]').forEach(function (holder) {
+    n += 1;
+    holder.innerHTML = newSvg('n' + n);
+    var el = holder.querySelector('svg');
+    function play() {
+      if (reducedMotion()) return;
+      el.classList.remove('play');
+      void el.getBoundingClientRect();
+      el.classList.add('play');
+    }
+    el.addEventListener('click', play);
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); }
+    });
+    fresh.push(play);
+  });
+
+  function replayAll() {
+    fresh.forEach(function (play) { play(); });
+    // The current cartoon's own click handler replays it.
+    document.querySelectorAll('[data-hat-tip] svg').forEach(function (svg) {
+      svg.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+  }
+
+  document.getElementById('replay').addEventListener('click', replayAll);
+  setTimeout(replayAll, 600);
+})();
+</script>
+</body>
+</html>
