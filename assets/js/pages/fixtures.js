@@ -28,10 +28,9 @@ var FixturesPage = (function () {
     var show = document.getElementById('show-filter').value;
     var mine = document.getElementById('mine-filter').checked ? League.myPlayerId(club) : '';
     return League.visibleFixtures(data.fixtures || []).filter(function (f) {
-      if (group && f.groupId !== group) return false;
+      if (!League.matchFilter(f, { group: group, mine: mine })) return false;
       if (show === 'open' && (League.hasResult(f) || f.isBye)) return false;
       if (show === 'played' && !League.hasResult(f)) return false;
-      if (mine && f.playerAId !== mine && f.playerBId !== mine) return false;
       return true;
     });
   }

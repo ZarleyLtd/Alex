@@ -5,6 +5,7 @@
 <!-- component:head -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#3b170c">
+<meta name="robots" content="noindex">
 <link rel="icon" href="assets/icons/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="assets/icons/icon-192.png">
 <link rel="manifest" href="manifest.json">
@@ -74,6 +75,7 @@
         <label class="comp-select" data-help="breaks.comp"><span class="visually-hidden">Competition</span><select id="comp-select" class="field__input"></select></label>
       </div>
       <div class="filter-bar">
+        <label class="filter-bar__item" id="group-filter-wrap" hidden data-help="breaks.group"><span>Group</span><select id="group-filter" class="field__input"></select></label>
         <label class="filter-bar__item" data-help="breaks.limit"><span>Show</span><select id="breaks-limit" class="field__input">
           <option value="10">Top 10</option><option value="25" selected>Top 25</option><option value="50">Top 50</option><option value="100">Top 100</option>
         </select></label>

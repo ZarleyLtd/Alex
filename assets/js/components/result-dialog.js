@@ -90,6 +90,19 @@ var ResultDialog = (function () {
     return { scoreA: sa, scoreB: sb };
   }
 
+  /** "Entered by ann, 7 Dec 2026, 20:14" and "Approved by …" or "Awaiting approval", for a played match. */
+  function auditHtml(f) {
+    if (!League.hasResult(f)) return '';
+    var entered = 'Entered' + (f.resultEnteredBy ? ' by ' + f.resultEnteredBy : '') +
+      (f.resultPostedAt ? ', ' + Formatters.formatDateTime(f.resultPostedAt) : '');
+    var approved = f.resultApproved
+      ? 'Approved' + (f.resultApprovedBy ? ' by ' + f.resultApprovedBy : '') +
+        (f.resultApprovedAt ? ', ' + Formatters.formatDateTime(f.resultApprovedAt) : '')
+      : 'Awaiting approval';
+    return '<p class="result-dialog__audit muted small" data-help="result.audit">' +
+      esc(entered) + '<br>' + esc(approved) + '</p>';
+  }
+
   function open(opts) {
     var f = opts.fixture;
     var comp = opts.competition;
@@ -117,6 +130,7 @@ var ResultDialog = (function () {
       '<span class="result-dialog__v" aria-hidden="true">v</span>' +
       stepper('b', f.playerBName, played ? f.scoreB : 0, comp.gameType) +
       '</div>' +
+      auditHtml(f) +
       '<label class="field"><span class="field__label">Date played</span>' +
       '<input class="field__input" name="matchDate" type="date" value="' + esc(f.matchDate || (played ? '' : Formatters.todayIso())) + '" data-help="result.date"></label>' +
       (snooker

@@ -43,6 +43,16 @@ var League = (function () {
     return chosen;
   }
 
+  /**
+   * Whether a fixture passes the list filters shared by Fixtures and Results.
+   * opts: { group: groupId or '', mine: your playerId or '' (only your matches) }
+   */
+  function matchFilter(f, opts) {
+    if (opts.group && f.groupId !== opts.group) return false;
+    if (opts.mine && f.playerAId !== opts.mine && f.playerBId !== opts.mine) return false;
+    return true;
+  }
+
   function isBracket(comp) {
     return !!comp && comp.competitionType !== 'league';
   }
@@ -264,6 +274,7 @@ var League = (function () {
     fixtureRow: fixtureRow,
     handicapText: handicapText,
     bestOfText: bestOfText,
-    scoringText: scoringText
+    scoringText: scoringText,
+    matchFilter: matchFilter
   };
 })();

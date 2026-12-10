@@ -40,13 +40,14 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred) |
 | `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); tap the v or a name to enter a result. No admin buttons: club admins get a Manage fixtures link |
 | `manage-fixtures.html` | Club admin: every match of a competition with Edit; add a league fixture, edit or delete a match, add or edit playoff matches |
-| `results.html` | Played matches, newest first, grouped by date |
+| `results.html` | Played matches, newest first, grouped by date; filters for group (a league with several groups) and My matches |
 | `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures |
 | `players.html` | Club admin: players against the limit; add one or several ("This is me" links a new player to your own account), rename, retire, delete |
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
-| `top-breaks.html` | Highest breaks, whole club or one snooker competition |
+| `top-breaks.html` | Highest breaks, whole club or one snooker competition (a league with several groups adds a group picker) |
 | `handicaps.html` | Handicaps per game type (picker, `?game=`): current and history with reasons for everyone; club admins add, change and delete |
 | `rules.html` | The club's rules |
+| `404.html` | Page not found (GitHub Pages serves it for unknown addresses): back to the last club, or open a club |
 | `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
 | `club-accounts.html` | Club admin: members, roles and who each plays as (link or unlink, yourself included), player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
@@ -54,7 +55,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `master-accounts.html` | Main admin: every account with its clubs; main admin rights, disable or enable, reset codes, add to a club, main admin invites |
 | `manifest.json`, `sw.js` | Installable app: manifest, and a network-first service worker that precaches the shell (bump `alex-shell-vN` when the shell changes) |
 | `assets/icons/` | App icons (`icon.svg`, `icon-192.png`, `icon-512.png`): the hat-tip still on mahogany |
-| `components/` | `head`, `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit), `scripts`; copied into pages by `scripts/sync-components.mjs` |
+| `components/` | `head` (with `robots` noindex: there is no public list of clubs), `header` (wordmark, hat-tip, account chip, help, menu), `footer` (JP credit), `scripts`; copied into pages by `scripts/sync-components.mjs` |
 | `assets/css/style.css` | Theme (baize, mahogany, brass, ivory) and every layout; themes the synced components; loaded last |
 | `assets/css/hat-tip.css` | Hat-tip keyframes |
 | `assets/css/contextual-help.css` | Help hint and popover |
@@ -67,7 +68,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
-| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; scorecard photo and (snooker) breaks, saved as they are added |
+| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
@@ -77,7 +78,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button, screen capture and report dialog. Synced from `cursor-sites-shared/feedback/`; never edit here |
 | `assets/js/config/feedback-config.js` | Alex's settings for the report button: who may report (main admin), sending with `submitFeedback`, the Reports link, and the dialog's Alex classes |
 | `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), synced with the report button and loaded by it on first use |
-| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`) |
+| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`, `not-found`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
 | `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip |

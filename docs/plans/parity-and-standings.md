@@ -1,6 +1,6 @@
 # Features from ierne-snooker and CrossGuns, and a standings review
 
-Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`); the rest not started. Keep this plan in step with the code as items are built.
+Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
 
 This plan comes from a review of `../ierne-snooker` and `../PubliiCrossguns` for features that Alex lacks (10 Dec 2026). The owner chose which ones to build. Item numbers are the review's, so some are missing:
 
@@ -139,7 +139,7 @@ Both apps filter Results by group. Alex's Fixtures page already has filters for 
 
 ### Item 14: Site basics
 
-- **`robots.txt`:** `User-agent: *` / `Disallow: /`. Alex has no public list of clubs, and club pages shouldn't be indexed.
+- **No indexing:** built as `<meta name="robots" content="noindex">` in `components/head.html`, not a `robots.txt`. GitHub Pages serves Alex under `/Alex/`, and crawlers read `robots.txt` only at the domain root, so the file would have done nothing.
 - **`404.html`:**
   - Use the site's components (head, header, footer) and the hat-tip still.
   - Text: "That page isn't here."
@@ -147,7 +147,7 @@ Both apps filter Results by group. Alex's Fixtures page already has filters for 
   - Use relative paths that work under `/Alex/` on GitHub Pages: test the 404 from a nested address.
   - Add it to `scripts/sync-components.mjs` targets if that script lists pages; otherwise it is picked up automatically.
 
-**Files:** `robots.txt`, `404.html`, `PROJECT_MAP.md`. **Size:** S.
+**Files:** `components/head.html` (then sync), `404.html`, `assets/js/pages/not-found.js`, `assets/js/main.js`, `PROJECT_MAP.md`. **Size:** S.
 
 ---
 

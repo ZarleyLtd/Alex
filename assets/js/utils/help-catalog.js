@@ -45,6 +45,10 @@ window.AlexHelpCatalog = {
       title: 'Handicaps',
       body: 'Handicaps per game: a player can have one for snooker and different ones for each kind of pool. Pick the game to see each player\'s handicap now and the history, with the reason for each change. Club admins set handicaps here; competitions marked as handicapped show the one for their game beside the names.'
     },
+    'not-found': {
+      title: 'Page not found',
+      body: 'This address isn\'t a page of the app, often because a link is old or mistyped. Go back to your club, or open a club.'
+    },
     'rules': {
       title: 'Rules',
       body: 'The club\'s rules, written by its club admins in Club settings.'
@@ -93,6 +97,7 @@ window.AlexHelpCatalog = {
     'result.photoRemove': { title: 'Remove photo', body: 'Delete the scorecard photo from this match.' },
     'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
     'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
+    'breaks.group': { title: 'Group', body: 'Show the breaks made in one group of this league, or in every group.' },
     'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
     'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap for one game, from a date, with a reason if you like. Their earlier handicaps stay in the history.' },
     'handicaps.game': { title: 'Game', body: 'Which game\'s handicaps to show. Each game has its own handicaps; the club\'s main game comes first.' },
@@ -144,6 +149,8 @@ window.AlexHelpCatalog = {
     'fixtures.comp': { title: 'Competition', body: 'Choose which competition\'s matches to show.' },
     'fixtures.group': { title: 'Group', body: 'Show one group\'s matches, or every group.' },
     'fixtures.show': { title: 'Show', body: 'All matches, only the ones still to play, or only the played ones.' },
+    'results.group': { title: 'Group', body: 'Show one group\'s results, or every group.' },
+    'results.mine': { title: 'My matches', body: 'Show only your own results. It appears when you are connected as a player in this competition.' },
     'fixtures.mine': { title: 'My matches', body: 'Show only your own matches. It appears when you are connected as a player in this competition.' },
     'fixtures.add': { title: 'Add fixture', body: 'Club admins: add a single league match by hand, for example a rearranged or extra match.' },
     'fixtures.result': { title: 'Result', body: 'Tap the v (or the score, once played) in the list, or either name in the draw, to enter or change the result. A player\'s result waits for an approver; an approver\'s or club admin\'s counts straight away.' },
@@ -162,6 +169,9 @@ window.AlexHelpCatalog = {
     'results.comp': { title: 'Competition', body: 'Choose which competition\'s results to show.' },
     'result.score': { title: 'Score', body: 'Frames (racks in pool) won by each player. Tap the upright rack to add one and the upside-down rack to take one off. The total can\'t be more than the match is best of, and a knockout match needs a winner.' },
     'result.date': { title: 'Date played', body: 'The day the match was played.' },
+    'notFound.club': { title: 'Back to your club', body: 'The Home page of the club this device last opened.' },
+    'notFound.open': { title: 'Open a club', body: 'The start page: open a club by its ID, or one of your clubs.' },
+    'result.audit': { title: 'Who entered it', body: 'Who posted this result and when, and who approved it and when. A result posted by a player shows Awaiting approval until an approver accepts it.' },
     'result.approve': { title: 'Approve', body: 'Approvers: accept the posted result as it is, so it counts in the tables.' },
     'result.clear': { title: 'Clear result', body: 'Removes the score, so the match is unplayed again. A knockout result can\'t be cleared once the next match it feeds has been played.' },
 

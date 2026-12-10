@@ -1,6 +1,7 @@
 /**
  * results.html: a competition's played matches, newest first, grouped by date.
  * Results waiting for approval are marked; whoever may change a result can do so here too.
+ * Filters (shown only when they apply): group, for a league with several groups, and My matches.
  */
 var ResultsPage = (function () {
   'use strict';
@@ -33,6 +34,15 @@ var ResultsPage = (function () {
       box.innerHTML = '<p class="muted">No results yet.</p>';
       return;
     }
+    var opts = {
+      group: document.getElementById('group-filter').value,
+      mine: document.getElementById('mine-filter').checked ? League.myPlayerId(club) : ''
+    };
+    played = played.filter(function (f) { return League.matchFilter(f, opts); });
+    if (!played.length) {
+      box.innerHTML = '<p class="muted">No results fit these filters.</p>';
+      return;
+    }
     played.sort(function (a, b) { return sortKey(a) < sortKey(b) ? 1 : sortKey(a) > sortKey(b) ? -1 : 0; });
     var html = '';
     var current = null;
@@ -48,10 +58,28 @@ var ResultsPage = (function () {
     box.innerHTML = html + '</ul></section>';
   }
 
+  /** Group select for a league with more than one group; My matches when you play in it. */
+  function renderFilters() {
+    var comp = data.competition;
+    var groups = comp && !League.isBracket(comp) ? (data.groups || []) : [];
+    var gsel = document.getElementById('group-filter');
+    var keep = gsel.value;
+    gsel.innerHTML = '<option value="">All groups</option>' + groups.map(function (g) {
+      return '<option value="' + esc(g.groupId) + '"' + (g.groupId === keep ? ' selected' : '') + '>' + esc(g.name) + '</option>';
+    }).join('');
+    var showGroups = groups.length > 1;
+    document.getElementById('group-filter-wrap').hidden = !showGroups;
+    var me = League.myPlayerId(club);
+    var inIt = !!me && (data.fixtures || []).some(function (f) { return f.playerAId === me || f.playerBId === me; });
+    document.getElementById('mine-wrap').hidden = !inIt;
+    if (!inIt) document.getElementById('mine-filter').checked = false;
+    document.getElementById('results-filters').hidden = !showGroups && !inIt;
+  }
+
   function load(compId) {
     League.setCompInQuery(compId);
     return ApiClient.get('getFixtures', compId ? { comp: compId } : null)
-      .then(function (res) { data = res; render(); })
+      .then(function (res) { data = res; renderFilters(); render(); })
       .catch(function (err) {
         document.getElementById('results-body').innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>';
       });
@@ -73,7 +101,10 @@ var ResultsPage = (function () {
       club = r.club;
       var select = document.getElementById('comp-select');
       document.getElementById('results-body').addEventListener('click', onListClick);
-      window.addEventListener(AccountSession.EVENT_NAME, function () { if (data) render(); });
+      ['group-filter', 'mine-filter'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', render);
+      });
+      window.addEventListener(AccountSession.EVENT_NAME, function () { if (data) { renderFilters(); render(); } });
       ApiClient.get('getCompetitions').then(function (res) {
         var chosen = League.fillCompSelect(select, res.competitions || []);
         select.hidden = !chosen;
