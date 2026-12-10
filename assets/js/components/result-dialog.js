@@ -5,6 +5,8 @@
  * Approvers' and club admins' results count at once; a player's waits for approval. The photo
  * and breaks are saved as soon as they are added, apart from the score; onSaved runs when the
  * score is saved, or when the dialog closes after a photo or break changed.
+ * In a handicapped competition each name shows the handicap in force on the date played, and
+ * follows the date field when it changes (the history is loaded once per dialog).
  */
 var ResultDialog = (function () {
   'use strict';
@@ -61,10 +63,10 @@ var ResultDialog = (function () {
     return out + '</svg>';
   }
 
-  function stepper(side, name, value, gameType) {
+  function stepper(side, name, value, gameType, hcHtml) {
     var rack = rackSvg(gameType);
     return '<div class="result-side" data-side="' + side + '">' +
-      '<span class="result-side__name js-side-name">' + esc(name) + '</span>' +
+      '<span class="result-side__name js-side-name">' + esc(name) + '<span class="js-side-hc">' + (hcHtml || '') + '</span></span>' +
       '<div class="result-side__stepper" role="group" aria-label="Score for ' + esc(name) + '" data-help="result.score">' +
       '<button type="button" class="score-rack score-rack--down" data-step="-1">' + rack + '</button>' +
       '<output class="result-side__num" aria-live="polite">' + esc(value) + '</output>' +
@@ -103,6 +105,41 @@ var ResultDialog = (function () {
       esc(entered) + '<br>' + esc(approved) + '</p>';
   }
 
+  /**
+   * Handicapped competition: load the game's handicap history once, then show each side's
+   * handicap as on the date in the form, again whenever the date changes.
+   */
+  function followHandicaps(form, f, comp) {
+    var hist = null;
+    var on = function (pid, date) {
+      var rows = (pid && hist[pid]) || [];
+      for (var i = 0; i < rows.length; i++) if (rows[i].effectiveDate <= date) return rows[i].handicap;
+      return null;
+    };
+    var show = function () {
+      if (!hist) return;
+      var date = form.elements.matchDate.value || Formatters.todayIso();
+      [['a', f.playerAId], ['b', f.playerBId]].forEach(function (s) {
+        var el = form.querySelector('.result-side[data-side="' + s[0] + '"] .js-side-hc');
+        if (el) el.innerHTML = League.handicapValueText(on(s[1], date));
+      });
+    };
+    form.elements.matchDate.addEventListener('change', show);
+    form.elements.matchDate.addEventListener('input', show);
+    ApiClient.get('getHandicaps').then(function (res) {
+      hist = {};
+      // getHandicaps lists the history newest first.
+      (res.handicaps || []).forEach(function (h) {
+        if (h.gameType !== comp.gameType) return;
+        (hist[h.playerId] = hist[h.playerId] || []).push(h);
+      });
+      Object.keys(hist).forEach(function (pid) {
+        hist[pid].sort(function (x, y) { return x.effectiveDate < y.effectiveDate ? 1 : x.effectiveDate > y.effectiveDate ? -1 : 0; });
+      });
+      show();
+    }).catch(function () { /* keep what the fixture brought */ });
+  }
+
   function open(opts) {
     var f = opts.fixture;
     var comp = opts.competition;
@@ -126,9 +163,9 @@ var ResultDialog = (function () {
     var body =
       '<p class="account-dialog__hint">' + esc(notes.join(' ')) + '</p>' +
       '<div class="result-dialog__scores">' +
-      stepper('a', f.playerAName, played ? f.scoreA : 0, comp.gameType) +
+      stepper('a', f.playerAName, played ? f.scoreA : 0, comp.gameType, comp.useHandicaps ? League.sideHandicapText(f, 'a', null) : '') +
       '<span class="result-dialog__v" aria-hidden="true">v</span>' +
-      stepper('b', f.playerBName, played ? f.scoreB : 0, comp.gameType) +
+      stepper('b', f.playerBName, played ? f.scoreB : 0, comp.gameType, comp.useHandicaps ? League.sideHandicapText(f, 'b', null) : '') +
       '</div>' +
       auditHtml(f) +
       '<label class="field"><span class="field__label">Date played</span>' +
@@ -200,6 +237,8 @@ var ResultDialog = (function () {
         name.classList.toggle('is-winner', scores[side] >= toWin && scores[side] > scores[other]);
       });
     }
+
+    if (comp.useHandicaps) followHandicaps(form, f, comp);
 
     form.querySelector('.result-dialog__scores').addEventListener('click', function (ev) {
       var btn = ev.target.closest('[data-step]');

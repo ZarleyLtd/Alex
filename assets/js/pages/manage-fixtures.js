@@ -3,6 +3,8 @@
  * league fixture by hand, change a match's date, length, week or players, delete a match, and
  * add or edit playoff matches (CP-n) in a knockout or double elimination. The public Fixtures
  * page has no admin buttons; this page is where fixtures are managed.
+ * For a knockout or double elimination, a notice says when the draw doesn't add up with the
+ * players ticked for it (drawProblems).
  */
 var ManageFixturesPage = (function () {
   'use strict';
@@ -11,6 +13,7 @@ var ManageFixturesPage = (function () {
   var club = null;
   var data = null;      // getFixtures response
   var roster = null;    // the competition's players, for the fixture dialog
+  var dismissedCheck = ''; // the draw-check text the admin dismissed; shown again when it changes
 
   function find(fixtureId) {
     return (data.fixtures || []).filter(function (f) { return f.fixtureId === fixtureId; })[0] || null;
@@ -50,6 +53,51 @@ var ManageFixturesPage = (function () {
     }).join('');
   }
 
+  /**
+   * What doesn't add up in a draw, as sentences: a player ticked for it who is in no match; a
+   * player placed straight into more than one draw match (winners filled in later rounds, and
+   * playoff matches, don't count); a player placed in a match who isn't ticked for it.
+   */
+  function drawProblems(fixtures, players) {
+    var names = {};
+    var ticked = {};
+    players.forEach(function (p) { names[p.playerId] = p.playerName; ticked[p.playerId] = true; });
+    var seen = {};
+    var placed = {};
+    var outsiders = {};
+    fixtures.forEach(function (f) {
+      var playoff = /^CP-/i.test(f.roundLabel || '');
+      [['a', f.playerAId, f.slotA, f.playerAName], ['b', f.playerBId, f.slotB, f.playerBName]].forEach(function (s) {
+        var pid = s[1];
+        if (!pid) return;
+        seen[pid] = true;
+        if (s[2]) return; // filled from an earlier match's winner or loser
+        if (!ticked[pid]) outsiders[pid] = s[3] || pid;
+        if (!playoff) placed[pid] = (placed[pid] || 0) + 1;
+      });
+    });
+    var out = [];
+    var missing = players.filter(function (p) { return !seen[p.playerId]; }).map(function (p) { return p.playerName; });
+    if (missing.length) out.push(missing.join(', ') + (missing.length === 1 ? ' is' : ' are') + ' ticked for the draw but in no match');
+    var twice = Object.keys(placed).filter(function (pid) { return placed[pid] > 1; }).map(function (pid) { return names[pid] || pid; });
+    if (twice.length) out.push(twice.join(', ') + (twice.length === 1 ? ' is' : ' are') + ' placed in more than one match');
+    var extra = Object.keys(outsiders).map(function (pid) { return outsiders[pid]; });
+    if (extra.length) out.push(extra.join(', ') + (extra.length === 1 ? ' is' : ' are') + ' in a match but not ticked for the draw');
+    return out;
+  }
+
+  function renderDrawCheck() {
+    var box = document.getElementById('draw-check');
+    var comp = data && data.competition;
+    if (!comp || !League.isBracket(comp) || !(data.fixtures || []).length) { box.hidden = true; return; }
+    loadRoster().then(function (players) {
+      var problems = drawProblems(data.fixtures || [], players);
+      var text = problems.length ? 'This draw doesn\'t add up: ' + problems.join('; ') + '.' : '';
+      box.querySelector('.draw-check__text').textContent = text;
+      box.hidden = !text || text === dismissedCheck;
+    }).catch(function () { box.hidden = true; });
+  }
+
   function renderSummary() {
     var comp = data.competition;
     var el = document.getElementById('comp-summary');
@@ -66,6 +114,7 @@ var ManageFixturesPage = (function () {
         data = res;
         renderSummary();
         render();
+        renderDrawCheck();
       })
       .catch(function (err) {
         document.getElementById('manage-body').innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>';
@@ -336,6 +385,11 @@ var ManageFixturesPage = (function () {
         if (!ok) return;
         var select = document.getElementById('comp-select');
         document.getElementById('manage-body').addEventListener('click', onListClick);
+        document.getElementById('draw-check-dismiss').addEventListener('click', function () {
+          var box = document.getElementById('draw-check');
+          dismissedCheck = box.querySelector('.draw-check__text').textContent;
+          box.hidden = true;
+        });
         document.getElementById('fixture-add').addEventListener('click', function () {
           if (data && League.isBracket(data.competition)) openPlayoff(null);
           else openFixtureDialog(null);

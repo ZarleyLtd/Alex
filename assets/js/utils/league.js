@@ -240,8 +240,8 @@ var League = (function () {
     var mine = me && (f.playerAId === me || f.playerBId === me);
     var nameA = f.playerAName || 'TBC';
     var nameB = f.isBye ? 'Bye' : (f.playerBName || 'TBC');
-    var hcA = handicapText(opts.handicaps, f.playerAId);
-    var hcB = handicapText(opts.handicaps, f.playerBId);
+    var hcA = sideHandicapText(f, 'a', opts.handicaps);
+    var hcB = sideHandicapText(f, 'b', opts.handicaps);
     var cls = 'fx' + (played ? ' fx--played' : '') + (mine ? ' fx--mine' : '') + (f.isBye ? ' fx--bye' : '') +
       (played && !f.resultApproved ? ' fx--pending' : '');
     // Where the viewer may enter the result, the v (or the score once played) is the button.
@@ -279,11 +279,27 @@ var League = (function () {
       '</li>';
   }
 
-  /** " (+14)" after a name when the competition shows handicaps and the player has one. */
-  function handicapText(handicaps, playerId) {
-    if (!handicaps || !playerId || handicaps[playerId] === undefined || handicaps[playerId] === null) return '';
-    var n = Number(handicaps[playerId]);
+  /** " +14" after a name for a handicap value; '' for none. */
+  function handicapValueText(v) {
+    if (v === undefined || v === null || v === '') return '';
+    var n = Number(v);
     return ' <span class="hc" title="Handicap">' + (n > 0 ? '+' + n : String(n)) + '</span>';
+  }
+
+  /** " (+14)" after a name when the competition shows handicaps and the player has one (today's). */
+  function handicapText(handicaps, playerId) {
+    if (!handicaps || !playerId) return '';
+    return handicapValueText(handicaps[playerId]);
+  }
+
+  /**
+   * A fixture side's handicap: as on the match date when the server sent it (handicapA/B, in a
+   * handicapped competition), else today's from the handicaps map.
+   */
+  function sideHandicapText(f, which, handicaps) {
+    var key = which === 'a' ? 'handicapA' : 'handicapB';
+    if (f[key] !== undefined) return handicapValueText(f[key]);
+    return handicapText(handicaps, which === 'a' ? f.playerAId : f.playerBId);
   }
 
   /** Score summary in words, e.g. "Best of 5 frames". */
@@ -325,6 +341,8 @@ var League = (function () {
     myPlayerId: myPlayerId,
     fixtureRow: fixtureRow,
     handicapText: handicapText,
+    handicapValueText: handicapValueText,
+    sideHandicapText: sideHandicapText,
     bestOfText: bestOfText,
     scoringText: scoringText,
     matchFilter: matchFilter,

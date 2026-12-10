@@ -39,7 +39,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions; a league's knockout stage shows under its card) |
 | `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred) |
 | `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); tap the v or a name to enter a result. No admin buttons: club admins get a Manage fixtures link |
-| `manage-fixtures.html` | Club admin: every match of a competition with Edit; add a league fixture, edit or delete a match, add or edit playoff matches |
+| `manage-fixtures.html` | Club admin: every match of a competition with Edit; add a league fixture, edit or delete a match, add or edit playoff matches; for a draw, a notice when it doesn't add up with the players ticked for it |
 | `results.html` | Played matches, newest first, grouped by date; filters for group (a league with several groups) and My matches |
 | `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures, and a league's knockout stages (add, or link one in a knockout's edit dialog) |
 | `players.html` | Club admin: players against the limit; add one or several ("This is me" links a new player to your own account), rename, retire, delete |
@@ -68,9 +68,9 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=` (remembered per club), league and knockout-stage links, round headings, fixture rows, who may enter a result, best-of and scoring text |
-| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; scorecard photo and (snooker) breaks, saved as they are added |
+| `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; handicaps as on the date played (handicapped competitions); scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`), the code and what to do; Copy code as well |
-| `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds |
+| `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds; on phones one round at a time, with a round bar (‹ ›) |
 | `assets/js/utils/help-catalog.js` | Contextual help copy (`AlexHelpCatalog`) |
 | `assets/js/components/site-nav.js` | Menu toggle, active item, club name in the header, back to top |
 | `assets/js/components/hat-tip.js` | The hat-tip cartoon (inline SVG) and when it plays |

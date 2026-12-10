@@ -1,6 +1,6 @@
 # Features from ierne-snooker and CrossGuns, and a standings review
 
-Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
+Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. Phase D built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
 
 This plan comes from a review of `../ierne-snooker` and `../PubliiCrossguns` for features that Alex lacks (10 Dec 2026). The owner chose which ones to build. Item numbers are the review's, so some are missing:
 

@@ -7,6 +7,9 @@
  * Bracket.drawLines(container) then draws the connector lines, as in ierne-snooker: from each
  * match to the name it feeds (its "winner of" slot) in a later round. They are redrawn when the
  * window resizes.
+ * On a phone (narrow screen) each draw shows one round at a time: the columns snap into place,
+ * and a bar above names the round in view with ‹ and › to move between rounds (CSS shows the
+ * bar only on narrow screens; the wiring below is shared by every draw on the page).
  */
 var Bracket = (function () {
   'use strict';
@@ -34,7 +37,7 @@ var Bracket = (function () {
     var data = ' data-side="' + which + '"' + (pid ? ' data-pid="' + esc(pid) + '"' : '') +
       (slot && slot.indexOf('wo:') === 0 ? ' data-from="' + esc(slot.slice(3)) + '"' : '') +
       (!slot && pid ? ' data-direct' : '');
-    var inner = '<span class="bx__name">' + esc(name || 'TBC') + League.handicapText(hcs, pid) + '</span>' +
+    var inner = '<span class="bx__name">' + esc(name || 'TBC') + League.sideHandicapText(f, which, hcs) + '</span>' +
       '<span class="bx__score">' + (played ? esc(score) : '') + '</span>';
     // Where the viewer may enter the result, either name is the button.
     if (canEnter) {
@@ -63,11 +66,64 @@ var Bracket = (function () {
   }
 
   function columns(rounds, opts) {
-    return '<div class="bracket" tabindex="0" aria-label="Draw">' + rounds.map(function (r) {
-      return '<div class="bracket__col"><h3 class="bracket__title">' + esc(r.title) + '</h3>' +
+    var nav = rounds.length > 1
+      ? '<div class="bracket-nav" data-help="fixtures.roundNav">' +
+        '<button type="button" class="bracket-nav__btn" data-bracket-step="-1" aria-label="Previous round" disabled>&lsaquo;</button>' +
+        '<span class="bracket-nav__title" aria-live="polite">' + esc(rounds[0].title) + '</span>' +
+        '<button type="button" class="bracket-nav__btn" data-bracket-step="1" aria-label="Next round">&rsaquo;</button></div>'
+      : '';
+    return '<div class="bracket-wrap">' + nav + '<div class="bracket" tabindex="0" aria-label="Draw">' + rounds.map(function (r) {
+      return '<div class="bracket__col" data-title="' + esc(r.title) + '"><h3 class="bracket__title">' + esc(r.title) + '</h3>' +
         '<div class="bracket__matches">' + r.fixtures.map(function (f) { return box(f, opts); }).join('') + '</div></div>';
-    }).join('') + '</div>';
+    }).join('') + '</div></div>';
   }
+
+  /* ---------- round by round on phones ---------- */
+
+  /** Index of the round column nearest the draw's left edge. */
+  function roundInView(bracket) {
+    var cols = bracket.querySelectorAll('.bracket__col');
+    var left = bracket.getBoundingClientRect().left;
+    var best = 0;
+    var bestGap = Infinity;
+    for (var i = 0; i < cols.length; i++) {
+      var gap = Math.abs(cols[i].getBoundingClientRect().left - left);
+      if (gap < bestGap) { bestGap = gap; best = i; }
+    }
+    return best;
+  }
+
+  /** Bring the bar's round name and buttons in line with the round in view. */
+  function syncNav(bracket) {
+    var wrap = bracket.parentNode;
+    var nav = wrap && wrap.querySelector('.bracket-nav');
+    if (!nav) return;
+    var cols = bracket.querySelectorAll('.bracket__col');
+    var i = roundInView(bracket);
+    nav.querySelector('.bracket-nav__title').textContent = cols[i] ? cols[i].getAttribute('data-title') : '';
+    nav.querySelector('[data-bracket-step="-1"]').disabled = i <= 0;
+    nav.querySelector('[data-bracket-step="1"]').disabled = i >= cols.length - 1;
+  }
+
+  document.addEventListener('click', function (ev) {
+    var btn = ev.target.closest('[data-bracket-step]');
+    if (!btn) return;
+    var bracket = btn.closest('.bracket-wrap').querySelector('.bracket');
+    var cols = bracket.querySelectorAll('.bracket__col');
+    var i = Math.max(0, Math.min(cols.length - 1, roundInView(bracket) + Number(btn.getAttribute('data-bracket-step'))));
+    if (!cols[i]) return;
+    var x = cols[i].getBoundingClientRect().left - bracket.getBoundingClientRect().left + bracket.scrollLeft;
+    bracket.scrollTo({ left: x, behavior: 'smooth' });
+  });
+
+  // Swiping the draw: follow the round in view (scroll doesn't bubble, so listen in the capture phase).
+  var navFrame = 0;
+  document.addEventListener('scroll', function (ev) {
+    var el = ev.target;
+    if (!el || !el.classList || !el.classList.contains('bracket')) return;
+    cancelAnimationFrame(navFrame);
+    navFrame = requestAnimationFrame(function () { syncNav(el); });
+  }, true);
 
   function section(title, rounds, opts) {
     if (!rounds.length) return '';

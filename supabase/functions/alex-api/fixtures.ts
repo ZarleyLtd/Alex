@@ -163,35 +163,66 @@ async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; f
   `;
 }
 
-/** Latest handicap per player for one game type, on or before today. */
-async function currentHandicaps(sql: Sql, clubId: string, game: string) {
-  const rows = await sql<{ player_id: string; handicap: number }[]>`
-    select distinct on (player_id) player_id, handicap
+/**
+ * Every handicap of one game type in the club, per player, newest first, and today's date (the
+ * database's), so a fixture can show the handicap in force on its match date.
+ */
+async function handicapHistory(sql: Sql, clubId: string, game: string) {
+  const rows = await sql<{ player_id: string; handicap: number; effective_date: string; today: string }[]>`
+    select player_id, handicap, to_char(effective_date, 'YYYY-MM-DD') as effective_date,
+           to_char(current_date, 'YYYY-MM-DD') as today
       from alex.handicaps
-     where club_id = ${clubId} and game_type = ${game} and effective_date <= current_date
+     where club_id = ${clubId} and game_type = ${game}
      order by player_id, effective_date desc
   `;
-  const out: Record<string, number> = {};
-  for (const r of rows) out[r.player_id] = r.handicap;
-  return out;
+  const byPlayer = new Map<string, { date: string; value: number }[]>();
+  for (const r of rows) {
+    const list = byPlayer.get(r.player_id) ?? [];
+    list.push({ date: r.effective_date, value: r.handicap });
+    byPlayer.set(r.player_id, list);
+  }
+  const today = rows[0]?.today ?? new Date().toISOString().slice(0, 10);
+  /** The handicap in force on a date (YYYY-MM-DD; today when empty), or null when there is none. */
+  const on = (playerId: string | null, date: string | null) => {
+    if (!playerId) return null;
+    const d = date || today;
+    for (const h of byPlayer.get(playerId) ?? []) if (h.date <= d) return h.value;
+    return null;
+  };
+  return { byPlayer, on };
 }
 
 export async function getFixtures(sql: Sql, clubId: string, params: URLSearchParams) {
   const comp = await resolveComp(sql, clubId, params.get("comp"), params.get("competitionType"));
   if (!comp) return { success: true, competition: null, groups: [], fixtures: [] };
-  const [rows, groups, handicaps] = await Promise.all([
+  const [rows, groups, history] = await Promise.all([
     fixtureRows(sql, clubId, { compId: comp.competition_id }),
     sql<{ group_id: string; name: string; display_order: number }[]>`
       select group_id, name, display_order from alex.competition_groups
        where competition_id = ${comp.competition_id} order by display_order, group_id
     `,
-    comp.use_handicaps ? currentHandicaps(sql, clubId, comp.game_type) : Promise.resolve(null),
+    comp.use_handicaps ? handicapHistory(sql, clubId, comp.game_type) : Promise.resolve(null),
   ]);
+  // In a handicapped competition each fixture carries both sides' handicaps as on its match date
+  // (today when it has none); `handicaps` is everyone's handicap today.
+  let handicaps: Record<string, number> | null = null;
+  if (history) {
+    handicaps = {};
+    for (const pid of history.byPlayer.keys()) {
+      const v = history.on(pid, null);
+      if (v !== null) handicaps[pid] = v;
+    }
+  }
   return {
     success: true,
     competition: compOut(comp),
     groups: groups.map((g) => ({ groupId: g.group_id, name: g.name, displayOrder: g.display_order })),
-    fixtures: rows.map(fixtureOut),
+    fixtures: rows.map((r) => {
+      const out = fixtureOut(r);
+      return history
+        ? { ...out, handicapA: history.on(r.player_a_id, r.match_date), handicapB: history.on(r.player_b_id, r.match_date) }
+        : out;
+    }),
     handicaps,
   };
 }
