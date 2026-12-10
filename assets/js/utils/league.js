@@ -220,6 +220,12 @@ var League = (function () {
     return me.playerId === f.playerAId || me.playerId === f.playerBId;
   }
 
+  /** A player's name as a link to their player page. */
+  function playerLink(playerId, name) {
+    if (!playerId) return esc(name);
+    return '<a class="player-link" href="' + esc(AppConfig.pageUrl('player.html', { player: playerId })) + '" data-help="chrome.playerLink">' + esc(name) + '</a>';
+  }
+
   function myPlayerId(club) {
     var me = club && AccountSession.playerFor(club.clubId);
     return me ? me.playerId : '';
@@ -346,6 +352,7 @@ var League = (function () {
     bestOfText: bestOfText,
     scoringText: scoringText,
     matchFilter: matchFilter,
+    playerLink: playerLink,
     stagesOf: stagesOf,
     isFinished: isFinished,
     linkedCompsHtml: linkedCompsHtml

@@ -32,7 +32,7 @@ var StandingsPage = (function () {
       var diff = r.frameDiff > 0 ? '+' + r.frameDiff : String(r.frameDiff);
       return '<tr' + (r.playerId === me ? ' class="is-me"' : '') + '>' +
         '<td class="st__pos' + ((r.position || i + 1) === 1 ? ' st__pos--top' : '') + '"' + (r.tied ? ' title="Level: shares this place"' : '') + '>' + posText(r, i) + '</td>' +
-        '<th class="st__name" scope="row">' + esc(r.playerName) + (r.unapproved ? '<span class="st__pending" title="Includes results awaiting approval">*</span>' : '') + '</th>' +
+        '<th class="st__name" scope="row">' + League.playerLink(r.playerId, r.playerName) + (r.unapproved ? '<span class="st__pending" title="Includes results awaiting approval">*</span>' : '') + '</th>' +
         '<td>' + r.played + '</td><td>' + r.won + '</td>' + (anyDrawn ? '<td>' + r.drawn + '</td>' : '') + '<td>' + r.lost + '</td>' +
         '<td class="st__wide">' + r.framesFor + '</td><td class="st__wide">' + r.framesAgainst + '</td>' +
         '<td>' + diff + '</td><td class="st__pts">' + r.points + '</td></tr>';

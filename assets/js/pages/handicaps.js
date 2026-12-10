@@ -55,7 +55,7 @@ var HandicapsPage = (function () {
       ? '<section class="card standings"><div class="table-scroll"><table class="st"><thead><tr>' +
         '<th class="st__name" scope="col">Player</th><th scope="col" class="st__pts">Handicap</th><th scope="col">Since</th></tr></thead><tbody>' +
         cur.map(function (h) {
-          return '<tr' + (h.playerId === me ? ' class="is-me"' : '') + '><th class="st__name" scope="row">' + esc(h.playerName) + '</th>' +
+          return '<tr' + (h.playerId === me ? ' class="is-me"' : '') + '><th class="st__name" scope="row">' + League.playerLink(h.playerId, h.playerName) + '</th>' +
             '<td class="st__pts">' + esc(signed(h.handicap)) + '</td><td>' + esc(Formatters.formatDate(h.effectiveDate)) + '</td></tr>';
         }).join('') + '</tbody></table></div></section>'
       : '<p class="muted">No ' + esc(label) + ' handicaps set.</p>';

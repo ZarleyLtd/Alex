@@ -28,7 +28,7 @@ var TopBreaksPage = (function () {
       '<th scope="col">Date</th></tr></thead><tbody>' +
       list.map(function (b, i) {
         return '<tr' + (b.playerId === me ? ' class="is-me"' : '') + '><td class="st__pos">' + (i + 1) + '</td>' +
-          '<th class="st__name" scope="row">' + esc(b.playerName) + '</th>' +
+          '<th class="st__name" scope="row">' + League.playerLink(b.playerId, b.playerName) + '</th>' +
           '<td class="st__pts">' + esc(b.value) + '</td>' +
           '<td class="st__name st__wide">' + esc(b.opponentName) + '</td>' +
           (all ? '<td class="st__name st__wide">' + esc(b.compName) + '</td>' : '') +
@@ -88,6 +88,9 @@ var TopBreaksPage = (function () {
       if (!r.ok) return;
       club = r.club;
       var select = document.getElementById('comp-select');
+      var min = document.getElementById('breaks-min');
+      min.textContent = club.minTopBreak ? 'Breaks of ' + club.minTopBreak + ' or more.' : '';
+      min.hidden = !club.minTopBreak;
       ApiClient.get('getCompetitions', { archived: 1 }).then(function (res) {
         allComps = res.competitions || [];
         var snooker = allComps.filter(function (c) { return c.gameType === 'snooker'; });

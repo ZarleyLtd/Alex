@@ -46,9 +46,10 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
 | `top-breaks.html` | Highest breaks, whole club or one snooker competition (a league with several groups adds a group picker; a league with a knockout stage adds Include the knockout) |
 | `handicaps.html` | Handicaps per game type (picker, `?game=`): current and history with reasons for everyone; club admins add, change and delete |
-| `rules.html` | The club's rules |
+| `rules.html` | The club's rules: `## ` lines become sections that open and close (Open all / Close all); `?previous=1` shows the previous rules |
+| `player.html` | One player (`?player=<id>`), reached from names on Standings, Top Breaks, Handicaps, Players and the account menu's My page: competitions with record and place, matches to play and played, best breaks, handicaps |
 | `404.html` | Page not found (GitHub Pages serves it for unknown addresses): back to the last club, or open a club |
-| `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules, player results and the change window |
+| `club-settings.html` | Club admin: short name, venue, contact, default game, notes, rules (keep or remove the previous rules), player results, the change window and the minimum break for Top Breaks |
 | `club-accounts.html` | Club admin: members, roles and who each plays as (link or unlink, yourself included), player and helper invite codes, reset codes, remove from club, cancel codes |
 | `master-clubs.html` | Main admin: clubs with usage against limits, create/edit (limits, default game, status, hero picker and upload), first club admin invite, delete |
 | `feedback.html` | Reports: bugs and ideas sent with the report button. Reporters see their own with status and note; the main admin sees all, opens one (pictures, captured details, Open this page) and sets status and a reply, or deletes it; the plan pointer is filled in by the review skill |
@@ -78,7 +79,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/components/feedback-report.js`, `assets/css/feedback-report.css` | Feedback reports: the floating button, screen capture and report dialog. Synced from `cursor-sites-shared/feedback/`; never edit here |
 | `assets/js/config/feedback-config.js` | Alex's settings for the report button: who may report (main admin), sending with `submitFeedback`, the Reports link, and the dialog's Alex classes |
 | `assets/js/vendor/modern-screenshot.js` | Screenshot library (MIT), synced with the report button and loaded by it on first use |
-| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`, `not-found`) |
+| `assets/js/pages/*.js` | One module per page (`home`, `standings`, `fixtures`, `results`, `competitions`, `players`, `approvals`, `top-breaks`, `handicaps`, `rules`, `club-settings`, `club-accounts`, `manage-fixtures`, `master-clubs`, `master-accounts`, `feedback`, `not-found`, `player`) |
 | `assets/js/main.js` | Router |
 | `assets/images/heroes/` | Hero library (original SVG illustrations) |
 | `assets/images/alex-hat-tip.svg` | Still frame of the hat-tip |

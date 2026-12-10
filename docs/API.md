@@ -44,7 +44,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | Action | Params | Returns |
 |---|---|---|
 | `ping` | | `{ service }` |
-| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
+| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, previousRules, previousRulesUntil, minTopBreak, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
 | `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount` (every fixture row), `matchCount` (those that will be played: no byes, and the `GF-R` rematch only once the grand final is won by B) and `playedCount` |
 | `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
 | `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
@@ -53,7 +53,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `getPlayerFixtures` | `playerId` | `fixtures[]` with `compName`, across competitions that aren't archived |
 | `getBreaksForFixture` | `fixtureId` | `breaks[]: { breakId, playerId, value }` |
 | `getStandings` | optional `comp` (default: first current league) | `competition`, `groups[]: { groupId, name, rows[] }`; row: `{ playerId, playerName, played, won, lost, drawn, framesFor, framesAgainst, frameDiff, points, unapproved, position, tied }`, already in tiebreak order (points, frame difference, head-to-head among the tied players, applied again within any set still level). Players still level share a `position` and have `tied: true`; they are listed by name only for a stable order |
-| `getTopBreaks` | optional `comp`, `group`, `withStages=1` (a league: also its knockout stages; ignored with `group`), `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club |
+| `getTopBreaks` | optional `comp`, `group`, `withStages=1` (a league: also its knockout stages; ignored with `group`), `player` (one player's breaks), `limit` (≤200, default 25) | `breaks[]: { breakId, fixtureId, playerId, playerName, value, compId, compName, groupId, stage, roundLabel, matchDate, opponentName }`. Without `comp`: the whole club. Breaks under the club's `minTopBreak` are left out (they are still recorded) |
 | `getHandicaps` | | `handicaps[]` (history, newest first) and `latest[]` (current per player and game type): `{ handicapId, playerId, playerName, active, gameType, handicap, effectiveDate, reason, setBy }`. Handicaps are per game type |
 
 **Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts, startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
@@ -103,7 +103,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteClub` | main admin | `clubId, confirm` (= the club ID). Deletes everything, including photos |
 | `uploadClubHero` | main admin | `clubId, base64, mimeType` (≤1 MB) → `heroUrl`. An upload wins over `heroKey` |
 | `removeClubHero` | main admin | `clubId` |
-| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720)` |
+| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720), minTopBreak (0–147, 0 lists every break)`; `keepPreviousRules: true` copies the old rules and today's date to the previous rules when the rules change; `removePreviousRules: true` clears them |
 
 ### Players, competitions, groups
 

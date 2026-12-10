@@ -1,6 +1,6 @@
 # Features from ierne-snooker and CrossGuns, and a standings review
 
-Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. Phase D built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
+Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. Phase D built 10 Dec 2026. Phase E built 10 Dec 2026 (migration `alex_previous_rules_min_break`). Phase F not started. Keep this plan in step with the code as items are built.
 
 This plan comes from a review of `../ierne-snooker` and `../PubliiCrossguns` for features that Alex lacks (10 Dec 2026). The owner chose which ones to build. Item numbers are the review's, so some are missing:
 
@@ -253,6 +253,8 @@ There is no page for one player. `getPlayerComps` and `getPlayerFixtures` exist 
    - the current handicap per game type, with history.
 
    Archived competitions are summed up in one "Earlier competitions" line, or left out. Pick when building.
+
+   **As built:** no new action. The page uses the existing reads (`getPlayers`, `getPlayerComps`, `getPlayerFixtures`, `getCompetitions`, `getHandicaps`, `getStandings` per league) and a new `player` filter on `getTopBreaks`. Archived competitions are left out. The header shows a "You" badge for your own player and "Retired" for one who isn't active. Matches are split into Still to play and Played, and tapping a row opens the result dialog as on Fixtures. The handicap history shows only when there has been a change.
 2. **Page `player.html?club=&player=`** (`assets/js/pages/player.js`, added to `main.js` `PAGES`):
    - Header: name and "Plays as you" when it's your own player.
    - Sections: competitions, recent matches (tap to open the result, read-only unless you may edit it), breaks (snooker only), handicaps.

@@ -27,7 +27,8 @@
     { root: 'master-clubs-root', module: 'MasterClubsPage' },
     { root: 'master-accounts-root', module: 'MasterAccountsPage' },
     { root: 'feedback-root', module: 'FeedbackPage' },
-    { root: 'not-found-root', module: 'NotFoundPage' }
+    { root: 'not-found-root', module: 'NotFoundPage' },
+    { root: 'player-root', module: 'PlayerPage' }
   ];
 
   function start() {

@@ -45,13 +45,17 @@ window.AlexHelpCatalog = {
       title: 'Handicaps',
       body: 'Handicaps per game: a player can have one for snooker and different ones for each kind of pool. Pick the game to see each player\'s handicap now and the history, with the reason for each change. Club admins set handicaps here; competitions marked as handicapped show the one for their game beside the names.'
     },
+    'player': {
+      title: 'Player',
+      body: 'One player in this club: the competitions they play in, with their record and place in each league, their matches still to play and played, their best breaks and their handicaps. Tap a name on Standings, Top breaks or Handicaps to get here.'
+    },
     'not-found': {
       title: 'Page not found',
       body: 'This address isn\'t a page of the app, often because a link is old or mistyped. Go back to your club, or open a club.'
     },
     'rules': {
       title: 'Rules',
-      body: 'The club\'s rules, written by its club admins in Club settings.'
+      body: 'The club\'s rules, written by its club admins in Club settings. Rules in sections open and close one by one; when the club replaced its rules and kept the old ones, Previous rules links to them.'
     },
     'club-settings': {
       title: 'Club settings',
@@ -98,6 +102,7 @@ window.AlexHelpCatalog = {
     'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
     'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
     'breaks.withStages': { title: 'Include the knockout', body: 'Also list the breaks made in this league\'s knockout stage. It is greyed out while one group is picked, because the knockout has no groups.' },
+    'breaks.min': { title: 'Smallest break', body: 'The club lists only breaks of at least this size. Smaller breaks are still recorded with the result. Club admins set it in Club settings.' },
     'breaks.group': { title: 'Group', body: 'Show the breaks made in one group of this league, or in every group.' },
     'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
     'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap for one game, from a date, with a reason if you like. Their earlier handicaps stay in the history.' },
@@ -118,7 +123,13 @@ window.AlexHelpCatalog = {
     'settings.venue': { title: 'Venue', body: 'Where the club plays, shown under the club\'s name on Home.' },
     'settings.contact': { title: 'Contact', body: 'How to reach the club, shown on Home.' },
     'settings.notes': { title: 'Notes', body: 'News or information for the Home page.' },
-    'settings.rules': { title: 'Rules', body: 'The club\'s rules, shown on the Rules page.' },
+    'settings.rules': { title: 'Rules', body: 'The club\'s rules, shown on the Rules page. A line starting with ## and a space starts a section (for example ## Fees); on the Rules page each section opens and closes on its own.' },
+    'settings.keepPrevious': { title: 'Keep previous rules', body: 'When you save changed rules, keep the old ones as Previous rules, dated today, with a link from the Rules page. Only the last replaced rules are kept.' },
+    'settings.removePrevious': { title: 'Remove previous rules', body: 'Delete the kept previous rules. The Rules page stops linking to them.' },
+    'settings.minTopBreak': { title: 'Smallest break to list', body: 'Top Breaks lists only breaks of at least this size, for example 25. 0 lists every break. Breaks below it are still recorded with each result.' },
+    'rules.toggle': { title: 'Open all', body: 'Open every section of the rules, or close them all again.' },
+    'rules.section': { title: 'Section', body: 'Tap the heading to open or close it. Tapping the text of an open section closes it too.' },
+    'rules.previous': { title: 'Previous rules', body: 'The rules the club used before the current ones, kept when they were replaced.' },
     'settings.playerResults': { title: 'Players post results', body: 'When on, a connected player can post the result of their own match; it waits for an approver. When off, only approvers and club admins enter results.' },
     'settings.window': { title: 'Hours to change', body: 'How long the two players can still change a result after it is first posted. After that, only approvers and club admins can.' },
     'settings.save': { title: 'Save settings', body: 'Save every change on this page.' },
@@ -173,6 +184,13 @@ window.AlexHelpCatalog = {
     'results.comp': { title: 'Competition', body: 'Choose which competition\'s results to show.' },
     'result.score': { title: 'Score', body: 'Frames (racks in pool) won by each player. Tap the upright rack to add one and the upside-down rack to take one off. The total can\'t be more than the match is best of, and a knockout match needs a winner.' },
     'result.date': { title: 'Date played', body: 'The day the match was played.' },
+    'chrome.playerLink': { title: 'Player', body: 'Open this player\'s page: their competitions, matches, breaks and handicaps.' },
+    'player.comps': { title: 'Competitions', body: 'The competitions this player is in that aren\'t archived, with their record and, in a league, their place in the group.' },
+    'player.toPlay': { title: 'Still to play', body: 'This player\'s matches without a result, soonest first. Where you may enter the result, tap the v.' },
+    'player.played': { title: 'Played', body: 'This player\'s results, newest first.' },
+    'player.breaks': { title: 'Best breaks', body: 'This player\'s highest breaks across the club (from the club\'s smallest listed break up).' },
+    'player.handicaps': { title: 'Handicaps', body: 'This player\'s handicap now for each game, and every change with its date and reason.' },
+    'players.view': { title: 'View', body: 'Open this player\'s page: competitions, matches, breaks and handicaps.' },
     'notFound.club': { title: 'Back to your club', body: 'The Home page of the club this device last opened.' },
     'notFound.open': { title: 'Open a club', body: 'The start page: open a club by its ID, or one of your clubs.' },
     'result.audit': { title: 'Who entered it', body: 'Who posted this result and when, and who approved it and when. A result posted by a player shows Awaiting approval until an approver accepts it.' },

@@ -56,6 +56,31 @@ var Formatters = (function () {
     }).join('');
   }
 
+  /**
+   * Rules text split into sections: a line starting "## " begins one, titled by the rest of the
+   * line. Returns { intro, sections: [{ title, body }] } with intro and bodies as raw text
+   * (sections is empty when there is no "## " line).
+   */
+  function ruleSections(text) {
+    var out = { intro: '', sections: [] };
+    var current = null;
+    var intro = [];
+    String(text || '').replace(/\r\n/g, '\n').split('\n').forEach(function (line) {
+      var m = /^##\s+(.*\S)\s*$/.exec(line);
+      if (m) {
+        current = { title: m[1], lines: [] };
+        out.sections.push(current);
+      } else if (current) {
+        current.lines.push(line);
+      } else {
+        intro.push(line);
+      }
+    });
+    out.intro = intro.join('\n').trim();
+    out.sections = out.sections.map(function (s) { return { title: s.title, body: s.lines.join('\n').trim() }; });
+    return out;
+  }
+
   var MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   /** Day, month index and year of a date ("YYYY-MM-DD" is taken as written; a timestamp in local time). */
@@ -110,6 +135,7 @@ var Formatters = (function () {
     formatDate: formatDate,
     formatDayMonth: formatDayMonth,
     formatDateTime: formatDateTime,
+    ruleSections: ruleSections,
     todayIso: todayIso
   };
 })();

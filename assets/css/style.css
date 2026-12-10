@@ -681,7 +681,23 @@ label.btn.is-busy { opacity: 0.6; pointer-events: none; }
 .settings-form { margin-top: 14px; }
 .settings-form__title { margin: 8px 0 10px; font-size: 1.15rem; }
 .settings-form__hours { max-width: 8rem; }
+.player-link { color: inherit; text-decoration: none; }
+.player__breaks-title { padding: 16px 20px 4px; }
+.player__sub { margin: 14px 0 4px; font-size: 1rem; }
+.player-link:hover, .player-link:focus-visible { color: var(--baize-deep); text-decoration: underline; }
 .rules { margin-top: 10px; }
+.rules__intro { margin-bottom: 10px; }
+.rules-section { border-top: 1px solid var(--line); }
+.rules-section:last-child { border-bottom: 1px solid var(--line); }
+.rules-section__title {
+  cursor: pointer; padding: 12px 4px; font: 700 1.05rem var(--font-display); color: var(--ink);
+  list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.rules-section__title::-webkit-details-marker { display: none; }
+.rules-section__title::after { content: '+'; flex: 0 0 auto; font-size: 1.3rem; line-height: 1; color: var(--brass-deep); }
+.rules-section[open] > .rules-section__title::after { content: '\2212'; }
+.rules-section__body { padding: 0 4px 10px; cursor: pointer; }
+.rules__previous { margin-top: 12px; }
 .home-pending { margin-top: 0; border-color: #e6c777; background: #fff6dc; }
 .home-pending + .club-notes { margin-top: 14px; }
 .admin-row__actions .field__input { min-height: 2rem; padding: 0.2rem 0.4rem; width: auto; }

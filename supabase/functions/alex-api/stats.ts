@@ -171,12 +171,15 @@ export async function getStandings(sql: Sql, clubId: string, params: URLSearchPa
  * Highest breaks: one competition (comp=…), or the whole club when comp is omitted.
  * withStages=1 with a league also counts its linked knockout stages (competitions whose parent
  * it is); group= then still narrows to that league group, so stages are left out.
+ * player= narrows to one player's breaks (for the player page).
  */
 export async function getTopBreaks(sql: Sql, clubId: string, params: URLSearchParams) {
   const compParam = str(params.get("comp"));
   const comp = compParam ? await resolveComp(sql, clubId, compParam, null) : null;
   const group = str(params.get("group")) || null;
   const withStages = !!comp && !group && ["1", "true"].includes(str(params.get("withStages")));
+  const playerParam = str(params.get("player"));
+  const player = isUuid(playerParam) ? playerParam : null;
   const limitRaw = Number(params.get("limit") || 25);
   const limit = Number.isInteger(limitRaw) && limitRaw > 0 && limitRaw <= 200 ? limitRaw : 25;
   const rows = await sql<{
@@ -209,6 +212,8 @@ export async function getTopBreaks(sql: Sql, clubId: string, params: URLSearchPa
        and (${comp?.competition_id ?? null}::uuid is null or f.competition_id = ${comp?.competition_id ?? null}::uuid
             or (${withStages} and c.parent_competition_id = ${comp?.competition_id ?? null}::uuid))
        and (${group}::text is null or f.group_id = ${group})
+       and b.value >= (select min_top_break from alex.clubs where club_id = ${clubId})
+       and (${player}::uuid is null or b.player_id = ${player}::uuid)
      order by b.value desc, f.match_date nulls last, p.player_name
      limit ${limit}
   `;

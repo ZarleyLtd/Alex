@@ -81,10 +81,14 @@
           <label class="field"><span class="field__label">Contact</span><input class="field__input" name="contact" maxlength="200" data-help="settings.contact"></label>
         </div>
         <label class="field"><span class="field__label">Notes on the Home page</span><textarea class="field__input" name="notes" rows="5" maxlength="4000" data-help="settings.notes"></textarea><span class="field__hint">Leave a blank line between paragraphs.</span></label>
-        <label class="field"><span class="field__label">Rules</span><textarea class="field__input" name="rules" rows="10" maxlength="20000" data-help="settings.rules"></textarea><span class="field__hint">Shown on the Rules page.</span></label>
+        <label class="field"><span class="field__label">Rules</span><textarea class="field__input" name="rules" rows="10" maxlength="20000" data-help="settings.rules"></textarea><span class="field__hint">Shown on the Rules page. Start a line with <strong>##</strong> and a space to begin a section, for example <code>## Fees</code>: each section opens and closes on its own. Leave a blank line between paragraphs.</span></label>
+        <label class="check" id="keep-previous-wrap" hidden><input type="checkbox" name="keepPreviousRules" data-help="settings.keepPrevious"> Keep the current rules as Previous rules (linked from the Rules page)</label>
+        <p class="muted small" id="previous-rules-line" hidden><span class="js-previous-text"></span> <button type="button" class="btn btn--small btn--quiet" id="previous-rules-remove" data-help="settings.removePrevious">Remove previous rules</button></p>
         <h2 class="settings-form__title">Results</h2>
         <label class="check"><input type="checkbox" name="playerResults" data-help="settings.playerResults"> Players post their own results (an approver or club admin approves them)</label>
         <label class="field" id="window-wrap"><span class="field__label">Hours players can change a posted result</span><input class="field__input settings-form__hours" name="resultWindowHours" type="number" min="0" max="720" step="1" inputmode="numeric" data-help="settings.window"><span class="field__hint">Counted from when the result is first posted. 0 means it can't be changed once posted.</span></label>
+        <h2 class="settings-form__title">Top breaks</h2>
+        <label class="field"><span class="field__label">Smallest break to list</span><input class="field__input settings-form__hours" name="minTopBreak" type="number" min="0" max="147" step="1" inputmode="numeric" data-help="settings.minTopBreak"><span class="field__hint">Top Breaks lists only breaks of at least this. 0 lists every break. Smaller breaks are still recorded with the result.</span></label>
         <div class="btn-row"><button type="submit" class="btn btn--primary" data-help="settings.save">Save settings</button></div>
       </form>
     </div>

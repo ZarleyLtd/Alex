@@ -25,6 +25,9 @@ export type ClubRow = {
   hero_path: string | null;
   notes: string | null;
   rules: string | null;
+  previous_rules: string | null;
+  previous_rules_until: string | Date | null;
+  min_top_break: number;
   player_results: boolean;
   result_window_hours: number;
   status: string;
@@ -103,6 +106,12 @@ function heroUrl(club: ClubRow) {
   return club.hero_path ? publicUrl(HERO_BUCKET, club.hero_path) : "";
 }
 
+/** A date column as YYYY-MM-DD (select * gives a Date). */
+function dayText(v: string | Date | null): string {
+  if (!v) return "";
+  return v instanceof Date ? v.toISOString().slice(0, 10) : String(v).slice(0, 10);
+}
+
 function clubOut(club: ClubRow, used?: { competitions: number; players: number }) {
   return {
     clubId: club.club_id,
@@ -115,6 +124,9 @@ function clubOut(club: ClubRow, used?: { competitions: number; players: number }
     heroUrl: heroUrl(club),
     notes: club.notes || "",
     rules: club.rules || "",
+    previousRules: club.previous_rules || "",
+    previousRulesUntil: dayText(club.previous_rules_until),
+    minTopBreak: club.min_top_break ?? 0,
     playerResults: club.player_results,
     resultWindowHours: club.result_window_hours,
     status: club.status,
@@ -248,8 +260,19 @@ export async function updateClubSettings(sql: Sql, actor: Actor | null, clubId: 
     rules: optText(data.rules, 20000),
     player_results: data.playerResults === undefined ? club.player_results : bool(data.playerResults),
     result_window_hours: intOr(data.resultWindowHours, club.result_window_hours, 0, 720, "Result window"),
+    min_top_break: intOr(data.minTopBreak, club.min_top_break ?? 0, 0, 147, "Minimum break"),
   };
-  await sql`update alex.clubs set ${sql(fields)}, updated_at = now() where club_id = ${clubId}`;
+  // Previous rules: keepPreviousRules files the rules being replaced (when they change);
+  // removePreviousRules drops what was kept.
+  const prior: Record<string, unknown> = {};
+  if (bool(data.removePreviousRules)) {
+    prior.previous_rules = null;
+    prior.previous_rules_until = null;
+  } else if (bool(data.keepPreviousRules) && club.rules && (fields.rules || "") !== club.rules) {
+    prior.previous_rules = club.rules;
+    prior.previous_rules_until = new Date().toISOString().slice(0, 10);
+  }
+  await sql`update alex.clubs set ${sql({ ...fields, ...prior })}, updated_at = now() where club_id = ${clubId}`;
   const updated = (await loadClub(sql, clubId))!;
   return { success: true, club: clubOut(updated, await usage(sql, clubId)) };
 }

@@ -71,10 +71,15 @@
     </section>
     <div id="page-content" hidden>
       <div class="page-head">
-        <h1>Rules</h1>
-        <a class="btn btn--small" id="rules-edit" href="club-settings.html" hidden data-help="rules.edit">Edit</a>
+        <h1 id="rules-title">Rules</h1>
+        <div class="page-head__actions">
+          <button type="button" class="btn btn--small" id="rules-toggle" hidden data-help="rules.toggle">Open all</button>
+          <a class="btn btn--small" id="rules-edit" href="club-settings.html" hidden data-help="rules.edit">Edit</a>
+        </div>
       </div>
+      <p class="muted small" id="rules-previous-note" hidden></p>
       <section class="card rules" id="rules-body"><p class="muted">Loading&hellip;</p></section>
+      <p class="rules__previous" id="rules-previous-link" hidden><a href="rules.html?previous=1" data-help="rules.previous"></a></p>
     </div>
   </div>
 </main>

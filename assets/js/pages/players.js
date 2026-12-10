@@ -43,6 +43,7 @@ var PlayersPage = (function () {
       (p.claimed ? ' <span class="badge" title="Has an account">Account</span>' : '') +
       (bits.length ? '<span class="admin-row__meta">' + esc(bits.join(' · ')) + '</span>' : '') +
       '</div><div class="admin-row__actions">' +
+      '<a class="btn btn--small btn--quiet" href="' + esc(AppConfig.pageUrl('player.html', { player: p.playerId })) + '" data-help="players.view">View</a>' +
       '<button type="button" class="btn btn--small" data-act="edit" data-help="players.edit">Edit</button>' +
       '</div></li>';
   }

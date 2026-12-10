@@ -552,6 +552,10 @@
     } else {
       html += '<p class="account-dialog__hint">Your account is not part of a club yet.</p>';
     }
+    var mine = cid && playerFor(cid);
+    if (mine) {
+      html += '<ul class="account-menu__actions"><li><a href="' + esc(AppConfig.pageUrl('player.html', { player: mine.playerId })) + '">My page</a></li></ul>';
+    }
     if (cid && isClubAdmin(cid) && CLUB_ADMIN_LINKS.length) {
       html += '<p class="account-menu__heading">Club admin</p><ul class="account-menu__actions">';
       CLUB_ADMIN_LINKS.forEach(function (l) {
