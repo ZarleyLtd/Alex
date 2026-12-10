@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en-gb">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Alex: hat-tip from frames, prototype</title>
+<!-- Prototype for feedback-2026-12-10 item 1: the hat-tip built from the owner's six-frame drawing
+     (Alex_tip_hat_simple.svg in this folder). Its own endless SMIL loop is removed; this page shows
+     frame 1 at rest and steps through the frames once when it plays (on load, on tap, on Enter/Space).
+     Alex_simple_still.svg is identical to frame 1, so it isn't used. The app is unchanged: the current
+     cartoon comes from the live assets/js/components/hat-tip.js, for comparison. -->
+<link rel="stylesheet" href="../assets/css/hat-tip.css">
+<style>
+  :root { --brass: #c9a227; --ivory: #f4f1ea; }
+  body { margin: 0; background: #0b1a12; color: var(--ivory); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h1 { font: 700 22px/1.2 Georgia, "Times New Roman", serif; margin: 0; }
+  .intro { padding: 16px; max-width: 760px; margin: 0 auto; }
+  .intro p { opacity: .8; font-size: 14px; margin: 6px 0 0; }
+  .mock-header {
+    display: flex; align-items: center; gap: 10px; padding: 8px 16px;
+    background: linear-gradient(#5a2716, #3b170c); border-bottom: 3px solid var(--brass);
+  }
+  .mock-header .wordmark { font: 700 26px/1 Georgia, "Times New Roman", serif; letter-spacing: .04em; }
+  .mock-header .hat { width: 42px; height: 42px; }
+  .mock-header small { margin-left: auto; opacity: .7; font-size: 12px; }
+  .compare { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 24px; padding: 24px 16px; }
+  .compare figure { margin: 0; text-align: center; }
+  .compare .round { width: min(300px, 80vw); }
+  .compare .wide { width: min(340px, 88vw); }
+  .compare figcaption { margin-top: 8px; font-size: 14px; opacity: .8; }
+  .controls { text-align: center; padding: 0 16px 24px; }
+  .controls button {
+    font: inherit; padding: 10px 22px; border-radius: 999px; border: 2px solid var(--brass);
+    background: #3b170c; color: var(--ivory); cursor: pointer;
+  }
+  .controls p { font-size: 13px; opacity: .7; }
+  .mock-footer { text-align: center; padding: 18px; background: #111; font-size: 14px; }
+  .mock-footer img { height: 22px; vertical-align: middle; }
+
+  /* The frame-by-frame cartoon */
+  .alex-frames { display: block; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .alex-frames svg { display: block; width: 100%; height: auto; }
+  .alex-frames .fr { display: none; }
+  .alex-frames .fr.on { display: inline; }
+  .alex-frames:focus { outline: none; }
+  .alex-frames:focus-visible { outline: 2px solid var(--brass); outline-offset: 3px; }
+  /* Round badge, as the app shows Alex: a square crop centred on the face, in a brass ring */
+  .alex-frames.is-round { border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #3b170c; }
+  .mock-header .alex-frames.is-round { box-shadow: 0 0 0 2px var(--brass); }
+  /* Whole frame, in a brass picture frame */
+  .alex-frames.is-wide { border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 3px var(--brass), 0 0 0 5px #3b170c; }
+  .loading { opacity: .6; font-size: 14px; }
+  @media (prefers-reduced-motion: reduce) { .alex-frames { cursor: default; } }
+</style>
+</head>
+<body>
+
+<header class="mock-header">
+  <span class="hat" data-frames="round"></span>
+  <span class="wordmark">Alex</span>
+  <span class="hat" data-hat-tip="hero"></span>
+  <small>header size: new · current</small>
+</header>
+
+<div class="intro">
+  <h1>Hat-tip from your frames: prototype</h1>
+  <p>Built from your six-frame drawing. At rest it shows the first frame. When it plays, it steps through the frames once:
+     the hand comes up, tips the hat, then drops for the grin. Tap any of them to replay.</p>
+</div>
+
+<div class="compare">
+  <figure>
+    <div class="round" data-frames="round"></div>
+    <figcaption>New, round badge (as in the app)</figcaption>
+  </figure>
+  <figure>
+    <div class="wide" data-frames="wide"></div>
+    <figcaption>New, whole frame</figcaption>
+  </figure>
+  <figure>
+    <div class="round" data-hat-tip="hero"></div>
+    <figcaption>Current (in the app)</figcaption>
+  </figure>
+</div>
+
+<div class="controls">
+  <button type="button" id="replay">Replay all</button>
+  <p>With reduced motion turned on, they all stay on the first frame.</p>
+</div>
+
+<footer class="mock-footer">Created by <img src="../assets/icons/jpLogo-animated.svg" alt="JP"></footer>
+
+<script src="../assets/js/components/hat-tip.js"></script>
+<script>
+(function () {
+  'use strict';
+
+  var SOURCE = 'Alex_tip_hat_simple.svg';
+  // How long each frame shows when it plays (ms), from the source file's own timing.
+  // Frame 1 is the rest frame, shown before and after.
+  var SEQUENCE = [
+    { frame: 1, ms: 240 },  // hand comes up to the brim
+    { frame: 2, ms: 240 },
+    { frame: 3, ms: 240 },  // hat tipped
+    { frame: 4, ms: 240 },  // hand away
+    { frame: 5, ms: 360 }   // the grin
+  ];
+  var CROP = { round: '26 0 387 387', wide: '0 0 439 387' };
+
+  function reducedMotion() {
+    return !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  }
+
+  /** Parse the source once: drop its metadata and endless SMIL loop, keep the six frame groups. */
+  function parse(text) {
+    var doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+    var svg = doc.documentElement;
+    Array.prototype.slice.call(svg.querySelectorAll('metadata, animate')).forEach(function (n) { n.remove(); });
+    Array.prototype.slice.call(svg.children).forEach(function (g, i) {
+      g.removeAttribute('visibility');
+      g.setAttribute('class', 'fr' + (i === 0 ? ' on' : ''));
+    });
+    return svg;
+  }
+
+  function mount(holder, source) {
+    var kind = holder.getAttribute('data-frames');
+    var svg = document.importNode(source, true);
+    svg.setAttribute('viewBox', CROP[kind] || CROP.wide);
+    svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+    svg.setAttribute('aria-hidden', 'true');
+    var box = document.createElement('div');
+    box.className = 'alex-frames is-' + kind;
+    box.setAttribute('role', 'img');
+    box.setAttribute('aria-label', 'Alex tips his hat. Tap to replay.');
+    box.tabIndex = 0;
+    box.appendChild(svg);
+    holder.innerHTML = '';
+    holder.appendChild(box);
+
+    var frames = svg.querySelectorAll('.fr');
+    var timers = [];
+    function show(n) {
+      frames.forEach(function (g, i) { g.classList.toggle('on', i === n); });
+    }
+    function play() {
+      if (reducedMotion()) return;
+      timers.forEach(clearTimeout);
+      timers = [];
+      var t = 0;
+      SEQUENCE.forEach(function (step) {
+        timers.push(setTimeout(function () { show(step.frame); }, t));
+        t += step.ms;
+      });
+      timers.push(setTimeout(function () { show(0); }, t));
+    }
+    box.addEventListener('click', play);
+    box.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); play(); }
+    });
+    return play;
+  }
+
+  var players = [];
+  function replayAll() {
+    players.forEach(function (play) { play(); });
+    document.querySelectorAll('[data-hat-tip] svg').forEach(function (svg) {
+      svg.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+    });
+  }
+
+  var holders = document.querySelectorAll('[data-frames]');
+  holders.forEach(function (h) { h.innerHTML = '<span class="loading">Loading…</span>'; });
+  fetch(SOURCE)
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+    .then(function (text) {
+      var source = parse(text);
+      holders.forEach(function (h) { players.push(mount(h, source)); });
+      document.getElementById('replay').addEventListener('click', replayAll);
+      setTimeout(replayAll, 600);
+    })
+    .catch(function () {
+      holders.forEach(function (h) {
+        h.innerHTML = '<span class="loading">Couldn\'t load ' + SOURCE + '. Open this page through a server (npx serve .).</span>';
+      });
+    });
+})();
+</script>
+</body>
+</html>
