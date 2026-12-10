@@ -1,6 +1,6 @@
 # Features from ierne-snooker and CrossGuns, and a standings review
 
-Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
+Status: planned 10 Dec 2026. Phase A built 10 Dec 2026 (migration `alex_league_needs_points`). Phase B built 10 Dec 2026. Phase C built 10 Dec 2026. The rest not started. Keep this plan in step with the code as items are built.
 
 This plan comes from a review of `../ierne-snooker` and `../PubliiCrossguns` for features that Alex lacks (10 Dec 2026). The owner chose which ones to build. Item numbers are the review's, so some are missing:
 
@@ -160,7 +160,7 @@ Today each page picks the `?comp=` competition, or else the first current one (`
 **Change:**
 1. **Remember the choice:** `League.fillCompSelect` and `League.setCompInQuery` save the chosen compId per club in `localStorage` (`alex.comp.<clubId>`).
 2. **Use it as a fallback:** after `?comp=`, use the remembered competition when it is in this page's list. Otherwise use the first current one, as now. Standings lists only leagues, so a remembered knockout is skipped there. That doesn't clear the memory.
-3. **Menu links:** `preserve-club-param.js` also adds `comp=` to links for Standings, Fixtures, Results and Top Breaks when one is remembered. Shared links then show the same competition.
+3. **Menu links:** built without changing `preserve-club-param.js`. The pages read the remembered competition themselves, so menu links need no `comp=` (links rewritten when the page loads would go stale once the picker changes). Shared links still carry `?comp=`, because each page keeps it in the address bar.
 4. **Old competitions:** an archived or deleted competition in memory is simply not found and is ignored.
 
 **Files:** `assets/js/utils/league.js`, `assets/js/utils/preserve-club-param.js`, `CLAUDE.md` (Architecture: `?comp=` is remembered per club). **Size:** S–M.

@@ -8,6 +8,7 @@ var ResultsPage = (function () {
 
   var esc = Formatters.escapeHtml;
   var club = null;
+  var comps = [];
   var data = null;
 
   function sortKey(f) {
@@ -29,7 +30,8 @@ var ResultsPage = (function () {
       ' · ' + played.length + ' result' + (played.length === 1 ? '' : 's') +
       (pending ? ' (' + pending + ' awaiting approval)' : '') +
       (comp.competitionType === 'league' ? ' · <a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">Standings</a>' : '') +
-      ' · <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">Fixtures</a>';
+      ' · <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">Fixtures</a>' +
+      League.linkedCompsHtml(comps, comp, 'results.html');
     if (!played.length) {
       box.innerHTML = '<p class="muted">No results yet.</p>';
       return;
@@ -106,7 +108,8 @@ var ResultsPage = (function () {
       });
       window.addEventListener(AccountSession.EVENT_NAME, function () { if (data) { renderFilters(); render(); } });
       ApiClient.get('getCompetitions').then(function (res) {
-        var chosen = League.fillCompSelect(select, res.competitions || []);
+        comps = res.competitions || [];
+        var chosen = League.fillCompSelect(select, comps);
         select.hidden = !chosen;
         select.addEventListener('change', function () { load(select.value); });
         if (!chosen) {

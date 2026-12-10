@@ -87,20 +87,38 @@ var HomePage = (function () {
     contact.hidden = !club.contact;
   }
 
-  function compCard(c) {
+  /** Matches that will be played: byes and an unneeded rematch final don't count. */
+  function matchTotal(c) {
+    return c.matchCount != null ? c.matchCount : c.fixtureCount;
+  }
+
+  /**
+   * One competition's card. A league's linked knockout stages (stages[]) show as a line each under
+   * it, linking to the draw, instead of as cards of their own.
+   */
+  function compCard(c, stages) {
     var frames = Formatters.frameWord(c.gameType, true);
     var meta = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), 'best of ' + c.bestOf + ' ' + frames];
-    // Matches that will be played: byes and an unneeded rematch final don't count.
-    var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
+    var total = matchTotal(c);
     var progress = total ? Math.min(100, Math.round((c.playedCount / total) * 100)) : 0;
     var page = c.competitionType === 'league' ? 'standings.html' : 'fixtures.html';
-    return '<a class="card comp-card" href="' + esc(AppConfig.pageUrl(page, { comp: c.compId })) + '">' +
+    var inner =
       '<h3 class="comp-card__name">' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h3>' +
       '<p class="comp-card__meta">' + esc(meta.join(' · ')) + '</p>' +
       '<p class="comp-card__meta">' + c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') +
       (total ? ' · ' + c.playedCount + ' of ' + total + ' matches played' : '') + '</p>' +
-      (total ? '<div class="comp-card__progress" aria-hidden="true"><span style="width:' + progress + '%"></span></div>' : '') +
-      '</a>';
+      (total ? '<div class="comp-card__progress" aria-hidden="true"><span style="width:' + progress + '%"></span></div>' : '');
+    var href = esc(AppConfig.pageUrl(page, { comp: c.compId }));
+    if (!stages || !stages.length) return '<a class="card comp-card" href="' + href + '">' + inner + '</a>';
+    return '<div class="card comp-card comp-card--stages">' +
+      '<a class="comp-card__link" href="' + href + '">' + inner + '</a>' +
+      stages.map(function (k) {
+        var kt = matchTotal(k);
+        return '<a class="comp-card__stage" href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: k.compId })) + '" data-help="home.stage">' +
+          Formatters.compTypeLabel(k.competitionType) + ': <strong>' + esc(k.name) + '</strong>' +
+          (kt ? ' · ' + k.playedCount + ' of ' + kt + ' matches played' : ' · draw not made yet') + '</a>';
+      }).join('') +
+      '</div>';
   }
 
   /** The hero kicker lists the games the club's live competitions are played at, not one fixed game. */
@@ -118,8 +136,13 @@ var HomePage = (function () {
       .then(function (res) {
         var comps = res.competitions || [];
         renderGames(comps);
-        box.innerHTML = comps.length
-          ? comps.map(compCard).join('')
+        var byId = {};
+        comps.forEach(function (c) { byId[c.compId] = c; });
+        var stagesOf = function (id) { return comps.filter(function (k) { return k.parentCompId === id; }); };
+        // A stage whose league is on the list shows under the league's card, not on its own.
+        var cards = comps.filter(function (c) { return !(c.parentCompId && byId[c.parentCompId]); });
+        box.innerHTML = cards.length
+          ? cards.map(function (c) { return compCard(c, stagesOf(c.compId)); }).join('')
           : '<p class="muted">No competitions yet.</p>';
       })
       .catch(function (err) {

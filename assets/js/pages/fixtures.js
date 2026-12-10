@@ -12,6 +12,7 @@ var FixturesPage = (function () {
   var club = null;
   var data = null;      // getFixtures response
   var view = 'draw';    // brackets: 'draw' or 'list'
+  var comps = [];       // getCompetitions, for links between a league and its knockout stage
 
   function isAdmin() {
     return AccountSession.isClubAdmin(club.clubId);
@@ -123,7 +124,8 @@ var FixturesPage = (function () {
       (all.length ? ' · ' + played + ' of ' + all.length + ' played' : '') +
       (comp.competitionType === 'league'
         ? ' · <a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">Standings</a>'
-        : '');
+        : '') +
+      League.linkedCompsHtml(comps, comp, 'fixtures.html');
   }
 
   function renderFilters() {
@@ -171,6 +173,18 @@ var FixturesPage = (function () {
     return load(data && data.competition ? data.competition.compId : '');
   }
 
+  /**
+   * Opened without ?comp= on a league whose matches are all played: open its knockout stage
+   * instead, when that has fixtures. An address with ?comp= is always respected.
+   */
+  function finishedLeagueStage(chosen, asked) {
+    if (asked) return '';
+    var league = comps.filter(function (c) { return c.compId === chosen; })[0];
+    if (!league || league.competitionType !== 'league' || !League.isFinished(league)) return '';
+    var stage = League.stagesOf(comps, league.compId).filter(function (k) { return k.fixtureCount > 0; })[0];
+    return stage ? stage.compId : '';
+  }
+
   /* ---------- wiring ---------- */
 
   function onListClick(ev) {
@@ -200,7 +214,11 @@ var FixturesPage = (function () {
       window.addEventListener(AccountSession.EVENT_NAME, function () { if (data) { renderFilters(); render(); } });
 
       ApiClient.get('getCompetitions').then(function (res) {
-        var chosen = League.fillCompSelect(select, res.competitions || []);
+        comps = res.competitions || [];
+        var asked = !!League.compFromQuery();
+        var chosen = League.fillCompSelect(select, comps);
+        chosen = finishedLeagueStage(chosen, asked) || chosen;
+        select.value = chosen;
         select.hidden = !chosen;
         select.addEventListener('change', function () { load(select.value); });
         if (!chosen) {

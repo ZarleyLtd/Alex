@@ -8,6 +8,7 @@ var StandingsPage = (function () {
 
   var esc = Formatters.escapeHtml;
   var club = null;
+  var comps = [];
 
   /** "3" or "3=" for a shared place; falls back to the row number for an older server. */
   function posText(r, i) {
@@ -53,8 +54,8 @@ var StandingsPage = (function () {
       box.innerHTML = '<p class="muted">No league to show yet.</p>';
       return;
     }
-    summary.textContent = [Formatters.gameLabel(comp.gameType), League.bestOfText(comp.bestOf, comp.gameType),
-      League.scoringText(comp)].join(' · ');
+    summary.innerHTML = esc([Formatters.gameLabel(comp.gameType), League.bestOfText(comp.bestOf, comp.gameType),
+      League.scoringText(comp)].join(' · ')) + League.linkedCompsHtml(comps, comp);
     var groups = res.groups || [];
     var anyPending = groups.some(function (g) { return g.rows.some(function (r) { return r.unapproved; }); });
     box.innerHTML = groups.map(function (g) { return table(g, comp, groups.length > 1); }).join('') +
@@ -80,7 +81,8 @@ var StandingsPage = (function () {
       club = r.club;
       var select = document.getElementById('comp-select');
       ApiClient.get('getCompetitions').then(function (res) {
-        var chosen = League.fillCompSelect(select, res.competitions || [], function (c) { return c.competitionType === 'league'; });
+        comps = res.competitions || [];
+        var chosen = League.fillCompSelect(select, comps, function (c) { return c.competitionType === 'league'; });
         select.hidden = !chosen;
         select.addEventListener('change', function () { load(select.value); });
         if (!chosen) {

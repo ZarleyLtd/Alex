@@ -2,7 +2,8 @@
  * competitions.html (club admin): the club's competitions against its competition limit.
  * List view: create, archive or bring back. Manage view (?comp=): edit, groups (leagues),
  * who plays (group per player, or tick and seed for a knockout), generate or delete fixtures,
- * delete the competition.
+ * delete the competition. A league can have knockout stages: knockouts linked to it
+ * (parentCompId), added from its manage view or linked in a knockout's edit dialog.
  */
 var CompetitionsPage = (function () {
   'use strict';
@@ -39,7 +40,18 @@ var CompetitionsPage = (function () {
   function metaText(c) {
     var bits = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), League.bestOfText(c.bestOf, c.gameType)];
     if (c.competitionType === 'league') bits.push(League.scoringText(c));
+    var parent = c.parentCompId && find(c.parentCompId);
+    if (parent) bits.push('Knockout of ' + parent.name);
     return bits.join(' · ');
+  }
+
+  /** Leagues a knockout can be a stage of: not archived, and not the competition itself. */
+  function leagueOptions(selfId, selected) {
+    return '<option value="">None</option>' + comps.filter(function (c) {
+      return c.competitionType === 'league' && !c.archived && c.compId !== selfId;
+    }).map(function (c) {
+      return '<option value="' + esc(c.compId) + '"' + (c.compId === selected ? ' selected' : '') + '>' + esc(c.name) + '</option>';
+    }).join('');
   }
 
   /* ---------- list view ---------- */
@@ -100,7 +112,8 @@ var CompetitionsPage = (function () {
     return out;
   }
 
-  function openEdit(c) {
+  /** preset: fields for a new competition (e.g. a league's knockout stage). */
+  function openEdit(c, preset) {
     var isNew = !c;
     if (isNew && isFull()) {
       ConfirmDialog.show({
@@ -113,8 +126,10 @@ var CompetitionsPage = (function () {
     }
     var x = c || {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
-      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: ''
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: '',
+      parentCompId: ''
     };
+    if (isNew && preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
     var hasFixtures = !isNew && c.fixtureCount > 0;
     var body =
       '<label class="field"><span class="field__label">Name</span><input class="field__input" name="name" maxlength="120" required value="' + esc(x.name) + '" placeholder="e.g. Winter League" data-help="comps.name"></label>' +
@@ -132,6 +147,9 @@ var CompetitionsPage = (function () {
       '<label class="field"><span class="field__label">Points for a win</span><input class="field__input" name="pointsPerWin" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerWin) + '" data-help="comps.pointsPerWin"></label>' +
       '<label class="field"><span class="field__label">Points per frame won</span><input class="field__input" name="pointsPerFrame" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerFrame) + '" data-help="comps.pointsPerFrame"></label>' +
       '</div>' +
+      '<label class="field js-stage"><span class="field__label">Knockout stage of</span><select class="field__input" name="parentCompId" data-help="comps.stageOf">' +
+      leagueOptions(isNew ? '' : c.compId, x.parentCompId || '') + '</select>' +
+      '<span class="field__hint">A league this knockout follows on from. It then shows with the league on Home, Standings and Fixtures.</span></label>' +
       '<p class="field__hint js-scoring">2 and 0 scores wins only; 0 and 1 scores a point for every frame won. Ties are split by frame difference, then the results between the tied players.</p>' +
       '<div class="field-row">' +
       '<label class="field"><span class="field__label">Starts</span><input class="field__input" type="date" name="startsOn" value="' + esc(x.startsOn) + '" data-help="comps.dates"></label>' +
@@ -167,7 +185,8 @@ var CompetitionsPage = (function () {
           useHandicaps: el.useHandicaps.checked,
           showSitOuts: el.showSitOuts.checked,
           displayOrder: el.displayOrder.value || 0,
-          notes: el.notes.value
+          notes: el.notes.value,
+          parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
         };
         if (!isNew) payload.compId = c.compId;
         return ApiClient.post('upsertCompetition', payload).then(function (res) {
@@ -181,6 +200,7 @@ var CompetitionsPage = (function () {
     var syncScoring = function () {
       var league = typeSel.value === 'league';
       Array.prototype.forEach.call(form.querySelectorAll('.js-scoring'), function (n) { n.hidden = !league; });
+      Array.prototype.forEach.call(form.querySelectorAll('.js-stage'), function (n) { n.hidden = league; });
     };
     typeSel.addEventListener('change', syncScoring);
     syncScoring();
@@ -198,12 +218,32 @@ var CompetitionsPage = (function () {
       .catch(fail);
   }
 
+  function liveStages(c) {
+    return League.stagesOf(comps, c.compId);
+  }
+
   function confirmArchive(c) {
+    var stages = liveStages(c);
     ConfirmDialog.show({
       title: 'Archive ' + c.name + '?',
       message: 'It leaves the club\'s pages and stops counting against the limit. Its results are kept, and you can bring it back later.',
       confirmLabel: 'Archive'
-    }).then(function (yes) { if (yes) setArchived(c, true); });
+    }).then(function (yes) {
+      if (!yes) return;
+      if (!stages.length) return setArchived(c, true);
+      return ConfirmDialog.show({
+        title: 'Also archive its knockout?',
+        message: stages.map(function (k) { return k.name; }).join(', ') + (stages.length === 1 ? ' is a knockout stage' : ' are knockout stages') +
+          ' of ' + c.name + '. Archive ' + (stages.length === 1 ? 'it' : 'them') + ' too?',
+        confirmLabel: 'Archive both',
+        cancelLabel: 'Just the league'
+      }).then(function (both) {
+        var work = (both ? stages : []).reduce(function (p, k) {
+          return p.then(function () { return ApiClient.post('setCompetitionArchived', { compId: k.compId, archived: true }); });
+        }, Promise.resolve());
+        return WorkingIndicator.withWorking(work, 'Saving…').then(function () { return setArchived(c, true); }).catch(fail);
+      });
+    });
   }
 
   function deleteComp(c, confirmName) {
@@ -217,9 +257,11 @@ var CompetitionsPage = (function () {
   }
 
   function confirmDelete(c) {
+    var stages = liveStages(c);
     ConfirmDialog.show({
       title: 'Delete ' + c.name + '?',
-      message: 'Its groups, players list and fixtures are deleted. This can\'t be undone. To keep the results, archive it instead.',
+      message: 'Its groups, players list and fixtures are deleted. This can\'t be undone. To keep the results, archive it instead.' +
+        (stages.length ? ' Its knockout stage (' + stages.map(function (k) { return k.name; }).join(', ') + ') is kept, as a competition of its own.' : ''),
       confirmLabel: 'Delete',
       danger: true
     }).then(function (yes) {
@@ -364,6 +406,47 @@ var CompetitionsPage = (function () {
     return '<section class="section card manage__fixtures"><h2>Fixtures</h2>' + body + '</section>';
   }
 
+  /** A knockout stage's manage view: which league it belongs to. */
+  function parentLine(c) {
+    var parent = c.parentCompId && find(c.parentCompId);
+    if (!parent) return '';
+    return '<p class="muted small">Knockout stage of <a href="#" data-act="stage-open" data-comp-id="' + esc(parent.compId) + '" data-help="comps.stageParent">' + esc(parent.name) + '</a></p>';
+  }
+
+  /** A league's manage view: its knockout stages, and Add knockout stage. */
+  function stagesSection() {
+    var c = current.comp;
+    if (League.isBracket(c)) return '';
+    var stages = liveStages(c);
+    return '<section class="section card manage__stages" data-help="comps.stages">' +
+      '<div class="manage__head"><h2>Knockout stage</h2>' +
+      '<button type="button" class="btn btn--small" data-act="stage-add" data-help="comps.stageAdd">Add knockout stage</button></div>' +
+      (stages.length
+        ? '<ul class="admin-rows">' + stages.map(function (k) {
+            var total = k.matchCount != null ? k.matchCount : k.fixtureCount;
+            return '<li class="admin-row"><div class="admin-row__main"><span class="admin-row__name">' + esc(k.name) + '</span>' +
+              '<span class="admin-row__meta">' + esc(Formatters.compTypeLabel(k.competitionType)) + ' · ' + k.playerCount + ' player' + (k.playerCount === 1 ? '' : 's') +
+              ' · ' + (k.fixtureCount ? k.playedCount + ' of ' + total + ' matches played' : 'no fixtures yet') + '</span></div>' +
+              '<div class="admin-row__actions"><button type="button" class="btn btn--small btn--primary" data-act="stage-open" data-comp-id="' + esc(k.compId) + '" data-help="comps.manage">Manage</button></div></li>';
+          }).join('') + '</ul>'
+        : '<p class="muted small">A knockout that follows this league, for example for the top players. It shows with the league on Home, Standings and Fixtures, and Fixtures opens it once every league match is played.</p>') +
+      '</section>';
+  }
+
+  /** New knockout linked to the current league, with the league's game, match length and handicap setting. */
+  function addStage() {
+    var c = current.comp;
+    openEdit(null, {
+      name: c.name + ' Knockout',
+      competitionType: 'knockout',
+      gameType: c.gameType,
+      bestOf: c.bestOf,
+      useHandicaps: c.useHandicaps,
+      isCurrent: c.isCurrent,
+      parentCompId: c.compId
+    });
+  }
+
   function renderManage() {
     var c = current.comp;
     var view = document.getElementById('comp-manage-view');
@@ -376,8 +459,9 @@ var CompetitionsPage = (function () {
       '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +
       '</div></div>' +
       '<p class="muted">' + esc(metaText(c)) + (c.startsOn ? ' · from ' + esc(Formatters.formatDate(c.startsOn)) : '') + (c.endsOn ? ' to ' + esc(Formatters.formatDate(c.endsOn)) : '') + '</p>' +
+      parentLine(c) +
       (c.notes ? '<div class="small">' + Formatters.paragraphs(c.notes) + '</div>' : '') +
-      groupsSection() + playersSection() + fixturesSection();
+      groupsSection() + playersSection() + fixturesSection() + stagesSection();
   }
 
   /* ---------- manage actions ---------- */
@@ -586,6 +670,8 @@ var CompetitionsPage = (function () {
     else if (act === 'generate') generate(btn, view);
     else if (act === 'fixtures-delete') deleteFixtures(btn);
     else if (act === 'fixtures-paste') openPasteFixtures();
+    else if (act === 'stage-add') addStage();
+    else if (act === 'stage-open') { ev.preventDefault(); showManage(btn.getAttribute('data-comp-id')); }
   }
 
   function onManageInput(ev) {

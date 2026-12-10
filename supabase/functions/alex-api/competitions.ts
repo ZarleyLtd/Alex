@@ -197,11 +197,26 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
   const type = competitionType(data.competitionType);
   const bestOf = parseBestOf(data.bestOf, 3);
   if (bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
-  const parentId = str(data.parentCompId) || null;
-  if (parentId) {
+  const prior = compId ? await requireComp(sql, clubId, compId) : null;
+  // A knockout or double elimination may be a stage of a league (parentCompId). Leaving
+  // parentCompId out keeps the link a competition already has; a league never has one.
+  let parentId: string | null = data.parentCompId === undefined
+    ? prior?.parent_competition_id ?? null
+    : str(data.parentCompId) || null;
+  if (!isBracketType(type)) {
+    if (str(data.parentCompId)) throw new ApiError("Only a knockout or double elimination can be a stage of a league");
+    parentId = null;
+  }
+  if (parentId && parentId !== prior?.parent_competition_id) {
     if (parentId === compId) throw new ApiError("A competition can't be its own parent");
     const parent = await loadComp(sql, clubId, parentId);
-    if (!parent) throw new ApiError("Parent competition not found", 404);
+    if (!parent) throw new ApiError("League not found", 404);
+    if (parent.competition_type !== "league") throw new ApiError("A knockout can only be a stage of a league");
+    if (parent.archived_at) throw new ApiError("That league is archived");
+  }
+  if (prior && prior.competition_type === "league" && type !== "league") {
+    const stages = await sql`select 1 from alex.competitions where parent_competition_id = ${prior.competition_id} limit 1`;
+    if (stages.length) throw new ApiError("Unlink this league's knockout stage before changing its format.", 409);
   }
   const fields = {
     name,
@@ -223,8 +238,7 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     throw new ApiError("A league needs points for a win or for each frame won");
   }
 
-  if (compId) {
-    const prior = await requireComp(sql, clubId, compId);
+  if (compId && prior) {
     if (prior.competition_type !== type) {
       const fx = await sql`select 1 from alex.fixtures where competition_id = ${compId} limit 1`;
       if (fx.length) {

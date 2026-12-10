@@ -13,8 +13,26 @@ var League = (function () {
     return new URLSearchParams(window.location.search).get('comp') || '';
   }
 
-  /** Keep ?comp= in the address bar (no reload) so the page can be shared or refreshed. */
+  /**
+   * The competition last chosen in this club, kept per club on this device so Standings,
+   * Fixtures, Results and Top Breaks open on it when the address has no ?comp=.
+   */
+  function rememberKey() {
+    return 'alex.comp.' + (AppConfig.getClubId() || '');
+  }
+
+  function rememberedComp() {
+    try { return localStorage.getItem(rememberKey()) || ''; } catch (e) { return ''; }
+  }
+
+  function rememberComp(compId) {
+    if (!compId || !AppConfig.getClubId()) return;
+    try { localStorage.setItem(rememberKey(), compId); } catch (e) {}
+  }
+
+  /** Keep ?comp= in the address bar (no reload) so the page can be shared or refreshed; remembers it too. */
   function setCompInQuery(compId) {
+    rememberComp(compId);
     var q = new URLSearchParams(window.location.search);
     if (compId) q.set('comp', compId);
     else q.delete('comp');
@@ -23,14 +41,17 @@ var League = (function () {
   }
 
   /**
-   * Fill a <select> with competitions and pick one: the ?comp= one, else the first current, else the first.
+   * Fill a <select> with competitions and pick one: the ?comp= one, else the one last chosen in
+   * this club (when it is in the list), else the first current, else the first.
    * filter(c) limits the list (e.g. leagues only). Returns the chosen compId ('' when there are none).
    */
   function fillCompSelect(select, comps, filter) {
     var list = comps.filter(function (c) { return !c.archived && (!filter || filter(c)); });
+    var has = function (id) { return !!id && list.some(function (c) { return c.compId === id; }); };
     var wanted = compFromQuery();
     var chosen = '';
-    if (list.some(function (c) { return c.compId === wanted; })) chosen = wanted;
+    if (has(wanted)) chosen = wanted;
+    else if (has(rememberedComp())) chosen = rememberedComp();
     else {
       var cur = list.filter(function (c) { return c.isCurrent; })[0];
       chosen = cur ? cur.compId : (list[0] ? list[0].compId : '');
@@ -51,6 +72,36 @@ var League = (function () {
     if (opts.group && f.groupId !== opts.group) return false;
     if (opts.mine && f.playerAId !== opts.mine && f.playerBId !== opts.mine) return false;
     return true;
+  }
+
+  /** Knockout stages linked to a league (competitions whose parent it is), not archived. */
+  function stagesOf(comps, leagueId) {
+    return comps.filter(function (c) { return c.parentCompId === leagueId && !c.archived; });
+  }
+
+  /** Every match of a competition is played (and there is at least one). */
+  function isFinished(c) {
+    var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
+    return total > 0 && c.playedCount >= total;
+  }
+
+  /**
+   * " · Knockout: <name>" links from a league to its stages, or " · League: <name>" from a stage to
+   * its league, for the summary line on Standings, Fixtures and Results. page: where the link goes
+   * for a league (stages always go to Fixtures, where the draw is).
+   */
+  function linkedCompsHtml(comps, comp, leaguePage) {
+    if (!comp) return '';
+    var byId = {};
+    comps.forEach(function (c) { byId[c.compId] = c; });
+    var link = function (label, c, page) {
+      return ' · ' + label + ': <a href="' + esc(AppConfig.pageUrl(page, { comp: c.compId })) + '" data-help="league.linked">' + esc(c.name) + '</a>';
+    };
+    if (comp.competitionType === 'league') {
+      return stagesOf(comps, comp.compId).map(function (k) { return link('Knockout', k, 'fixtures.html'); }).join('');
+    }
+    var parent = comp.parentCompId && byId[comp.parentCompId];
+    return parent && !parent.archived ? link('League', parent, leaguePage || 'standings.html') : '';
   }
 
   function isBracket(comp) {
@@ -258,6 +309,7 @@ var League = (function () {
 
   return {
     compFromQuery: compFromQuery,
+    rememberedComp: rememberedComp,
     setCompInQuery: setCompInQuery,
     fillCompSelect: fillCompSelect,
     isBracket: isBracket,
@@ -275,6 +327,9 @@ var League = (function () {
     handicapText: handicapText,
     bestOfText: bestOfText,
     scoringText: scoringText,
-    matchFilter: matchFilter
+    matchFilter: matchFilter,
+    stagesOf: stagesOf,
+    isFinished: isFinished,
+    linkedCompsHtml: linkedCompsHtml
   };
 })();

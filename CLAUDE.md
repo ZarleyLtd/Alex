@@ -42,7 +42,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 **Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `stats.ts` (standings, top breaks, handicaps), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
 
-**Clubs:** every page except the landing page needs `?club=<id>`. `require-club.js` locks the page (class `club-invalid`) when the ID is missing, unknown or suspended. The last club is remembered for the installed app.
+**Clubs:** every page except the landing page needs `?club=<id>`. `require-club.js` locks the page (class `club-invalid`) when the ID is missing, unknown or suspended. The last club is remembered for the installed app. The competition chosen on Standings, Fixtures, Results or Top Breaks is remembered per club (`localStorage` `alex.comp.<clubId>`) and used when the address has no `?comp=` (`League.fillCompSelect`).
 
 **Brackets:** knockout placeholders live on the fixture side as `slot_a` / `slot_b` (`wo:<code>`, `lo:<code>`, `bye`), not as fake player rows. A result fills the winner and loser into fixtures fed by that match; clearing or reversing it empties them again. A result can't be removed, nor its winner changed, once a fixture it feeds has been played. Round codes are listed in `engine.ts` and `docs/API.md`.
 

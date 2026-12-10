@@ -1,6 +1,7 @@
 /**
  * top-breaks.html: the highest breaks, across the whole club or in one snooker competition.
- * For a league with more than one group, a Group picker narrows the list to one group.
+ * For a league with more than one group, a Group picker narrows the list to one group; for a
+ * league with a linked knockout stage, "Include the knockout" (on by default) adds its breaks.
  */
 var TopBreaksPage = (function () {
   'use strict';
@@ -8,6 +9,7 @@ var TopBreaksPage = (function () {
   var esc = Formatters.escapeHtml;
   var club = null;
   var compsById = {};
+  var allComps = [];
   var groupsFor = '';  // the competition whose groups the Group picker holds
 
   function render(list) {
@@ -17,7 +19,9 @@ var TopBreaksPage = (function () {
       return;
     }
     var me = League.myPlayerId(club);
-    var all = !document.getElementById('comp-select').value;
+    // The Competition column: for the whole club, or when a league's knockout breaks are mixed in.
+    var all = !document.getElementById('comp-select').value ||
+      list.some(function (b) { return b.compId !== list[0].compId; });
     box.innerHTML = '<section class="card standings"><div class="table-scroll"><table class="st st--breaks">' +
       '<thead><tr><th class="st__pos" scope="col">#</th><th class="st__name" scope="col">Player</th><th scope="col" class="st__pts">Break</th>' +
       '<th class="st__name st__wide" scope="col">Against</th>' + (all ? '<th class="st__name st__wide" scope="col">Competition</th>' : '') +
@@ -52,6 +56,17 @@ var TopBreaksPage = (function () {
     }).catch(function () { /* no picker; the list still loads */ });
   }
 
+  /** "Include the knockout": shown for a league with a stage; greyed while one group is picked. */
+  function syncStages(compId) {
+    var comp = compsById[compId];
+    var has = !!comp && comp.competitionType === 'league' && League.stagesOf(allComps, compId).length > 0;
+    var group = document.getElementById('group-filter').value;
+    var box = document.getElementById('stages-filter');
+    document.getElementById('stages-wrap').hidden = !has;
+    box.disabled = !!group;
+    return has && !group && box.checked;
+  }
+
   function load() {
     var compId = document.getElementById('comp-select').value;
     var limit = document.getElementById('breaks-limit').value;
@@ -61,6 +76,7 @@ var TopBreaksPage = (function () {
       if (compId) params.comp = compId;
       var group = document.getElementById('group-filter').value;
       if (compId && group) params.group = group;
+      if (syncStages(compId)) params.withStages = 1;
       return ApiClient.get('getTopBreaks', params);
     })
       .then(function (res) { render(res.breaks || []); })
@@ -73,15 +89,17 @@ var TopBreaksPage = (function () {
       club = r.club;
       var select = document.getElementById('comp-select');
       ApiClient.get('getCompetitions', { archived: 1 }).then(function (res) {
-        var snooker = (res.competitions || []).filter(function (c) { return c.gameType === 'snooker'; });
+        allComps = res.competitions || [];
+        var snooker = allComps.filter(function (c) { return c.gameType === 'snooker'; });
         snooker.forEach(function (c) { compsById[c.compId] = c; });
-        var wanted = League.compFromQuery();
+        var wanted = League.compFromQuery() || League.rememberedComp();
         select.innerHTML = '<option value="">Whole club</option>' + snooker.map(function (c) {
           return '<option value="' + esc(c.compId) + '"' + (c.compId === wanted ? ' selected' : '') + '>' + esc(c.name) + (c.archived ? ' (archived)' : '') + '</option>';
         }).join('');
         select.addEventListener('change', load);
         document.getElementById('breaks-limit').addEventListener('change', load);
         document.getElementById('group-filter').addEventListener('change', load);
+        document.getElementById('stages-filter').addEventListener('change', load);
         return load();
       }).catch(function (err) {
         document.getElementById('breaks-body').innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>';

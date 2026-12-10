@@ -97,6 +97,7 @@ window.AlexHelpCatalog = {
     'result.photoRemove': { title: 'Remove photo', body: 'Delete the scorecard photo from this match.' },
     'result.photoView': { title: 'Photo', body: 'Tap to open the photo full size in a new tab.' },
     'breaks.comp': { title: 'Competition', body: 'Breaks across the whole club, or in one snooker competition.' },
+    'breaks.withStages': { title: 'Include the knockout', body: 'Also list the breaks made in this league\'s knockout stage. It is greyed out while one group is picked, because the knockout has no groups.' },
     'breaks.group': { title: 'Group', body: 'Show the breaks made in one group of this league, or in every group.' },
     'breaks.limit': { title: 'How many', body: 'How many of the highest breaks to list.' },
     'handicaps.add': { title: 'Set a handicap', body: 'Club admins: give a player a handicap for one game, from a date, with a reason if you like. Their earlier handicaps stay in the history.' },
@@ -195,6 +196,10 @@ window.AlexHelpCatalog = {
     'comps.pointsPerFrame': { title: 'Points per frame won', body: 'League points for each frame (rack) won, win or lose. Use with or instead of points for a win.' },
     'comps.dates': { title: 'Dates', body: 'When the competition runs. Optional, and shown for information.' },
     'comps.current': { title: 'Current', body: 'Current competitions are shown first and are the ones pages open on.' },
+    'comps.stageOf': { title: 'Knockout stage of', body: 'Link this knockout to the league it follows on from. It then shows under the league on Home, the league links to it on Standings and Fixtures, and Fixtures opens it once every league match is played. Choose None to unlink it.' },
+    'comps.stages': { title: 'Knockout stage', body: 'Knockouts that follow on from this league. Each is a competition of its own, with its own players and draw, and counts against the competition limit.' },
+    'comps.stageAdd': { title: 'Add knockout stage', body: 'Start a knockout linked to this league, with the league\'s game, match length and handicap setting filled in. Then tick its players and make the draw.' },
+    'comps.stageParent': { title: 'League', body: 'The league this knockout is a stage of. Tap to manage the league.' },
     'comps.notes': { title: 'Notes', body: 'Anything players should know, such as the entry fee or the prize.' },
     'comps.groupAdd': { title: 'Add group', body: 'Split the league into groups (divisions). Each group has its own fixtures and table.' },
     'comps.groupRename': { title: 'Rename', body: 'Change the group\'s name.' },
@@ -396,6 +401,8 @@ window.AlexHelpCatalog = {
       title: 'Club picture',
       body: 'The club\'s name and venue over its picture. The main admin chooses the picture when setting up the club.'
     },
+    'home.stage': { title: 'Knockout stage', body: 'The knockout that follows on from this league. Tap to see its draw.' },
+    'league.linked': { title: 'Linked competition', body: 'A league and its knockout stage link to each other. Tap to open the other one.' },
     'home.competitions': {
       title: 'Competitions',
       body: 'The club\'s competitions that are not archived, current ones first. Each card shows the format, the game, how many frames or racks a match is, and how many matches have been played.'

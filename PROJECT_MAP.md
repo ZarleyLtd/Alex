@@ -36,15 +36,15 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 
 | Path | What |
 |---|---|
-| `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions) |
+| `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions; a league's knockout stage shows under its card) |
 | `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred) |
 | `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); tap the v or a name to enter a result. No admin buttons: club admins get a Manage fixtures link |
 | `manage-fixtures.html` | Club admin: every match of a competition with Edit; add a league fixture, edit or delete a match, add or edit playoff matches |
 | `results.html` | Played matches, newest first, grouped by date; filters for group (a league with several groups) and My matches |
-| `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures |
+| `competitions.html` | Club admin: competitions against the limit; create, edit, archive, delete; manage view (`?comp=`) for groups, who plays (group or tick and seed), generate or delete fixtures, and a league's knockout stages (add, or link one in a knockout's edit dialog) |
 | `players.html` | Club admin: players against the limit; add one or several ("This is me" links a new player to your own account), rename, retire, delete |
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
-| `top-breaks.html` | Highest breaks, whole club or one snooker competition (a league with several groups adds a group picker) |
+| `top-breaks.html` | Highest breaks, whole club or one snooker competition (a league with several groups adds a group picker; a league with a knockout stage adds Include the knockout) |
 | `handicaps.html` | Handicaps per game type (picker, `?game=`): current and history with reasons for everyone; club admins add, change and delete |
 | `rules.html` | The club's rules |
 | `404.html` | Page not found (GitHub Pages serves it for unknown addresses): back to the last club, or open a club |
@@ -67,7 +67,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/formatters.js` | Escaping, game and format labels, frames vs racks, "x of y" |
 | `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
-| `assets/js/utils/league.js` | Competition picker and `?comp=`, round headings, fixture rows, who may enter a result, best-of and scoring text |
+| `assets/js/utils/league.js` | Competition picker and `?comp=` (remembered per club), league and knockout-stage links, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds |
