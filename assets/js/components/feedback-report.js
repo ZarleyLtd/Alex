@@ -1165,6 +1165,10 @@ var FeedbackReport = (function () {
     addContext: function (fn) { if (typeof fn === 'function') extraContext.push(fn); },
     /** Draw marks on a picture (data URL or URL), opts.color for the pen: resolves to the marked JPEG data URL, or null if none. */
     markPicture: markPicture,
+    /** A picture file shrunk to a JPEG data URL of about 100 KB, as attached pictures are (the Reports page adds pictures with it). */
+    compressPicture: compressFile,
+    /** Pictures a report may hold. */
+    maxImages: MAX_IMAGES,
     refresh: refresh
   };
 })();

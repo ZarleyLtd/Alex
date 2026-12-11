@@ -257,8 +257,9 @@ export async function setFeedbackStatus(sql: Sql, actor: Actor | null, data: Dat
 }
 
 /**
- * Correct a report's kind or text, or replace its pictures with marked copies: the reporter while
- * it is new, the reviewer at any status. images[]: { index (0-based in image_paths), base64, mimeType }.
+ * Correct a report's kind or text, replace its pictures with marked copies, or add pictures: the
+ * reporter while it is new, the reviewer at any status. images[]: { index (0-based in image_paths),
+ * base64, mimeType } replaces; addImages[]: { base64, mimeType } adds, up to MAX_IMAGES in all.
  */
 export async function editFeedback(sql: Sql, actor: Actor | null, data: Data) {
   const r = await loadReport(sql, uuidField(data, "id", "Report"));
@@ -283,6 +284,12 @@ export async function editFeedback(sql: Sql, actor: Actor | null, data: Data) {
     seen.add(index);
     return { index, ...decodeImage(o.base64 ?? o.data, o.mimeType ?? o.mime) };
   });
+  const addIn = Array.isArray(data.addImages) ? data.addImages : [];
+  if (r.image_paths.length + addIn.length > MAX_IMAGES) throw new ApiError(`${MAX_IMAGES} pictures at most`);
+  const add = addIn.map((img) => {
+    const o = (img && typeof img === "object" ? img : {}) as Data;
+    return decodeImage(o.base64 ?? o.data, o.mimeType ?? o.mime);
+  });
   // A marked picture overwrites the stored one at <reportId>/<n>.<ext>; the unmarked original isn't kept.
   const paths = [...r.image_paths];
   const old: string[] = [];
@@ -293,6 +300,11 @@ export async function editFeedback(sql: Sql, actor: Actor | null, data: Data) {
       old.push(paths[img.index]!);
       paths[img.index] = path;
     }
+  }
+  for (const img of add) {
+    const path = `${r.id}/${paths.length + 1}.${extFor(img.mime)}`;
+    await upload(FEEDBACK_BUCKET, path, img.bytes, img.mime);
+    paths.push(path);
   }
   await sql`
     update alex.feedback_reports

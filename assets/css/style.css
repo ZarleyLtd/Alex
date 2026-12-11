@@ -838,12 +838,17 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .feedback-detail__kind label:has(input:checked) { border-color: var(--baize); box-shadow: inset 0 0 0 1px var(--baize); font-weight: 700; }
 .feedback-detail__kind input { accent-color: var(--baize); margin: 0; }
 .feedback-detail__images { display: flex; flex-wrap: wrap; gap: 10px; margin: 0 0 12px; }
-.feedback-detail__pic { display: flex; flex-direction: row; align-items: flex-start; gap: 6px; margin: 0; }
-.feedback-detail__pic.is-marked img { outline: 2px solid var(--brass); outline-offset: 1px; }
+.feedback-detail__pic { display: flex; flex-direction: row; align-items: stretch; gap: 6px; margin: 0; }
+.feedback-detail__pic.is-marked img,
+.feedback-detail__pic.is-new img { outline: 2px solid var(--brass); outline-offset: 1px; }
 .feedback-detail__pens { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; }
+.feedback-detail__attach { align-self: flex-end; margin: 0; }
 .feedback-pen { display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 1px solid var(--line); border-radius: 50%; background: #fff; color: var(--ink); cursor: pointer; }
 .feedback-pen:hover, .feedback-pen:focus-visible { border-color: var(--ink-soft); }
-.feedback-detail__pic.is-marked .feedback-detail__pens::after { content: 'Marked: Save to keep it'; max-width: 5.5rem; font-size: 0.75rem; line-height: 1.2; color: var(--ink-soft); }
+/* Bottom-aligned with the picture: the figure stretches the pens' column to the picture's height. */
+.feedback-detail__pic.is-marked .feedback-detail__pens::after,
+.feedback-detail__pic.is-new .feedback-detail__pens::after { content: 'Marked: Save to keep it'; margin-top: auto; max-width: 5.5rem; font-size: 0.75rem; line-height: 1.2; color: var(--ink-soft); }
+.feedback-detail__pic.is-new .feedback-detail__pens::after { content: 'New: Save to keep it'; }
 .feedback-detail__images img { display: block; max-height: 180px; width: auto; max-width: 100%; border: 1px solid var(--line); border-radius: 6px; }
 .feedback-detail__review { margin: 8px 0 4px; padding-top: 4px; border-top: 1px solid var(--line); }
 .feedback-detail__review .account-dialog__hint { margin-top: -0.7rem; }
