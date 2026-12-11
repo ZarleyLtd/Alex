@@ -164,6 +164,7 @@ Bugs and ideas sent from inside the app (plan: `docs/plans/feedback-reports.md`)
 | `listFeedback` | signed in: your own reports; main admin: all (`mine` for own only) | `status` (`new`, `planned`, `done`, `declined`, `duplicate` or `all`), `before` (ISO time, for the next page), `limit` (≤100, default 50) → `reports[]` (below, without `context` and `pageText`), `counts` per status, `nextBefore`, `canReport`, `canReview` |
 | `getFeedback` | the reporter, main admin | `id` → `report` (below, with `context`, `pageText` and `images[]: { url }`, signed for 1 hour) |
 | `setFeedbackStatus` | main admin | `id, status`, and optionally `reviewNote` (≤2,000, for the reporter), `planRef` (≤300), `duplicateOf` (required for `duplicate`). Leaving a key out keeps its value |
+| `editFeedback` | main admin; the reporter while the report is `new` (otherwise 409) | `id`, and optionally `kind ('bug'|'idea')`, `description` (≤5,000, not empty), `images[]: { index, base64, mimeType }` (replaces the stored picture at that 0-based position with a marked copy, ≤1 MB). Leaving a key out keeps its value → `report` as `getFeedback` returns it |
 | `deleteFeedback` | main admin; the reporter while the report is `new` | `id`. Deletes the images too |
 
 **Report:** `{ id, clubId, clubName, reporterHandle, reporterRole ('main-admin'|'club-admin'|'approver'|'player'), kind, description, page, url, appVersion, imageCount, status, reviewNote, planRef, duplicateOf, reviewedAt, createdAt, updatedAt }`.

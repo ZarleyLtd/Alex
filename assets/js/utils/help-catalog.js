@@ -365,6 +365,9 @@ window.AlexHelpCatalog = {
     'feedback.reviewNote': { title: 'Reply to the reporter', body: 'A short reply the reporter sees on their Reports page, such as what will change or why it won\'t be done. The review usually writes it; change it if you want different wording.' },
     'feedback.planRef': { title: 'Plan item or fix', body: 'Where the work for this report is: the plan file and item while it is planned, then the commit that fixed it. The review fills it in, so there is nothing to type here.' },
     'feedback.duplicateOf': { title: 'Duplicate of', body: 'The ID of the report this one repeats. Needed when the status is Duplicate.' },
+    'feedback.edit': { title: 'Bug or Idea, and the description', body: 'Correct the description or switch the report between Bug and Idea, then tap Save. You can change your own report while it is still New; the main admin can change any report.' },
+    'feedback.mark': { title: 'Draw on the picture', body: 'Tap a picture to draw on it: circle or underline what you mean, so it is clear which part of the screen the report is about. Undo takes back the last line, Clear all of them, Done keeps them.' },
+    'feedback.markSent': { title: 'Yellow and red pens', body: 'Tap a pen to draw on this picture in that colour and show what the report is about. The marks go into the stored picture when you tap Save; Cancel leaves it as it was.' },
     'feedback.delete': { title: 'Delete this report', body: 'Deletes the report and its pictures. The main admin can delete any report; a reporter can delete their own while it is still New.' },
     'feedback.send': {
       title: 'Send report',

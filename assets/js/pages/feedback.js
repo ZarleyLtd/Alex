@@ -2,7 +2,8 @@
  * feedback.html: the Reports page (docs/plans/feedback-reports.md). Bugs and ideas sent with the
  * report button (components/feedback-report.js). A reporter sees their own reports with their
  * status and the reviewer's note; the main admin sees every report, sets its status and note,
- * and can delete it. A reporter can delete their own report while it is still New.
+ * and can edit or delete it. A reporter can edit (kind and text) or delete their own report while it
+ * is still New.
  */
 var FeedbackPage = (function () {
   'use strict';
@@ -16,6 +17,10 @@ var FeedbackPage = (function () {
     { key: 'duplicate', label: 'Duplicate' }
   ];
   var ROLES = { 'main-admin': 'main admin', 'club-admin': 'club admin', approver: 'approver', player: 'player' };
+  var PENS = [
+    { color: '#facc15', name: 'yellow' },
+    { color: '#e11d48', name: 'red' }
+  ];
   var reports = [];
   var nextBefore = null;
   var canReview = false;
@@ -159,53 +164,121 @@ var FeedbackPage = (function () {
       '</div>';
   }
 
+  /** A small pen button that opens the mark view drawing in its colour. */
+  function penButton(pen) {
+    return '<button type="button" class="feedback-pen js-fb-mark" data-color="' + pen.color + '" aria-label="Draw on it in ' + pen.name + '" title="Draw in ' + pen.name + '" data-help="feedback.markSent">' +
+      '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 20l1-4L16 5l3 3L8 19z" fill="' + pen.color + '" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg></button>';
+  }
+
+  /** The kind switch and description, editable, for whoever may change the report. */
+  function editHtml(r) {
+    function kind(value, label) {
+      return '<label><input type="radio" name="editKind" value="' + value + '"' + (r.kind === value ? ' checked' : '') + '> ' + label + '</label>';
+    }
+    return '<div class="feedback-detail__edit" data-help="feedback.edit">' +
+      '<div class="feedback-detail__kind" role="radiogroup" aria-label="Kind">' + kind('bug', 'Bug') + kind('idea', 'Idea') + '</div>' +
+      '<label class="field"><span class="field__label">Description</span><textarea class="field__input" name="editDescription" rows="6" maxlength="5000">' + esc(r.description) + '</textarea></label>' +
+      '</div>';
+  }
+
   function openReport(id, anchor) {
     WorkingIndicator.withWorking(ApiClient.post('getFeedback', { id: id }), 'Opening…').then(function (res) {
-      var r = res.report;
-      var url = safeUrl(r.url);
-      var mayDelete = canReview || (r.status === 'new' && myId() && r.reporterHandle === (AccountSession.account() || {}).handle);
-      var body =
-        '<div class="feedback-detail__desc">' + esc(r.description) + '</div>' +
-        (r.images && r.images.length
-          ? '<div class="feedback-detail__images" data-help="feedback.images">' + r.images.map(function (im, i) {
-            return im.url
-              ? '<a href="' + esc(im.url) + '" target="_blank" rel="noopener"><img src="' + esc(im.url) + '" alt="Picture ' + (i + 1) + '"></a>'
-              : '<span class="muted">Picture ' + (i + 1) + ' is missing</span>';
-          }).join('') + '</div>'
-          : '') +
-        (url ? '<p><a href="' + esc(url) + '" data-keep-href data-help="feedback.openPage">Open this page</a></p>' : '') +
-        (!canReview && r.reviewNote ? '<p class="notice"><strong>Note:</strong> ' + esc(r.reviewNote) + '</p>' : '') +
-        (canReview ? reviewHtml(r) : '') +
-        '<details class="feedback-detail__more" data-help="feedback.captured"><summary>What was captured</summary>' + factsHtml(r) + '</details>';
-      var form = AccountSession.openDialog({
-        title: (r.kind === 'idea' ? 'Idea' : 'Bug') + ' · ' + Formatters.formatDate(r.createdAt),
-        headerAside: statusBadge(r.status),
-        className: 'account-dialog__card--wide',
-        body: body,
-        submitLabel: canReview ? 'Save' : '',
-        footer: mayDelete ? '<button type="button" class="btn btn--quiet btn--small js-fb-delete" data-help="feedback.delete">Delete this report</button>' : '',
-        onSubmit: function (f) {
+      showReport(res.report, anchor);
+    }).catch(function (err) { fail(err, anchor); });
+  }
+
+  /** Reporter while New, or the reviewer: the same rule as deleteFeedback and editFeedback. */
+  function mayChange(r) {
+    return canReview || (r.status === 'new' && !!myId() && r.reporterHandle === (AccountSession.account() || {}).handle);
+  }
+
+  function showReport(r, anchor) {
+    var url = safeUrl(r.url);
+    var canChange = mayChange(r);
+    var canMark = canChange && !!(window.FeedbackReport && FeedbackReport.markPicture);
+    var marked = {};   // picture index -> marked JPEG data URL, sent on Save
+    var body =
+      (canChange ? editHtml(r) : '<div class="feedback-detail__desc">' + esc(r.description) + '</div>') +
+      (r.images && r.images.length
+        ? '<div class="feedback-detail__images" data-help="feedback.images">' + r.images.map(function (im, i) {
+          if (!im.url) return '<span class="muted">Picture ' + (i + 1) + ' is missing</span>';
+          var pic = '<a href="' + esc(im.url) + '" target="_blank" rel="noopener"><img src="' + esc(im.url) + '" alt="Picture ' + (i + 1) + '"></a>';
+          return canMark
+            ? '<figure class="feedback-detail__pic" data-pic="' + i + '">' + pic +
+              '<figcaption class="feedback-detail__pens">' + PENS.map(penButton).join('') + '</figcaption></figure>'
+            : pic;
+        }).join('') + '</div>'
+        : '') +
+      (url ? '<p><a href="' + esc(url) + '" data-keep-href data-help="feedback.openPage">Open this page</a></p>' : '') +
+      (!canReview && r.reviewNote ? '<p class="notice"><strong>Note:</strong> ' + esc(r.reviewNote) + '</p>' : '') +
+      (canReview ? reviewHtml(r) : '') +
+      '<details class="feedback-detail__more" data-help="feedback.captured"><summary>What was captured</summary>' + factsHtml(r) + '</details>';
+    var form = AccountSession.openDialog({
+      title: (r.kind === 'idea' ? 'Idea' : 'Bug') + ' · ' + Formatters.formatDate(r.createdAt),
+      headerAside: statusBadge(r.status),
+      className: 'account-dialog__card--wide',
+      body: body,
+      submitLabel: canChange ? 'Save' : '',
+      footer: canChange ? '<button type="button" class="btn btn--quiet btn--small js-fb-delete" data-help="feedback.delete">Delete this report</button>' : '',
+      onSubmit: function (f) {
+        var description = f.elements.editDescription.value.trim();
+        if (!description) throw new Error('Describe the bug or idea');
+        var checked = f.querySelector('input[name="editKind"]:checked');
+        var kind = checked ? checked.value : r.kind;
+        var images = Object.keys(marked).map(function (i) {
+          return { index: Number(i), base64: marked[i], mimeType: 'image/jpeg' };
+        });
+        var work = Promise.resolve();
+        if (kind !== r.kind || description !== r.description || images.length) {
+          var edit = { id: r.id, kind: kind, description: description };
+          if (images.length) edit.images = images;
+          work = ApiClient.post('editFeedback', edit);
+        }
+        if (canReview) {
           var data = {
             id: r.id,
             status: f.elements.status.value,
             reviewNote: f.elements.reviewNote.value,
             duplicateOf: f.elements.duplicateOf.value.trim()
           };
-          return ApiClient.post('setFeedbackStatus', data).then(function () {
-            AccountSession.closeDialog();
-            brief('Saved', anchor);
-            return load();
-          });
+          work = work.then(function () { return ApiClient.post('setFeedbackStatus', data); });
         }
-      });
-      if (canReview) {
-        form.elements.status.addEventListener('change', function () {
-          form.querySelector('.js-dup').hidden = form.elements.status.value !== 'duplicate';
+        return work.then(function () {
+          AccountSession.closeDialog();
+          brief('Saved', anchor);
+          return load();
         });
       }
-      var del = form.querySelector('.js-fb-delete');
-      if (del) del.addEventListener('click', function () { deleteReport(r, anchor); });
-    }).catch(function (err) { fail(err, anchor); });
+    });
+    // The dialog focuses its first field; for a report that opens the phone keyboard over it.
+    if (canChange) {
+      setTimeout(function () {
+        if (document.activeElement === form.elements.editDescription) form.elements.editDescription.blur();
+      }, 0);
+    }
+    if (canReview) {
+      form.elements.status.addEventListener('change', function () {
+        form.querySelector('.js-dup').hidden = form.elements.status.value !== 'duplicate';
+      });
+    }
+    if (canMark) {
+      form.querySelector('.feedback-detail__images').addEventListener('click', function (ev) {
+        var btn = ev.target.closest('.js-fb-mark');
+        if (!btn) return;
+        var fig = btn.closest('[data-pic]');
+        var i = Number(fig.getAttribute('data-pic'));
+        FeedbackReport.markPicture(marked[i] || r.images[i].url, { color: btn.getAttribute('data-color') }).then(function (dataUrl) {
+          if (!dataUrl) return;
+          marked[i] = dataUrl;
+          var link = fig.querySelector('a');
+          link.removeAttribute('href');   // the stored picture isn't the one shown any more
+          link.querySelector('img').src = dataUrl;
+          fig.classList.add('is-marked');
+        }).catch(function (err) { fail(err, btn); });
+      });
+    }
+    var del = form.querySelector('.js-fb-delete');
+    if (del) del.addEventListener('click', function () { deleteReport(r, anchor); });
   }
 
   function deleteReport(r, anchor) {

@@ -75,6 +75,7 @@ const GLOBAL_POST: Record<string, PostHandler> = {
   listFeedback: (c) => feedback.listFeedback(c.sql, c.actor, c.data),
   getFeedback: (c) => feedback.getFeedback(c.sql, c.actor, c.data),
   setFeedbackStatus: (c) => feedback.setFeedbackStatus(c.sql, c.actor, c.data),
+  editFeedback: (c) => feedback.editFeedback(c.sql, c.actor, c.data),
   deleteFeedback: (c) => feedback.deleteFeedback(c.sql, c.actor, c.data),
 };
 
