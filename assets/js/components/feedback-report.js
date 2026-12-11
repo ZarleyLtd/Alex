@@ -688,6 +688,20 @@ var FeedbackReport = (function () {
   }
 
   /**
+   * The mark view must sit above the report dialog and any app dialog it was opened from. Apps raise
+   * --feedback-dialog-z (theGolfApp and BGS use 10020), so go 10 above the highest of them.
+   */
+  function raiseAbove(view) {
+    var top = 0;
+    [overlay].concat(openDialogs()).forEach(function (el) {
+      var z = el ? parseInt(getComputedStyle(el).zIndex, 10) : NaN;
+      if (!isNaN(z) && z > top) top = z;
+    });
+    var own = parseInt(getComputedStyle(view).zIndex, 10) || 0;
+    if (top + 10 > own) view.style.zIndex = String(top + 10);
+  }
+
+  /**
    * The mark view: the picture as large as fits, drawn on with a finger or the mouse. Resolves to the
    * strokes (starting from the ones given) when the reporter taps Done, presses Escape or taps outside.
    */
@@ -709,6 +723,7 @@ var FeedbackReport = (function () {
         '</div>' +
         '<div class="feedback-mark__stage"><canvas class="feedback-mark__canvas"></canvas></div>';
       host().appendChild(view);
+      raiseAbove(view);
       markView = view;
       var canvas = view.querySelector('canvas');
       var stage = view.querySelector('.feedback-mark__stage');
