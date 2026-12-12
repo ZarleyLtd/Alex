@@ -277,6 +277,18 @@ async function syncBracket(sql: Sql, fx: FixtureCore, nextA: number | null, next
     for (const side of ["a", "b"] as const) {
       const slotCol = sql(`slot_${side}`);
       const playerCol = sql(`player_${side}_id`);
+      // The player taken out of a fed match loses any breaks recorded for them on it.
+      await sql`
+        delete from alex.breaks
+         where fixture_id in (
+                 select fixture_id from alex.fixtures
+                  where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
+                    and ${slotCol} in (${wo}, ${lo}) and score_a is null and ${playerCol} is not null)
+           and player_id in (
+                 select ${playerCol} from alex.fixtures
+                  where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
+                    and ${slotCol} in (${wo}, ${lo}) and score_a is null and ${playerCol} is not null)
+      `;
       await sql`
         update alex.fixtures set ${playerCol} = null, updated_at = now()
          where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
@@ -739,7 +751,11 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
     where fixture_id = ${fx.fixture_id}
   `;
   await syncBracket(sql, fx, sa, sb);
-  if (clearing) await clearSlip(sql, club.club_id, fx);
+  if (clearing) {
+    // An unplayed match keeps no breaks: they would still count on Top Breaks.
+    await sql`delete from alex.breaks where club_id = ${club.club_id} and fixture_id = ${fx.fixture_id}`;
+    await clearSlip(sql, club.club_id, fx);
+  }
   return { success: true, resultApproved: approved };
 }
 

@@ -386,7 +386,7 @@ var ResultDialog = (function () {
       clearBtn.addEventListener('click', function () {
         ConfirmDialog.show({
           title: 'Clear this result?',
-          message: 'The score is removed, with its scorecard photo, and the match goes back to unplayed. Breaks stay.',
+          message: 'The score is removed, with its breaks and scorecard photo, and the match goes back to unplayed.',
           confirmLabel: 'Clear it',
           danger: true
         }).then(function (yes) {

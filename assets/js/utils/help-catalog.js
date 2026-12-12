@@ -200,7 +200,7 @@ window.AlexHelpCatalog = {
     'notFound.open': { title: 'Open a club', body: 'The start page: open a club by its ID, or one of your clubs.' },
     'result.audit': { title: 'Who entered it', body: 'Who posted this result and when, and who approved it and when. A result posted by a player shows Awaiting approval until an approver accepts it.' },
     'result.approve': { title: 'Approve', body: 'Approvers: accept the posted result as it is, so it counts in the tables.' },
-    'result.clear': { title: 'Clear result', body: 'Removes the score, so the match is unplayed again. A knockout result can\'t be cleared once the next match it feeds has been played.' },
+    'result.clear': { title: 'Clear result', body: 'Removes the score, with the match\'s breaks and scorecard photo, so the match is unplayed again. A knockout result can\'t be cleared once the next match it feeds has been played.' },
 
     /* ---------- competitions ---------- */
     'comps.new': { title: 'New competition', body: 'Start a league, knockout or double-elimination competition. It counts against the club\'s competition limit.' },
