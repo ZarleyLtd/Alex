@@ -30,9 +30,33 @@ export type ClubRow = {
   currency: string;
   player_results: boolean;
   result_window_hours: number;
+  opening_hours: OpeningHours | null;
   status: string;
   created_at?: string;
 };
+
+/** Find a time: opening hours per weekday ("0" = Sunday). Matches start on the hour, from `from` to `to` - 1. */
+export type OpeningDay = { open: boolean; from: number; to: number };
+export type OpeningHours = Record<string, OpeningDay>;
+
+/** Checks opening hours sent by Club settings. Null or empty turns Find a time off. */
+export function parseOpeningHours(v: unknown): OpeningHours | null {
+  if (v === undefined || v === null || v === "" || v === false) return null;
+  const raw = typeof v === "string" ? (() => { try { return JSON.parse(v); } catch { return null; } })() : v;
+  if (!raw || typeof raw !== "object" || Array.isArray(raw)) throw new ApiError("Opening hours are not valid.");
+  const out: OpeningHours = {};
+  for (let d = 0; d < 7; d++) {
+    const day = (raw as Record<string, unknown>)[String(d)] as Record<string, unknown> | undefined;
+    const open = !!day && bool(day.open);
+    const from = Number(day?.from ?? 12);
+    const to = Number(day?.to ?? 23);
+    if (!Number.isInteger(from) || !Number.isInteger(to) || from < 0 || to > 24 || from >= to) {
+      throw new ApiError("Each day's opening hours must open before they close (00:00 to 24:00).");
+    }
+    out[String(d)] = { open, from, to };
+  }
+  return out;
+}
 
 export function normClubId(v: unknown): string {
   return str(v).toLowerCase();
@@ -129,6 +153,7 @@ function clubOut(club: ClubRow, used?: { competitions: number; players: number }
     currency: club.currency || "€",
     playerResults: club.player_results,
     resultWindowHours: club.result_window_hours,
+    openingHours: club.opening_hours || null,
     status: club.status,
     limits: {
       maxCompetitions: club.max_competitions,
@@ -262,6 +287,12 @@ export async function updateClubSettings(sql: Sql, actor: Actor | null, clubId: 
     result_window_hours: intOr(data.resultWindowHours, club.result_window_hours, 0, 720, "Result window"),
     currency: data.currency === undefined ? club.currency || "€" : optText(data.currency, 3) || "€",
   };
+  // Leaving openingHours out keeps them; null (or empty) turns Find a time off.
+  const hours: Record<string, unknown> = {};
+  if (Object.prototype.hasOwnProperty.call(data, "openingHours")) {
+    const parsed = parseOpeningHours(data.openingHours);
+    hours.opening_hours = parsed ? sql.json(parsed as never) : null;
+  }
   // Previous rules: keepPreviousRules files the rules being replaced (when they change);
   // removePreviousRules drops what was kept.
   const prior: Record<string, unknown> = {};
@@ -272,7 +303,7 @@ export async function updateClubSettings(sql: Sql, actor: Actor | null, clubId: 
     prior.previous_rules = club.rules;
     prior.previous_rules_until = new Date().toISOString().slice(0, 10);
   }
-  await sql`update alex.clubs set ${sql({ ...fields, ...prior })}, updated_at = now() where club_id = ${clubId}`;
+  await sql`update alex.clubs set ${sql({ ...fields, ...prior, ...hours })}, updated_at = now() where club_id = ${clubId}`;
   const updated = (await loadClub(sql, clubId))!;
   return { success: true, club: clubOut(updated, await usage(sql, clubId)) };
 }

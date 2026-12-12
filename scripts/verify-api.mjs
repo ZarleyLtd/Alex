@@ -78,6 +78,10 @@ if (club) {
     check('getCompetitions', comps.body?.success === true && Array.isArray(comps.body.competitions), short(comps));
     const players = await get({ action: 'getPlayers', club });
     check('getPlayers', players.body?.success === true && Array.isArray(players.body.players), short(players));
+    for (const action of ['getSchedule', 'offerTimes', 'narrowTimes', 'agreeTime', 'cancelSchedule']) {
+      const r = await post(action, { fixtureId: '00000000-0000-0000-0000-000000000000' }, club);
+      check(action + ' without an account is refused (401)', r.status === 401 && r.body?.success === false, short(r));
+    }
     const breaks = await get({ action: 'getTopBreaks', club });
     check('getTopBreaks', breaks.body?.success === true, short(breaks));
     const hc = await get({ action: 'getHandicaps', club });

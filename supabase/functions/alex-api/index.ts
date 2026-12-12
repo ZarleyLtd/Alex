@@ -19,6 +19,7 @@ import * as fees from "./fees.ts";
 import * as feedback from "./feedback.ts";
 import * as fixtures from "./fixtures.ts";
 import * as players from "./players.ts";
+import * as schedule from "./schedule.ts";
 import * as stats from "./stats.ts";
 
 type GetHandler = (sql: Sql, clubId: string, params: URLSearchParams) => Promise<unknown>;
@@ -119,6 +120,12 @@ const CLUB_POST: Record<string, ClubHandler> = {
   // Entry fees (club admin)
   listEntryFees: (c) => fees.listEntryFees(c.sql, c.actor, c.clubId, c.data),
   saveEntryFee: (c) => fees.saveEntryFee(c.sql, c.actor, c.clubId, c.data),
+  // Find a time (the two players; approvers and club admins read; club admins cancel)
+  getSchedule: (c) => schedule.getSchedule(c.sql, c.actor, c.clubId, c.data),
+  offerTimes: (c) => schedule.offerTimes(c.sql, c.actor, c.clubId, c.data),
+  narrowTimes: (c) => schedule.narrowTimes(c.sql, c.actor, c.clubId, c.data),
+  agreeTime: (c) => schedule.agreeTime(c.sql, c.actor, c.clubId, c.data),
+  cancelSchedule: (c) => schedule.cancelSchedule(c.sql, c.actor, c.clubId, c.data),
 };
 
 /** Actions that don't need the actor loaded. */

@@ -98,6 +98,16 @@ async function loadFixture(sql: Sql, clubId: string, fixtureId: unknown): Promis
   return rows[0];
 }
 
+/** A match time on the hour ("19:00" or 19), or null. */
+function optHour(v: unknown): string | null {
+  const t = str(v);
+  if (!t) return null;
+  const m = t.match(/^(\d{1,2})(?::00)?$/);
+  const h = m ? Number(m[1]) : NaN;
+  if (!(h >= 0 && h <= 23)) throw new ApiError("Match time must be on the hour, 00:00 to 23:00");
+  return `${String(h).padStart(2, "0")}:00`;
+}
+
 /* ---------- reads ---------- */
 
 type FixtureRow = FixtureCore & {
@@ -105,9 +115,21 @@ type FixtureRow = FixtureCore & {
   player_a_name: string | null;
   player_b_name: string | null;
   match_date: string | null;
+  match_time: string | null;
   result_approved_at: string | Date | null;
   break_count: number;
+  schedule_status: string | null;
+  schedule_last_by: string | null;
 };
+
+/** Find a time, for badges: open (with whose turn it is) or agreed; no times. */
+function scheduleOut(r: FixtureRow) {
+  if (!r.schedule_status || r.schedule_status === "cancelled") return null;
+  const turnPlayerId = r.schedule_status === "open" && r.schedule_last_by
+    ? (r.schedule_last_by === r.player_a_id ? r.player_b_id : r.player_a_id) || ""
+    : "";
+  return { status: r.schedule_status, turnPlayerId };
+}
 
 function fixtureOut(r: FixtureRow) {
   const scored = r.score_a != null && r.score_b != null;
@@ -126,6 +148,8 @@ function fixtureOut(r: FixtureRow) {
     playerBName: r.player_b_name || slotLabel(r.slot_b),
     isBye: r.slot_b === BYE_SLOT,
     matchDate: r.match_date || "",
+    matchTime: r.match_time || "",
+    schedule: scheduleOut(r),
     scoreA: r.score_a,
     scoreB: r.score_b,
     bestOf: r.best_of,
@@ -146,6 +170,8 @@ async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; f
            f.player_a_id, f.player_b_id, f.slot_a, f.slot_b,
            pa.player_name as player_a_name, pb.player_name as player_b_name,
            to_char(f.match_date, 'YYYY-MM-DD') as match_date,
+           to_char(f.match_time, 'HH24:MI') as match_time,
+           s.status as schedule_status, s.turns -> -1 ->> 'playerId' as schedule_last_by,
            f.score_a, f.score_b, f.best_of, f.sort_order,
            f.result_entered_by, f.result_posted_at, f.result_approved, f.result_approved_by,
            f.result_approved_at, f.result_slip_path,
@@ -155,6 +181,7 @@ async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; f
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
       left join alex.players pb on pb.player_id = f.player_b_id
+      left join alex.fixture_schedules s on s.fixture_id = f.fixture_id
      where f.club_id = ${clubId}
        and (${where.compId ?? null}::uuid is null or f.competition_id = ${where.compId ?? null}::uuid)
        and (${where.fixtureId ?? null}::uuid is null or f.fixture_id = ${where.fixtureId ?? null}::uuid)
@@ -236,6 +263,8 @@ export async function getPlayerFixtures(sql: Sql, clubId: string, params: URLSea
            f.player_a_id, f.player_b_id, f.slot_a, f.slot_b,
            pa.player_name as player_a_name, pb.player_name as player_b_name,
            to_char(f.match_date, 'YYYY-MM-DD') as match_date,
+           to_char(f.match_time, 'HH24:MI') as match_time,
+           s.status as schedule_status, s.turns -> -1 ->> 'playerId' as schedule_last_by,
            f.score_a, f.score_b, f.best_of, f.sort_order,
            f.result_entered_by, f.result_posted_at, f.result_approved, f.result_approved_by,
            f.result_approved_at, f.result_slip_path,
@@ -245,6 +274,7 @@ export async function getPlayerFixtures(sql: Sql, clubId: string, params: URLSea
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
       left join alex.players pb on pb.player_id = f.player_b_id
+      left join alex.fixture_schedules s on s.fixture_id = f.fixture_id
      where f.club_id = ${clubId}
        and c.archived_at is null
        and (f.player_a_id = ${playerId} or f.player_b_id = ${playerId})
@@ -409,6 +439,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
     player_b_id: b.playerId,
     slot_b: b.slot,
     match_date: optDate(data.matchDate, "Match date"),
+    match_time: optHour(data.matchTime),
     best_of: bestOf,
   };
   try {
@@ -738,6 +769,7 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
       score_b = ${sb},
       match_date = case when ${clearing} then null
                         when ${hasDate} then ${matchDate}::date else match_date end,
+      match_time = case when ${clearing} then null else match_time end,
       result_entered_by = ${enteredBy},
       result_entered_account = case when ${clearing} then null
                                     when ${keepApproval || approvedBy !== null} then result_entered_account
@@ -751,6 +783,11 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
     where fixture_id = ${fx.fixture_id}
   `;
   await syncBracket(sql, fx, sa, sb);
+  // A result (or clearing one) ends any arranging of the match time.
+  await sql`
+    update alex.fixture_schedules set status = 'cancelled', updated_at = now()
+     where fixture_id = ${fx.fixture_id} and status = 'open'
+  `;
   if (clearing) {
     // An unplayed match keeps no breaks: they would still count on Top Breaks.
     await sql`delete from alex.breaks where club_id = ${club.club_id} and fixture_id = ${fx.fixture_id}`;
