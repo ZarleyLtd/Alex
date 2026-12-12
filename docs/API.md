@@ -142,7 +142,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 
 ### Find a time (`schedule.ts`)
 
-The two players of an unplayed match arrange its time in turns. Needs the club's `openingHours` (otherwise 409 `FIND_TIME_OFF`) and a signed-in account. Slots are `{ d: 'YYYY-MM-DD', h: 0–23, s: 'free'|'maybe' }` (keys may also be sent as `"d|h"`), within the next 14 days (club time, Europe/Dublin), in open hours and not past. Every write sends `turnNo` = the number of turns the caller saw; if the other player has moved since, it is refused with 409 `STALE_TURN`, and out of turn with 409 `NOT_YOUR_TURN`. Others get 403 `NOT_YOUR_MATCH`.
+The two players of an unplayed match arrange its time in turns. Needs the club's `openingHours` (otherwise 409 `FIND_TIME_OFF`) and a signed-in account. Slots are `{ d: 'YYYY-MM-DD', h: 0–23, s: 'free'|'maybe' }` (keys may also be sent as `"d|h"`), within the next 14 days (club time, Europe/Dublin), in open hours and not past. Every write sends `turnNo` = the number of turns the caller saw; if the other player has moved since, it is refused with 409 `STALE_TURN`, and out of turn with 409 `NOT_YOUR_TURN`. `offerTimes`, `narrowTimes` and `agreeTime` take `replace: true` to change the caller's own last turn while the other player hasn't answered it (send `turnNo` as the full count, including that turn): it is taken back and the new answer goes in its place. Others get 403 `NOT_YOUR_MATCH`.
 
 | Action | Who | Data |
 |---|---|---|

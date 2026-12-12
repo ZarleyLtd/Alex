@@ -10,7 +10,7 @@
 
 import { type Actor, isApprover, membershipOf, requireActor, requireClubAdmin } from "./accounts.ts";
 import { type ClubRow, type OpeningHours, requireClub } from "./clubs.ts";
-import { ApiError, type Data, type Sql, isUuid, str } from "./db.ts";
+import { ApiError, type Data, type Sql, bool, isUuid, str } from "./db.ts";
 
 /** "Today" and "now" for the window are in the clubs' local time. */
 const CLUB_TIME_ZONE = "Europe/Dublin";
@@ -189,6 +189,20 @@ function checkTurnNo(g: Gate, row: ScheduleRow | null, data: Data) {
   }
 }
 
+/**
+ * Checks `turnNo`, and with `replace: true` takes back the caller's own last turn while the other
+ * player hasn't answered it, so the new answer goes in its place.
+ */
+function prepareTurn(g: Gate, row: ScheduleRow | null, data: Data): ScheduleRow | null {
+  checkTurnNo(g, row, data);
+  if (!bool(data.replace)) return row;
+  const last = row && row.status === "open" ? row.turns[row.turns.length - 1] : undefined;
+  if (!last || last.playerId !== g.me) {
+    throw new ApiError("There's nothing of yours to change now: reload to see the latest times.", 409, "STALE_TURN");
+  }
+  return { ...row!, turns: row!.turns.slice(0, -1) };
+}
+
 function requireMyTurn(g: Gate, row: ScheduleRow | null) {
   if (!row || row.status !== "open" || !row.turns.length) throw new ApiError("There are no times to choose from yet.", 409);
   if (turnOf(g.match, row) !== g.me) {
@@ -240,9 +254,8 @@ export async function offerTimes(sql: Sql, actor: Actor | null, clubId: string, 
       insert into alex.fixture_schedules (fixture_id, club_id, status)
       values (${g.match.fixture_id}, ${clubId}, 'cancelled') on conflict (fixture_id) do nothing
     `;
-    const row = await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true);
+    const row = prepareTurn(g, await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true), data);
     const fresh = !row || row.status !== "open" || !row.turns.length;
-    checkTurnNo(g, row, data);
     if (!fresh) requireMyTurn(g, row);
     const turns: Turn[] = fresh ? [] : row!.turns;
     turns.push({ no: turns.length + 1, playerId: g.me!, kind: "offer", slots, at: new Date().toISOString() });
@@ -261,8 +274,7 @@ export async function narrowTimes(sql: Sql, actor: Actor | null, clubId: string,
   const g = await gate(sql, actor, clubId, data, true);
   const keep = parseKeys(data.keep);
   await sql.begin(async (tx) => {
-    const row = await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true);
-    checkTurnNo(g, row, data);
+    const row = prepareTurn(g, await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true), data);
     requireMyTurn(g, row);
     const last = row!.turns[row!.turns.length - 1]!;
     const offered = new Map(last.slots.map((s) => [keyOf(s), s]));
@@ -291,8 +303,7 @@ export async function agreeTime(sql: Sql, actor: Actor | null, clubId: string, d
   const [slot] = parseKeys(Array.isArray(data.slot) ? data.slot : [data.slot]);
   if (!slot) throw new ApiError("Pick a time.");
   await sql.begin(async (tx) => {
-    const row = await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true);
-    checkTurnNo(g, row, data);
+    const row = prepareTurn(g, await loadSchedule(tx as unknown as Sql, g.match.fixture_id, true), data);
     requireMyTurn(g, row);
     const last = row!.turns[row!.turns.length - 1]!;
     if (!last.slots.some((s) => keyOf(s) === keyOf(slot))) throw new ApiError("You can only pick a time from the list you were sent.");
@@ -305,7 +316,7 @@ export async function agreeTime(sql: Sql, actor: Actor | null, clubId: string, d
     `;
     await tx`
       update alex.fixture_schedules
-         set status = 'agreed', agreed_date = ${slot.d}::date, agreed_hour = ${slot.h}, agreed_by = ${g.me}, updated_at = now()
+         set status = 'agreed', turns = ${tx.json(row!.turns as never)}, agreed_date = ${slot.d}::date, agreed_hour = ${slot.h}, agreed_by = ${g.me}, updated_at = now()
        where fixture_id = ${g.match.fixture_id}
     `;
   });

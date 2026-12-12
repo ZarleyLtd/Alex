@@ -135,6 +135,7 @@ var FindTime = (function () {
     var ticked = {};        // choose: "d|h" -> free | maybe
     var shareText = '';
     var changed = false;
+    var replacing = false;  // changing my own last turn while the other player hasn't answered
 
     var form = AccountSession.openDialog({
       title: 'Find a time',
@@ -173,6 +174,7 @@ var FindTime = (function () {
       var s = st.schedule;
       paint = {};
       ticked = {};
+      replacing = false;
       if (!st.me) mode = 'view';
       else if (st.fixture.hasResult) mode = 'view';
       else if (!s || s.status === 'cancelled') mode = 'offer';
@@ -209,7 +211,8 @@ var FindTime = (function () {
           var s = paint[k];
           return { button: true, cls: (s ? 'is-' + s : '') + (theirs[k] ? ' is-theirs' : ''), label: s || 'not set' };
         }, true) +
-        (mode === 'suggest' ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="back-choose">Back to ' + esc(nameOf(st, lastTurn(st).playerId)) + '\'s times</button></p>' : '');
+        (mode === 'suggest' ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="back-choose">Back to ' + esc(nameOf(st, lastTurn(st).playerId)) + '\'s times</button></p>' : '') +
+        keepLink();
       countPaint();
       wirePaint();
     }
@@ -295,7 +298,8 @@ var FindTime = (function () {
           if (offered[k]) return { button: true, cls: 'is-' + offered[k] + (ticked[k] ? ' is-pick' : ''), label: nameOf(st, from) + ' ' + offered[k], pressed: !!ticked[k] };
           return earlier[k] ? { cls: 'is-dropped', why: 'dropped' } : { cls: 'is-unoffered', why: 'unoffered' };
         }, false) +
-        '<p class="ft-links"><span class="ft-choice muted small"></span><button type="button" class="btn btn--small btn--quiet" data-ft="suggest" data-help="findTime.suggest">None of these work: Suggest other times</button></p>';
+        '<p class="ft-links"><span class="ft-choice muted small"></span><button type="button" class="btn btn--small btn--quiet" data-ft="suggest" data-help="findTime.suggest">None of these work: Suggest other times</button></p>' +
+        keepLink();
       showChoice();
       body.querySelector('.ft-grid') && body.querySelector('.ft-grid').addEventListener('click', function (ev) {
         var why = ev.target.closest('[data-why]');
@@ -333,6 +337,32 @@ var FindTime = (function () {
       line.textContent = n + ' of ' + total + ' ticked.';
     }
 
+    /* ----- changing my last turn ----- */
+
+    function keepLink() {
+      return replacing ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="keep">Keep the times I sent</button></p>' : '';
+    }
+
+    /** Takes my last turn off (on screen only) and reopens it with my answer filled in. */
+    function startChange() {
+      var mine = turns(st).pop();
+      replacing = true;
+      st.turnPlayerId = st.me;
+      paint = {};
+      ticked = {};
+      if (mine.kind === 'narrow') {
+        mode = 'choose';
+        mine.slots.forEach(function (x) { ticked[keyOf(x)] = x.s; });
+      } else {
+        mode = turns(st).length ? 'suggest' : 'offer';
+        mine.slots.forEach(function (x) { paint[keyOf(x)] = x.s; });
+      }
+      render();
+    }
+
+    /** The turn number the server has: one more than shown while changing my last turn. */
+    function turnNo() { return turns(st).length + (replacing ? 1 : 0); }
+
     /* ----- waiting, agreed, view ----- */
 
     function readOnlyGrid(slots, cls) {
@@ -351,7 +381,8 @@ var FindTime = (function () {
         roundsHtml(st, nameOf(st, other) + ' chooses') +
         '<div class="ft-hint">You sent ' + esc(nameOf(st, other)) + ' ' + times(t.slots.length) + '. When ' + esc(nameOf(st, other)) + ' has chosen, open this again (or the link) to see what happens next.</div>' +
         legend([['ft-sw--free', 'Free'], ['ft-sw--maybe', 'Maybe']]) +
-        readOnlyGrid(t.slots);
+        readOnlyGrid(t.slots) +
+        '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="change" data-help="findTime.change">Change my times</button></p>';
       shareText = turnText(t);
       setPrimary('Share again', true);
     }
@@ -386,14 +417,14 @@ var FindTime = (function () {
       var who = nameOf(st, t.playerId);
       var link = shareLink(st);
       var n = t.slots.length;
-      if (t.kind === 'narrow') return '🎱 ' + who + ' can make ' + n + ' of your times for our ' + matchName(st) + ' match. Tick one to agree it, or several to narrow it down: ' + link;
-      if (turns(st).length > 1) return '🎱 ' + who + ' can\'t make those times for our ' + matchName(st) + ' match, but suggests ' + times(n) + '. Tick the ones that suit you: ' + link;
-      return '🎱 ' + who + ' wants to arrange our ' + matchName(st) + ' match and has offered ' + times(n) + '. Tick the ones that suit you: ' + link;
+      if (t.kind === 'narrow') return who + ' can make ' + n + ' of your times for our ' + matchName(st) + ' match. Tick one to agree it, or several to narrow it down: ' + link;
+      if (turns(st).length > 1) return who + ' can\'t make those times for our ' + matchName(st) + ' match, but suggests ' + times(n) + '. Tick the ones that suit you: ' + link;
+      return who + ' wants to arrange our ' + matchName(st) + ' match and has offered ' + times(n) + '. Tick the ones that suit you: ' + link;
     }
 
     function agreedText(k) {
       var f = st.fixture;
-      return '🎱 Agreed: ' + f.playerAName + ' v ' + f.playerBName + ' (' + matchName(st) + ') on ' + slotText(k).replace(', ', ' at ') + '. ' + shareLink(st);
+      return 'Agreed: ' + f.playerAName + ' v ' + f.playerBName + ' (' + matchName(st) + ') on ' + slotText(k).replace(', ', ' at ') + '. ' + shareLink(st);
     }
 
     function renderShare() {
@@ -419,6 +450,7 @@ var FindTime = (function () {
     function after(res) {
       st = res;
       changed = true;
+      replacing = false;
     }
 
     /** The other phone moved first (or the turn changed): show why, then the latest times. */
@@ -434,7 +466,7 @@ var FindTime = (function () {
     function act() {
       if (mode === 'offer' || mode === 'suggest') {
         var slots = Object.keys(paint).map(function (k) { var p = k.split('|'); return { d: p[0], h: Number(p[1]), s: paint[k] }; });
-        return ApiClient.post('offerTimes', { fixtureId: st.fixture.fixtureId, slots: slots, turnNo: turns(st).length }).then(function (res) {
+        return ApiClient.post('offerTimes', { fixtureId: st.fixture.fixtureId, slots: slots, turnNo: turnNo(), replace: replacing }).then(function (res) {
           after(res);
           share(turnText(lastTurn(st)));
         });
@@ -442,12 +474,12 @@ var FindTime = (function () {
       if (mode === 'choose') {
         var keys = Object.keys(ticked);
         if (keys.length === 1) {
-          return ApiClient.post('agreeTime', { fixtureId: st.fixture.fixtureId, slot: keys[0], turnNo: turns(st).length }).then(function (res) {
+          return ApiClient.post('agreeTime', { fixtureId: st.fixture.fixtureId, slot: keys[0], turnNo: turnNo(), replace: replacing }).then(function (res) {
             after(res);
             share(agreedText(keys[0]));
           });
         }
-        return ApiClient.post('narrowTimes', { fixtureId: st.fixture.fixtureId, keep: keys, turnNo: turns(st).length }).then(function (res) {
+        return ApiClient.post('narrowTimes', { fixtureId: st.fixture.fixtureId, keep: keys, turnNo: turnNo(), replace: replacing }).then(function (res) {
           after(res);
           share(turnText(lastTurn(st)));
         });
@@ -464,6 +496,8 @@ var FindTime = (function () {
       if (what === 'suggest') { mode = 'suggest'; paint = {}; render(); }
       else if (what === 'back-choose') { mode = 'choose'; ticked = {}; render(); }
       else if (what === 'restart') { mode = 'offer'; paint = {}; render(); }
+      else if (what === 'change') startChange();
+      else if (what === 'keep') { setPrimary('', false); load(); }
       else if (what === 'copy') {
         var done = function () { BriefMessage.show('Copied', b, { durationMs: 1200 }); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareText).then(done, function () { BriefMessage.show('Copy didn\'t work: select the text instead', b, { durationMs: 2200 }); });
