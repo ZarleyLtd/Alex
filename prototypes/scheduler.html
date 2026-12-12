@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prototype · Find a time · Alex</title>
+<!--
+  Prototype for feedback-2026-12-12 item 5: a Doodle-style match scheduler opened from the
+  result dialog. Self-contained, fake data, no server calls. Walk through both players' steps
+  with the bar at the top; the "Blocks" switch tries part-of-day blocks against hourly ones.
+-->
+<style>
+  :root {
+    --baize: #0f6b3a; --baize-light: #22914f; --baize-deep: #083d22;
+    --mahogany: #4a1f12; --mahogany-deep: #2e1209;
+    --brass: #c9a227; --brass-light: #e2c25a; --brass-deep: #8a6a14;
+    --ivory: #f4f1ea; --paper: #fffdf8; --ink: #1f1a15; --ink-soft: #5b5248; --line: #ddd5c6;
+    --free: #1e9a52; --free-soft: #d6f0df; --maybe: #e8901c; --maybe-soft: #fbe5c4;
+    --radius: 10px;
+    --shadow: 0 1px 2px rgba(46, 18, 9, 0.08), 0 6px 20px rgba(46, 18, 9, 0.08);
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 var(--font-body); color: var(--ink); background: var(--ivory); }
+  button { font: inherit; }
+  .proto-bar {
+    position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 8px 12px; background: var(--mahogany-deep); color: #f6e7b4; font-size: 0.85rem;
+  }
+  .proto-bar strong { margin-right: 4px; color: var(--brass-light); }
+  .proto-bar button {
+    border: 1px solid rgba(226, 194, 90, 0.5); background: transparent; color: #f6e7b4;
+    border-radius: 999px; padding: 4px 10px; cursor: pointer;
+  }
+  .proto-bar button[aria-pressed="true"] { background: var(--brass); color: var(--mahogany-deep); border-color: var(--brass); }
+  .page { max-width: 560px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1, h2 { font-family: var(--font-display); margin: 0; }
+  .card { background: var(--paper); border-radius: 14px; box-shadow: var(--shadow); border-top: 6px solid var(--brass); padding: 18px 16px; }
+  .muted { color: var(--ink-soft); }
+  .small { font-size: 0.85rem; }
+  .btn {
+    border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px;
+    padding: 10px 16px; font-weight: 600; cursor: pointer;
+  }
+  .btn--primary { background: var(--baize); border-color: var(--baize); color: #fff; }
+  .btn--quiet { border-color: transparent; background: transparent; color: var(--baize); }
+  .btn--wa { background: #1f9e4f; border-color: #1f9e4f; color: #fff; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .screen { display: none; }
+  .screen.is-on { display: block; }
+
+  /* Result dialog (as it is today, with the new button) */
+  .rd__head { display: flex; justify-content: space-between; align-items: baseline; }
+  .rd__score { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; margin: 18px 0; }
+  .rd__name { font-weight: 700; font-size: 1.1rem; }
+  .rd__num { font-size: 2rem; font-weight: 700; }
+  .rd__section { border-top: 1px solid var(--line); padding: 12px 0; }
+  .rd__section h3 { margin: 0 0 6px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass-deep); }
+  .rd__foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+  .rd__foot .spacer { flex: 1; }
+  .find-btn {
+    display: inline-flex; align-items: center; gap: 6px; border: 2px solid var(--brass); background: #fff8e0;
+    color: var(--mahogany); border-radius: 8px; padding: 8px 12px; font-weight: 700; cursor: pointer;
+    animation: glow 2.4s ease-in-out infinite;
+  }
+  .find-btn svg { width: 18px; height: 18px; }
+  @keyframes glow { 50% { box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.25); } }
+  @media (prefers-reduced-motion: reduce) { .find-btn { animation: none; } }
+  .agreed-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--free-soft); color: var(--baize-deep); border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 0.9rem; }
+
+  /* Grid */
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 10px 0; font-size: 0.85rem; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 18px; height: 18px; border-radius: 5px; border: 1px solid var(--line); background: #fff; }
+  .sw--free { background: var(--free); border-color: var(--free); }
+  .sw--maybe { background: var(--maybe); border-color: var(--maybe); }
+  .sw--pick { background: #fff; border: 3px solid var(--mahogany); }
+  .grid-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px 6px; }
+  /* Part of day: a sideways drag paints along a row, an up-down swipe scrolls the page. Hourly scrolls sideways, so it is tap only. */
+  .grid-wrap.is-drag { touch-action: pan-y; }
+  .grid { display: grid; gap: 4px; user-select: none; -webkit-user-select: none; }
+  .grid__corner, .grid__col { font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); text-align: center; align-self: end; padding-bottom: 2px; line-height: 1.15; }
+  .grid__day { position: sticky; left: 0; z-index: 1; background: var(--paper); font-size: 0.8rem; line-height: 1.1; padding: 4px 6px 4px 0; display: flex; flex-direction: column; justify-content: center; }
+  .grid__day b { font-size: 0.85rem; }
+  .grid__day.is-weekend b { color: var(--baize); }
+  .cell {
+    min-height: 40px; border-radius: 7px; border: 1px solid var(--line); background: #fff; cursor: pointer;
+    transition: transform 0.08s, background 0.12s; position: relative; padding: 0;
+  }
+  .cell:active { transform: scale(0.94); }
+  .cell.is-free { background: var(--free); border-color: var(--free); }
+  .cell.is-maybe { background: var(--maybe); border-color: var(--maybe); }
+  .cell.is-off { background: repeating-linear-gradient(135deg, #f1ece2 0 6px, #e9e2d5 6px 12px); border-color: #e4dccd; cursor: default; }
+  .cell.is-pick { outline: 3px solid var(--mahogany); outline-offset: 1px; }
+  .cell.is-pick::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 1.1rem; }
+  .cell.is-mine-free { box-shadow: inset 0 0 0 3px var(--free-soft); }
+  .hint { background: #fff8e0; border: 1px solid #ecd893; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; margin: 10px 0; }
+
+  .bottom-bar {
+    position: sticky; bottom: 0; margin: 14px -16px -18px; padding: 12px 16px; background: var(--paper);
+    border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; display: flex; gap: 8px; align-items: center;
+  }
+  .bottom-bar .grow { flex: 1; font-size: 0.9rem; }
+
+  /* Share sheet */
+  .sheet-back { position: fixed; inset: 0; background: rgba(31, 26, 21, 0.45); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .sheet-back.is-on { display: flex; }
+  .sheet { width: 100%; max-width: 560px; background: var(--paper); border-radius: 16px 16px 0 0; padding: 18px 16px 22px; }
+  .wa-preview { background: #e7f8dc; border-radius: 10px 10px 2px 10px; padding: 10px 12px; margin: 12px 0; font-size: 0.92rem; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+  .wa-preview a { color: #0a66c2; word-break: break-all; }
+  .sheet__actions { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+
+  /* Agreed */
+  .fx-row { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 10px; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-top: 12px; }
+  .fx-row .a { text-align: right; font-weight: 700; } .fx-row .b { font-weight: 700; }
+  .fx-row .v { border: 1px solid var(--brass); background: #fff8e0; color: var(--brass-deep); border-radius: 8px; padding: 6px 14px; font-weight: 700; }
+  .fx-meta { grid-column: 1 / -1; text-align: center; font-size: 0.85rem; color: var(--baize-deep); font-weight: 600; }
+
+  .questions { margin-top: 22px; font-size: 0.9rem; }
+  .questions h2 { font-size: 1.05rem; margin-bottom: 6px; }
+  .questions li { margin: 4px 0; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; }
+  .toast.is-on { opacity: 1; }
+</style>
+</head>
+<body>
+
+<div class="proto-bar" role="toolbar" aria-label="Prototype steps">
+  <strong>Prototype</strong>
+  <button type="button" data-go="dialog">1 Result dialog</button>
+  <button type="button" data-go="paint">2 Karl picks</button>
+  <button type="button" data-go="pick">3 Mark chooses</button>
+  <button type="button" data-go="agreed">4 Agreed</button>
+  <span style="flex:1"></span>
+  <span>Blocks:</span>
+  <button type="button" data-blocks="parts" aria-pressed="true">Part of day</button>
+  <button type="button" data-blocks="hours" aria-pressed="false">Hourly</button>
+</div>
+
+<main class="page">
+
+  <!-- 1. The result dialog as today, with the new button where the yellow ring was -->
+  <section class="screen" data-screen="dialog">
+    <div class="card">
+      <div class="rd__head"><h2>Karl v Mark</h2><span class="muted">Week 3</span></div>
+      <p class="muted small" style="margin:6px 0 0">Best of 3 frames.</p>
+      <div class="rd__score">
+        <div><div class="rd__name">Karl</div><div class="rd__num">0</div></div>
+        <div class="muted">v</div>
+        <div><div class="rd__name">Mark</div><div class="rd__num">0</div></div>
+      </div>
+      <div class="rd__section"><h3>Breaks</h3><p class="muted small" style="margin:0">No breaks recorded.</p></div>
+      <div class="rd__section"><h3>Scorecard photo</h3><p class="muted small" style="margin:0">No photo yet.</p></div>
+      <div class="rd__foot">
+        <button type="button" class="find-btn" data-go="paint">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          Find a time
+        </button>
+        <span class="spacer"></span>
+        <button type="button" class="btn btn--quiet">Cancel</button>
+        <button type="button" class="btn btn--primary">Save result</button>
+      </div>
+    </div>
+    <p class="muted small">"Find a time" shows only while the match has no result, and only to the two players (and the club admins).</p>
+  </section>
+
+  <!-- 2. Karl paints the times that suit him -->
+  <section class="screen" data-screen="paint">
+    <div class="card">
+      <h2>Find a time with Mark</h2>
+      <p class="muted small" style="margin:4px 0 0">Ierne league · Week 3 · next 14 days</p>
+      <div class="hint">Tap a block once for <b>free</b>, again for <b>maybe</b>, a third time to clear.<span id="drag-hint"> Drag along a row to fill several at once.</span></div>
+      <div class="legend">
+        <span><i class="sw sw--free"></i>Free</span>
+        <span><i class="sw sw--maybe"></i>Maybe</span>
+        <span><i class="sw"></i>Can't</span>
+      </div>
+      <div class="grid-wrap"><div class="grid" id="paint-grid"></div></div>
+      <div class="bottom-bar">
+        <span class="grow" id="paint-count">Nothing picked yet</span>
+        <button type="button" class="btn btn--primary" id="share-btn" disabled>Share with Mark</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Mark opens the WhatsApp link and taps one of Karl's blocks -->
+  <section class="screen" data-screen="pick">
+    <div class="card">
+      <h2>Karl's free times</h2>
+      <p class="muted small" style="margin:4px 0 0">Ierne league · Week 3 · Karl v Mark</p>
+      <div class="hint">Tap the time that suits you. Green is when Karl is free, orange is maybe.</div>
+      <div class="legend">
+        <span><i class="sw sw--free"></i>Karl free</span>
+        <span><i class="sw sw--maybe"></i>Karl maybe</span>
+        <span><i class="sw sw--pick"></i>Your pick</span>
+      </div>
+      <div class="grid-wrap"><div class="grid" id="pick-grid"></div></div>
+      <div class="bottom-bar">
+        <span class="grow" id="pick-text">Tap a green or orange block</span>
+        <button type="button" class="btn btn--primary" id="agree-btn" disabled>Agree</button>
+      </div>
+    </div>
+    <p style="text-align:center"><button type="button" class="btn btn--quiet" id="none-btn">None of these work: suggest other times</button></p>
+  </section>
+
+  <!-- 4. Agreed: the time becomes the match date -->
+  <section class="screen" data-screen="agreed">
+    <div class="card">
+      <h2>Match arranged</h2>
+      <p style="margin:10px 0 0"><span class="agreed-chip">✓ <span id="agreed-text">Thu 17 Dec, evening</span></span></p>
+      <p class="muted small">Karl gets a message. The time is now the match's date, so it shows on Fixtures and Home:</p>
+      <div class="fx-row">
+        <span class="a">Karl</span><span class="v">v</span><span class="b">Mark</span>
+        <span class="fx-meta" id="agreed-meta">Thu 17 Dec · evening</span>
+      </div>
+      <p style="margin-top:16px"><button type="button" class="btn" data-go="pick">Change it</button></p>
+    </div>
+  </section>
+
+  <section class="questions">
+    <h2>To settle with this prototype</h2>
+    <ul>
+      <li><b>Block size:</b> part of day (four blocks) or hourly? Try the switch at the top.</li>
+      <li><b>Other times:</b> can Mark suggest other times back ("None of these work"), or only pick one of Karl's?</li>
+      <li><b>Signing in:</b> must both players be connected to open the link, or is the link enough?</li>
+      <li><b>Time of day:</b> matches have a date only today. Should the agreed time be stored too, and shown on Fixtures?</li>
+    </ul>
+  </section>
+</main>
+
+<!-- Share sheet -->
+<div class="sheet-back" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+  <div class="sheet">
+    <h2 id="sheet-title">Share with Mark</h2>
+    <p class="muted small" style="margin:4px 0 0">This message goes to WhatsApp (or anywhere you paste it).</p>
+    <div class="wa-preview" id="wa-text"></div>
+    <div class="sheet__actions">
+      <button type="button" class="btn btn--quiet" id="sheet-close">Back</button>
+      <button type="button" class="btn" id="copy-btn">Copy link</button>
+      <button type="button" class="btn btn--wa" id="wa-btn">Open WhatsApp</button>
+    </div>
+    <p class="muted small" style="margin:14px 0 0">In the prototype, <b>Open WhatsApp</b> jumps to Mark's view instead.</p>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var START = new Date(2026, 11, 12); // Sat 12 Dec 2026
+  var DAYS = 14;
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+  var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  var BLOCKS = {
+    parts: [
+      { label: 'Afternoon', sub: '12–3', text: 'afternoon (12:00–15:00)', short: 'afternoon' },
+      { label: 'Late aft.', sub: '3–6', text: 'late afternoon (15:00–18:00)', short: 'late afternoon' },
+      { label: 'Evening', sub: '6–9', text: 'evening (18:00–21:00)', short: 'evening' },
+      { label: 'Late', sub: '9–11', text: 'late (21:00–23:00)', short: 'late' }
+    ],
+    hours: [12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22].map(function (h) {
+      return { label: h + ':00', sub: '', text: h + ':00', short: h + ':00' };
+    })
+  };
+  var mode = 'parts';
+  var karl = {};      // "day|block" -> 'free' | 'maybe'
+  var pick = null;    // "day|block"
+
+  function day(i) { var d = new Date(START); d.setDate(d.getDate() + i); return d; }
+  function dayName(i) { var d = day(i); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
+
+  // A few of Karl's times to start with, so Mark's view is never empty.
+  function seed() {
+    karl = {};
+    if (mode === 'parts') {
+      karl['3|2'] = 'free'; karl['5|2'] = 'free'; karl['5|3'] = 'maybe'; karl['7|0'] = 'free'; karl['7|1'] = 'maybe'; karl['10|2'] = 'free';
+    } else {
+      karl['3|7'] = 'free'; karl['3|8'] = 'free'; karl['5|7'] = 'maybe'; karl['5|8'] = 'free'; karl['7|2'] = 'free'; karl['10|8'] = 'maybe';
+    }
+    pick = null;
+  }
+
+  function header(grid, blocks) {
+    grid.style.gridTemplateColumns = '4.6rem repeat(' + blocks.length + ', minmax(' + (blocks.length > 5 ? '2.9rem' : '3.6rem') + ', 1fr))';
+    var html = '<div class="grid__corner"></div>';
+    blocks.forEach(function (b) { html += '<div class="grid__col">' + b.label + (b.sub ? '<br><span style="font-weight:400">' + b.sub + '</span>' : '') + '</div>'; });
+    return html;
+  }
+
+  function dayCell(i) {
+    var d = day(i);
+    var wk = d.getDay() === 0 || d.getDay() === 6;
+    return '<div class="grid__day' + (wk ? ' is-weekend' : '') + '"><b>' + DOW[d.getDay()] + '</b>' + d.getDate() + ' ' + MON[d.getMonth()] + '</div>';
+  }
+
+  /* ---------- Karl paints ---------- */
+
+  function renderPaint() {
+    var grid = document.getElementById('paint-grid');
+    var blocks = BLOCKS[mode];
+    var html = header(grid, blocks);
+    for (var i = 0; i < DAYS; i++) {
+      html += dayCell(i);
+      for (var b = 0; b < blocks.length; b++) {
+        var k = i + '|' + b;
+        var st = karl[k];
+        html += '<button type="button" class="cell' + (st ? ' is-' + st : '') + '" data-k="' + k + '" aria-label="' + dayName(i) + ', ' + blocks[b].text + ': ' + (st || 'not set') + '"></button>';
+      }
+    }
+    grid.innerHTML = html;
+    grid.parentNode.classList.toggle('is-drag', mode === 'parts');
+    document.getElementById('drag-hint').hidden = mode !== 'parts';
+    countPaint();
+  }
+
+  function countPaint() {
+    var f = 0, m = 0;
+    Object.keys(karl).forEach(function (k) { if (karl[k] === 'free') f++; else if (karl[k] === 'maybe') m++; });
+    document.getElementById('paint-count').textContent = f + m ? f + ' free · ' + m + ' maybe' : 'Nothing picked yet';
+    document.getElementById('share-btn').disabled = !(f + m);
+  }
+
+  function nextState(st) { return st === 'free' ? 'maybe' : st === 'maybe' ? null : 'free'; }
+
+  function setCell(el, st) {
+    var k = el.getAttribute('data-k');
+    if (st) karl[k] = st; else delete karl[k];
+    el.classList.toggle('is-free', st === 'free');
+    el.classList.toggle('is-maybe', st === 'maybe');
+  }
+
+  // Tap cycles a block; press and drag paints every block passed with the first block's new state.
+  var painting = null;
+  var paintGrid = document.getElementById('paint-grid');
+  paintGrid.addEventListener('pointerdown', function (ev) {
+    var el = ev.target.closest('.cell');
+    if (!el) return;
+    ev.preventDefault();
+    painting = { state: nextState(karl[el.getAttribute('data-k')]), seen: {} };
+    painting.seen[el.getAttribute('data-k')] = true;
+    setCell(el, painting.state);
+    countPaint();
+  });
+  paintGrid.addEventListener('pointermove', function (ev) {
+    if (!painting) return;
+    var el = document.elementFromPoint(ev.clientX, ev.clientY);
+    el = el && el.closest && el.closest('#paint-grid .cell');
+    if (!el || painting.seen[el.getAttribute('data-k')]) return;
+    painting.seen[el.getAttribute('data-k')] = true;
+    setCell(el, painting.state);
+    countPaint();
+  });
+  window.addEventListener('pointerup', function () { painting = null; });
+  window.addEventListener('pointercancel', function () { painting = null; });
+  paintGrid.addEventListener('keydown', function (ev) {
+    var el = ev.target.closest('.cell');
+    if (!el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
+    ev.preventDefault();
+    setCell(el, nextState(karl[el.getAttribute('data-k')]));
+    countPaint();
+  });
+
+  /* ---------- share ---------- */
+
+  function openSheet() {
+    var link = 'https://zarleyltd.github.io/Alex/fixtures.html?club=iernesnooker&find=7Kq2Xa';
+    document.getElementById('wa-text').innerHTML =
+      '🎱 <b>Karl</b> wants to arrange your <b>Ierne league</b> match (Week 3).<br>Tap a time that suits you:<br><a href="#">' + link + '</a>';
+    document.getElementById('sheet').classList.add('is-on');
+  }
+  document.getElementById('share-btn').addEventListener('click', openSheet);
+  document.getElementById('sheet-close').addEventListener('click', function () { document.getElementById('sheet').classList.remove('is-on'); });
+  document.getElementById('copy-btn').addEventListener('click', function () { toast('Link copied'); });
+  document.getElementById('wa-btn').addEventListener('click', function () {
+    document.getElementById('sheet').classList.remove('is-on');
+    go('pick');
+  });
+
+  /* ---------- Mark picks ---------- */
+
+  function renderPick() {
+    var grid = document.getElementById('pick-grid');
+    var blocks = BLOCKS[mode];
+    var html = header(grid, blocks);
+    for (var i = 0; i < DAYS; i++) {
+      html += dayCell(i);
+      for (var b = 0; b < blocks.length; b++) {
+        var k = i + '|' + b;
+        var st = karl[k];
+        html += st
+          ? '<button type="button" class="cell is-' + st + (pick === k ? ' is-pick' : '') + '" data-k="' + k + '" aria-label="' + dayName(i) + ', ' + blocks[b].text + ': Karl ' + st + '"></button>'
+          : '<div class="cell is-off" aria-hidden="true"></div>';
+      }
+    }
+    grid.innerHTML = html;
+    showPick();
+  }
+
+  function pickText(k) {
+    var p = k.split('|');
+    return dayName(Number(p[0])) + ', ' + BLOCKS[mode][Number(p[1])].text;
+  }
+
+  function showPick() {
+    document.getElementById('pick-text').textContent = pick ? pickText(pick) + (karl[pick] === 'maybe' ? ' (Karl: maybe)' : '') : 'Tap a green or orange block';
+    document.getElementById('agree-btn').disabled = !pick;
+  }
+
+  document.getElementById('pick-grid').addEventListener('click', function (ev) {
+    var el = ev.target.closest('button.cell');
+    if (!el) return;
+    pick = pick === el.getAttribute('data-k') ? null : el.getAttribute('data-k');
+    document.querySelectorAll('#pick-grid .is-pick').forEach(function (c) { c.classList.remove('is-pick'); });
+    if (pick) el.classList.add('is-pick');
+    showPick();
+  });
+
+  document.getElementById('agree-btn').addEventListener('click', function () {
+    var p = pick.split('|');
+    var short = dayName(Number(p[0])) + ', ' + BLOCKS[mode][Number(p[1])].short;
+    document.getElementById('agreed-text').textContent = short;
+    document.getElementById('agreed-meta').textContent = short.replace(', ', ' · ');
+    go('agreed');
+  });
+
+  document.getElementById('none-btn').addEventListener('click', function () {
+    toast('Mark would paint his own times here and share them back to Karl');
+  });
+
+  /* ---------- steps and switches ---------- */
+
+  function go(name) {
+    document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('is-on', s.getAttribute('data-screen') === name); });
+    document.querySelectorAll('.proto-bar [data-go]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-go') === name)); });
+    if (name === 'paint') renderPaint();
+    if (name === 'pick') renderPick();
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener('click', function (ev) {
+    var g = ev.target.closest('[data-go]');
+    if (g) go(g.getAttribute('data-go'));
+    var m = ev.target.closest('[data-blocks]');
+    if (m && m.getAttribute('data-blocks') !== mode) {
+      mode = m.getAttribute('data-blocks');
+      document.querySelectorAll('[data-blocks]').forEach(function (b) { b.setAttribute('aria-pressed', String(b === m)); });
+      seed();
+      var on = document.querySelector('.screen.is-on');
+      go(on ? on.getAttribute('data-screen') : 'dialog');
+    }
+  });
+
+  var toastTimer = 0;
+  function toast(text) {
+    var t = document.getElementById('toast');
+    t.textContent = text;
+    t.classList.add('is-on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('is-on'); }, 1800);
+  }
+
+  // ?step=dialog|paint|pick|agreed and ?blocks=hours open a step directly.
+  var q = new URLSearchParams(location.search);
+  if (q.get('blocks') === 'hours') {
+    mode = 'hours';
+    document.querySelectorAll('[data-blocks]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-blocks') === 'hours')); });
+  }
+  seed();
+  go(['dialog', 'paint', 'pick', 'agreed'].indexOf(q.get('step')) !== -1 ? q.get('step') : 'dialog');
+})();
+</script>
+</body>
+</html>
