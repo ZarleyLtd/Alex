@@ -8,7 +8,7 @@ Alex is a multi-club snooker and pool tournament app, named for Alex "Hurricane"
 
 - **theGolfApp:** tenancy and accounts. A main admin sets up a **club** (golf's "society") with limits on competitions and players; one account can belong to many clubs.
 - **ierne-snooker:** the competition engine: leagues with groups, knockouts, double-elimination, round codes, byes, standings and the tiebreak chain, best-of per match, player-posted results with approval, scorecard photos, breaks and handicaps.
-- **PubliiCrossguns:** the UI authority for nav, fixture rows and admin dialogs, re-skinned for snooker and pool.
+- **CrossGunsSnooker:** the UI authority for nav, fixture rows and admin dialogs, re-skinned for snooker and pool.
 
 Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of their club-specific rules (no CrossGuns adjusted-break tiebreak).
 
