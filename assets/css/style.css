@@ -865,3 +865,13 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .feedback-detail__pre { max-height: 16rem; overflow: auto; margin: 0; padding: 8px 10px; background: var(--ivory); border-radius: 6px; font-size: 0.8rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .manage__head h2 .muted { font: 400 0.85rem var(--font-body); }
 .account-dialog__body > p.field__hint { margin-bottom: 0.9rem; }
+
+/* Club settings: opening hours for Find a time */
+.opening-hours { border-collapse: collapse; margin: 4px 0 8px; }
+.opening-hours th, .opening-hours td { padding: 6px 8px 6px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
+.opening-hours th { width: 3rem; }
+.opening-hours select.field__input { width: auto; display: inline-block; padding: 6px 8px; }
+.opening-hours select:disabled { opacity: 0.4; }
+.opening-hours__bar { display: flex; gap: 2px; margin-top: 4px; }
+.opening-hours__bar i { width: 10px; height: 8px; border-radius: 2px; background: #e9e2d5; }
+.opening-hours__bar i.is-on { background: var(--baize-light); }

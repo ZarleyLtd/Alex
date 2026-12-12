@@ -88,6 +88,12 @@
         <h2 class="settings-form__title">Results</h2>
         <label class="check"><input type="checkbox" name="playerResults" data-help="settings.playerResults"> Players post their own results (an approver or club admin approves them)</label>
         <label class="field" id="window-wrap"><span class="field__label">Hours players can change a posted result</span><input class="field__input settings-form__hours" name="resultWindowHours" type="number" min="0" max="720" step="1" inputmode="numeric" data-help="settings.window"><span class="field__hint">Counted from when the result is first posted. 0 means it can't be changed once posted.</span></label>
+        <h2 class="settings-form__title">Arranging matches</h2>
+        <label class="check"><input type="checkbox" name="findTime" data-help="settings.findTime"> Players can arrange their match times (Find a time, in the result dialog)</label>
+        <div id="opening-wrap" hidden>
+          <p class="field__hint">Opening hours: players can only offer match times when the club is open. A match starts on the hour.</p>
+          <table class="opening-hours" id="opening-hours" data-help="settings.openingHours"></table>
+        </div>
         <h2 class="settings-form__title">Entry fees</h2>
         <label class="field"><span class="field__label">Currency symbol</span><input class="field__input settings-form__hours" name="currency" type="text" maxlength="3" required data-help="settings.currency"><span class="field__hint">Shown with entry fees, for example €, £ or $. Each competition's fee is set on Competitions.</span></label>
         <div class="btn-row"><button type="submit" class="btn btn--primary" data-help="settings.save">Save settings</button></div>

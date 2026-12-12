@@ -136,6 +136,8 @@ window.AlexHelpCatalog = {
     'rules.previous': { title: 'Previous rules', body: 'The rules the club used before the current ones, kept when they were replaced.' },
     'settings.playerResults': { title: 'Players post results', body: 'When on, a connected player can post the result of their own match; it waits for an approver. When off, only approvers and club admins enter results.' },
     'settings.window': { title: 'Hours to change', body: 'How long the two players can still change a result after it is first posted. After that, only approvers and club admins can.' },
+    'settings.findTime': { title: 'Arranging matches', body: 'When ticked, the two players of a match can use Find a time (bottom left of the result dialog) to agree when to play: one offers hours, the other ticks one to agree it or several to send back, until a single time is picked. The agreed time becomes the match\'s date and time.' },
+    'settings.openingHours': { title: 'Opening hours', body: 'When the club is open each day. Players can only offer match times in these hours, on the hour. Tick Closed for a day the club doesn\'t open.' },
     'settings.save': { title: 'Save settings', body: 'Save every change on this page.' },
     'accounts.members': { title: 'Members', body: 'Every account in the club, with its role and the player it plays as.' },
     'accounts.role': { title: 'Role', body: 'Player: posts their own results. Approver: enters and approves any result. Club admin: also runs the admin pages. Player-only needs the account linked to a player.' },
