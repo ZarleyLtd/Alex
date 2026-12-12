@@ -36,6 +36,7 @@ type Match = {
   match_date: string | null;
   match_time: string | null;
   competition_name: string;
+  competition_type: string;
   round_label: string;
   round_name: string | null;
 };
@@ -86,7 +87,7 @@ async function loadMatch(sql: Sql, clubId: string, fixtureId: unknown): Promise<
   const rows = await sql<Match[]>`
     select f.fixture_id, f.player_a_id, f.player_b_id, pa.player_name as player_a_name, pb.player_name as player_b_name,
            f.score_a, to_char(f.match_date, 'YYYY-MM-DD') as match_date, to_char(f.match_time, 'HH24:MI') as match_time,
-           c.name as competition_name, f.round_label, f.round_name
+           c.name as competition_name, c.competition_type, f.round_label, f.round_name
       from alex.fixtures f
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
@@ -155,6 +156,7 @@ function stateOut(g: Gate, row: ScheduleRow | null) {
       playerAName: m.player_a_name || "",
       playerBName: m.player_b_name || "",
       compName: m.competition_name,
+      compType: m.competition_type,
       roundLabel: m.round_label,
       roundName: m.round_name || "",
       matchDate: m.match_date || "",

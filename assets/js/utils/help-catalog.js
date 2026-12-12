@@ -203,6 +203,13 @@ window.AlexHelpCatalog = {
     'notFound.open': { title: 'Open a club', body: 'The start page: open a club by its ID, or one of your clubs.' },
     'result.audit': { title: 'Who entered it', body: 'Who posted this result and when, and who approved it and when. A result posted by a player shows Awaiting approval until an approver accepts it.' },
     'result.approve': { title: 'Approve', body: 'Approvers: accept the posted result as it is, so it counts in the tables.' },
+    'result.findTime': { title: 'Find a time', body: 'Arrange when to play this match with your opponent. Offer the hours you could play, share the link, and take turns ticking times until one of you ticks a single time: that becomes the match\'s date and time. Shows only while the match has no result.' },
+    'findTime.grid': { title: 'Your times', body: 'Tap an hour once for free (green), again for maybe (orange), a third time to clear. Drag along a day to fill several hours. Striped hours are when the club is closed, or already past.' },
+    'findTime.choose': { title: 'Choosing', body: 'Tick one of the offered times to agree it, or several (fewer than were offered) to send them back to narrow down. Only times still in the list can be ticked.' },
+    'findTime.suggest': { title: 'Suggest other times', body: 'None of the times suit you: offer your own instead. Your opponent then chooses from those.' },
+    'findTime.share': { title: 'Share', body: 'Send this message and link to your opponent (WhatsApp, or copy it). The link opens Find a time for this match; they need to connect first.' },
+    'fixtures.findTurn': { title: 'Arranging a time', body: 'You and your opponent are arranging this match\'s time with Find a time. Open the result dialog (tap the v) to see the times, and take your turn when it says so.' },
+    'fixtures.findCancel': { title: 'Stop arranging', body: 'Drops the times the players have offered so far. The match keeps any date it has, and the players can start again.' },
     'result.clear': { title: 'Clear result', body: 'Removes the score, with the match\'s breaks and scorecard photo, so the match is unplayed again. A knockout result can\'t be cleared once the next match it feeds has been played.' },
 
     /* ---------- competitions ---------- */

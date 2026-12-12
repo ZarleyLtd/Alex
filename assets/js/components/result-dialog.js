@@ -212,6 +212,24 @@ var ResultDialog = (function () {
       }
     });
 
+    /* ---------- Find a time (bottom left, while the match has no result) ---------- */
+
+    var me = League.myPlayerId(club);
+    if (!played && club.openingHours && typeof FindTime !== 'undefined' && me &&
+        (me === f.playerAId || me === f.playerBId) && f.playerAId && f.playerBId) {
+      var sched = f.schedule;
+      var label = sched && sched.status === 'open'
+        ? (sched.turnPlayerId === me ? 'Your turn: pick a time' : 'Arranging a time…')
+        : sched && sched.status === 'agreed' ? 'Time agreed' : 'Find a time';
+      form.querySelector('.account-dialog__actions').insertAdjacentHTML('afterbegin',
+        '<button type="button" class="btn ft-open' + (sched && sched.turnPlayerId === me ? ' is-turn' : '') + '" data-help="result.findTime">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>' +
+        esc(label) + '</button>');
+      form.querySelector('.ft-open').addEventListener('click', function () {
+        FindTime.open({ club: club, fixtureId: f.fixtureId, onChanged: opts.onSaved || null });
+      });
+    }
+
     /* ---------- score racks ---------- */
 
     var toWin = Math.floor(bestOf / 2) + 1;   // first to this many

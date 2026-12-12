@@ -255,6 +255,15 @@ var League = (function () {
     return me ? me.playerId : '';
   }
 
+  /** Find a time, on the viewer's own unplayed match: whose turn it is to pick a time. */
+  function findTimeBadge(f, me) {
+    var s = f.schedule;
+    if (!s || s.status !== 'open' || hasResult(f) || !me || (f.playerAId !== me && f.playerBId !== me)) return '';
+    return s.turnPlayerId === me
+      ? '<span class="badge badge--brass" data-help="fixtures.findTurn">Your turn to pick a time</span>'
+      : '<span class="badge" data-help="fixtures.findTurn">Arranging a time</span>';
+  }
+
   /**
    * One fixture row (CrossGuns style: A, score, B). When the viewer may enter the result, the v
    * (or the score) is the result button.
@@ -293,6 +302,8 @@ var League = (function () {
     if (f.matchDate && (opts.showDate !== false || f.matchTime)) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
     if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
+    var turn = findTimeBadge(f, me);
+    if (turn) meta.push(turn);
 
     var actions = '';
     if (opts.admin) {
@@ -361,6 +372,7 @@ var League = (function () {
     fillCompSelect: fillCompSelect,
     isBracket: isBracket,
     roundOf: roundOf,
+    findTimeBadge: findTimeBadge,
     byRound: byRound,
     matchTitle: matchTitle,
     visibleFixtures: visibleFixtures,

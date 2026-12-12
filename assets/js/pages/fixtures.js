@@ -183,6 +183,23 @@ var FixturesPage = (function () {
     return stage ? stage.compId : '';
   }
 
+  /* ---------- Find a time link ---------- */
+
+  /**
+   * A shared Find a time link (?find=<fixtureId>): open it for that match (Connect first when
+   * signed out). The parameter is taken out of the address so a reload doesn't reopen it.
+   */
+  function openFindFromLink() {
+    var q = new URLSearchParams(location.search);
+    var id = q.get('find');
+    if (!id || typeof FindTime === 'undefined') return;
+    q.delete('find');
+    history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q.toString() : '') + location.hash);
+    AccountSession.ready().then(function () {
+      FindTime.open({ club: club, fixtureId: id, onChanged: reload });
+    });
+  }
+
   /* ---------- wiring ---------- */
 
   function onListClick(ev) {
@@ -210,6 +227,7 @@ var FixturesPage = (function () {
         render();
       });
       window.addEventListener(AccountSession.EVENT_NAME, function () { if (data) { renderFilters(); render(); } });
+      openFindFromLink();
 
       ApiClient.get('getCompetitions').then(function (res) {
         comps = res.competitions || [];

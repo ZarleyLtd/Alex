@@ -181,6 +181,15 @@ var ManageFixturesPage = (function () {
         '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
         '</div>';
 
+      // Find a time: the players are arranging this match's time (or have agreed one).
+      var sched = !isNew && x.schedule;
+      if (sched && sched.status === 'open') {
+        body += '<p class="account-dialog__hint">The players are arranging a time with Find a time (' +
+          esc((sched.turnPlayerId === x.playerAId ? x.playerAName : x.playerBName) + '\'s turn') + '). ' +
+          '<button type="button" class="btn btn--small btn--quiet js-find-cancel" data-help="fixtures.findCancel">Stop arranging</button></p>';
+      } else if (sched && sched.status === 'agreed') {
+        body += '<p class="account-dialog__hint">The players agreed this date and time with Find a time.</p>';
+      }
       var footer = isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">Delete this fixture</button>';
       var form = AccountSession.openDialog({
         title: isNew ? 'Add fixture' : 'Edit fixture',
@@ -231,6 +240,24 @@ var ManageFixturesPage = (function () {
         };
         fillPlayers();
         if (form.elements.groupId) form.elements.groupId.addEventListener('change', fillPlayers);
+      }
+      var stop = form.querySelector('.js-find-cancel');
+      if (stop) {
+        stop.addEventListener('click', function () {
+          ConfirmDialog.show({
+            title: 'Stop arranging?',
+            message: 'The players\' times are dropped. The match keeps any date it has, and they can start again.',
+            confirmLabel: 'Stop'
+          }).then(function (yes) {
+            if (!yes) return;
+            WorkingIndicator.withWorking(ApiClient.post('cancelSchedule', { fixtureId: x.fixtureId }), 'Stopping…')
+              .then(function () {
+                stop.closest('p').textContent = 'Arranging stopped.';
+                return reload();
+              })
+              .catch(function (err) { AccountSession.showDialogError(err.message); });
+          });
+        });
       }
       var del = form.querySelector('.js-fixture-delete');
       if (del) {

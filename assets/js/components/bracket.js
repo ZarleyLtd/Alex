@@ -63,6 +63,7 @@ var Bracket = (function () {
       '<div class="bx__head"><span>' + esc(head) + '</span>' + (date ? '<span>' + esc(date) + '</span>' : '') + '</div>' +
       side(f, 'a', me, opts.handicaps, canEnter) + side(f, 'b', me, opts.handicaps, canEnter) +
       (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
+      (League.findTimeBadge(f, me) ? '<div class="bx__note">' + League.findTimeBadge(f, me) + '</div>' : '') +
       '</div>';
   }
 
