@@ -133,25 +133,48 @@ var League = (function () {
     if ((m = code.match(/^L(64|32|16)-\d+$/i))) return { key: 'L' + m[1], title: 'Last ' + m[1], order: 100 - Number(m[1]), side: '' };
     if (/^QF\d+$/i.test(code)) return { key: 'QF', title: 'Quarter-finals', order: 200, side: '' };
     if (/^SF\d+$/i.test(code)) return { key: 'SF', title: 'Semi-finals', order: 300, side: '' };
-    if ((m = code.match(/^W(\d+)-\d+$/i))) return { key: 'W' + m[1], title: 'Winners round ' + m[1], order: 100 + Number(m[1]) * 2, side: 'winners' };
+    if ((m = code.match(/^W(\d+)-\d+$/i))) return { key: 'W' + m[1], title: winnersRoundTitle(f, Number(m[1])), order: 100 + Number(m[1]) * 2, side: 'winners' };
     if ((m = code.match(/^L(\d+)-\d+$/i))) return { key: 'LR' + m[1], title: 'Losers round ' + m[1], order: 101 + Number(m[1]) * 2, side: 'losers' };
     if (/^CP-\d+$/i.test(code)) return { key: 'CP:' + (f.roundName || ''), title: f.roundName || 'Playoff', order: 990, side: 'playoff' };
     return { key: 'x' + code, title: f.roundName || code || 'Other matches', order: 999, side: '' };
   }
 
-  /** One match's own name: "Week 3", "Quarter-final 2", "Losers round 1, match 3", "Third place". */
+  /**
+   * Highest winners round (W{n}-m) seen per competition, from the fixture lists the pages load
+   * (byRound and visibleFixtures note them). In a double elimination that round is the winners
+   * semi-finals (the winners final, WF, follows it) and the one before it the quarter-finals.
+   */
+  var topWinnersRound = {};
+
+  function noteDraw(fixtures) {
+    (fixtures || []).forEach(function (f) {
+      var m = String(f.roundLabel || '').match(/^W(\d+)-\d+$/i);
+      if (m && f.compId) topWinnersRound[f.compId] = Math.max(topWinnersRound[f.compId] || 0, Number(m[1]));
+    });
+  }
+
+  function winnersRoundTitle(f, n) {
+    var top = topWinnersRound[f.compId] || 0;
+    if (top && n === top) return 'Winners semi-finals';
+    if (top > 1 && n === top - 1) return 'Winners quarter-finals';
+    return 'Winners round ' + n;
+  }
+
+  /** One match's own name: "Week 3", "Quarter-final 2", "Winners semi-final 1", "Losers round 1, match 3", "Third place". */
   function matchTitle(f, compType) {
     var code = String(f.roundLabel || '').trim();
     var r = roundOf(f, compType);
     var m;
     if (r.side === 'playoff' || NAMED[code] || r.key.charAt(0) === 'w') return r.title;
     if ((m = code.match(/^(QF|SF)(\d+)$/i))) return (m[1].toUpperCase() === 'QF' ? 'Quarter-final ' : 'Semi-final ') + m[2];
+    if ((m = code.match(/-(\d+)$/)) && /-finals$/.test(r.title)) return r.title.replace(/s$/, '') + ' ' + m[1];
     if ((m = code.match(/-(\d+)$/))) return r.title + ', match ' + m[1];
     return r.title;
   }
 
   /** Group fixtures by round, rounds in play order and rows in their saved order. */
   function byRound(fixtures, compType) {
+    noteDraw(fixtures);
     var map = {};
     var rounds = [];
     fixtures.forEach(function (f) {
@@ -172,6 +195,7 @@ var League = (function () {
    * the grand final was won by the player who came through the losers side (side B).
    */
   function visibleFixtures(fixtures) {
+    noteDraw(fixtures);
     var gf = fixtures.filter(function (f) { return f.roundLabel === 'GF'; })[0];
     var rematch = !!gf && hasResult(gf) && gf.scoreB > gf.scoreA;
     return fixtures.filter(function (f) { return f.roundLabel !== 'GF-R' || rematch; });

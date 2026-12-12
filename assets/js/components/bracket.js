@@ -4,7 +4,8 @@
  * playoffs and the champion after it. Boxes carry data-fixture; where the viewer may enter the
  * result, each name row is a data-act="result" button, so the page's click handler serves both views.
  * Bracket.html({ competition, fixtures, club, handicaps }) -> HTML string.
- * Bracket.drawLines(container) then draws the connector lines, as in ierne-snooker: from each
+ * Bracket.drawLines(container) then places each smaller round against the round before it
+ * (layoutRounds) and draws the connector lines, as in ierne-snooker: from each
  * match to the name it feeds (its "winner of" slot) in a later round. They are redrawn when the
  * window resizes.
  * On a phone (narrow screen) each draw shows one round at a time: the columns snap into place,
@@ -156,6 +157,58 @@ var Bracket = (function () {
     return out || '<p class="muted">No matches in the draw yet.</p>';
   }
 
+  /* ---------- placing smaller rounds ---------- */
+
+  /**
+   * As in ierne-snooker: the first round stays packed. Each later round with fewer matches than
+   * the round before it is placed from that round's second and second-last matches: its first
+   * match a quarter of a name row below the second, its last a quarter row above the second-last,
+   * the rest evenly between (the nudge shrinks, down to none, to keep at least the packed gap
+   * between matches). A round that doesn't shrink (a losers round taking in players from the
+   * winners side) stays packed and centred.
+   */
+  function layoutRounds(bracket) {
+    var lists = Array.prototype.slice.call(bracket.querySelectorAll('.bracket__matches'));
+    lists.forEach(function (list) {
+      list.classList.remove('is-placed');
+      list.style.height = '';
+      Array.prototype.forEach.call(list.children, function (el) { el.style.top = ''; });
+    });
+    if (lists.length < 2) return;
+    var gap = parseFloat(getComputedStyle(lists[0]).rowGap) || 12;
+    for (var s = 1; s < lists.length; s++) {
+      var left = Array.prototype.slice.call(lists[s - 1].children);
+      var right = lists[s];
+      var units = Array.prototype.slice.call(right.children);
+      var n = units.length;
+      var L = left.length;
+      if (n < 1 || L < 2 || n >= L) continue;
+      var base = lists[s - 1].getBoundingClientRect().top;
+      var topOf = function (el) { return el.getBoundingClientRect().top - base; };
+      var lo = Math.min(topOf(left[1]), topOf(left[L - 2]));
+      var hi = Math.max(topOf(left[1]), topOf(left[L - 2]));
+      var row = left[1].querySelector('.bx__side');
+      var nudge = 0.25 * (row ? row.offsetHeight : left[1].offsetHeight);
+      var heights = units.map(function (u) { return u.offsetHeight; });
+      if (n > 1) {
+        var pitch = Math.max.apply(null, heights.slice(0, n - 1)) + gap;
+        nudge = Math.max(0, Math.min(nudge, (hi - lo - pitch * (n - 1)) / 2));
+      }
+      var a = lo + nudge;
+      var b = hi - nudge;
+      var tops = [];
+      for (var i = 0; i < n; i++) tops.push(n === 1 ? (a + b) / 2 : a + ((b - a) * i) / (n - 1));
+      var height = lists[s - 1].offsetHeight;
+      var fits = tops.every(function (t, k) {
+        return t > -0.5 && t + heights[k] < height + 0.5 && (k === 0 || tops[k - 1] + heights[k - 1] + gap <= t + 0.5);
+      });
+      if (!fits) continue;
+      right.classList.add('is-placed');
+      right.style.height = height + 'px';
+      units.forEach(function (u, k) { u.style.top = Math.round(tops[k]) + 'px'; });
+    }
+  }
+
   /* ---------- connector lines ---------- */
 
   var SVG_NS = 'http://www.w3.org/2000/svg';
@@ -213,7 +266,10 @@ var Bracket = (function () {
   }
 
   function drawLines(container) {
-    (container || document).querySelectorAll('.bracket:not(.bracket--loose)').forEach(linesFor);
+    (container || document).querySelectorAll('.bracket:not(.bracket--loose)').forEach(function (bracket) {
+      layoutRounds(bracket);
+      linesFor(bracket);
+    });
   }
 
   // Redraw when the layout changes: window size, and web fonts arriving after the first draw.

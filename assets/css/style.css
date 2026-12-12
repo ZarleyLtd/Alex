@@ -555,7 +555,10 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bracket--loose .bx { width: 18rem; }
 .bracket__col { display: flex; flex-direction: column; flex: 1 0 16rem; max-width: 22rem; }
 .bracket__title { margin: 0 0 8px; font: 700 0.78rem var(--font-body); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-soft); text-align: center; }
-.bracket__matches { flex: 1; display: flex; flex-direction: column; justify-content: space-around; gap: 12px; }
+.bracket__matches { flex: 1; display: flex; flex-direction: column; justify-content: center; gap: 12px; }
+/* A smaller round placed against the round before it (Bracket.layoutRounds), as in ierne-snooker. */
+.bracket__matches.is-placed { position: relative; display: block; }
+.bracket__matches.is-placed > .bx { position: absolute; left: 0; right: 0; }
 .bx {
   position: relative;
   width: 100%;
