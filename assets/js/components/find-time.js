@@ -100,8 +100,9 @@ var FindTime = (function () {
     return '<div class="ft-legend">' + items.map(function (x) { return '<span><i class="ft-sw ' + x[0] + '"></i>' + esc(x[1]) + '</span>'; }).join('') + '</div>';
   }
 
-  function roundsHtml(st, now) {
-    var t = turns(st);
+  /** extra: my last turn while it is still changeable (off st on screen). */
+  function roundsHtml(st, now, extra) {
+    var t = turns(st).concat(extra ? [extra] : []);
     if (!t.length) return '';
     var parts = t.map(function (x, i) {
       var who = nameOf(st, x.playerId);
@@ -130,12 +131,13 @@ var FindTime = (function () {
       return;
     }
     var st = null;          // state from the server
-    var mode = '';          // offer | suggest | choose | waiting | agreed | view | share
+    var mode = '';          // offer | suggest | choose | agreed | view | share
     var paint = {};         // offer/suggest: "d|h" -> free | maybe
     var ticked = {};        // choose: "d|h" -> free | maybe
     var shareText = '';
     var changed = false;
-    var replacing = false;  // changing my own last turn while the other player hasn't answered
+    var replacing = false;  // my turn was the last one and the other player hasn't answered: still mine to change
+    var mine = null;        // that turn (taken off st on screen while it can be changed)
 
     var form = AccountSession.openDialog({
       title: 'Find a time',
@@ -175,11 +177,13 @@ var FindTime = (function () {
       paint = {};
       ticked = {};
       replacing = false;
+      mine = null;
       if (!st.me) mode = 'view';
       else if (st.fixture.hasResult) mode = 'view';
       else if (!s || s.status === 'cancelled') mode = 'offer';
       else if (s.status === 'agreed') mode = 'agreed';
-      else mode = st.turnPlayerId === st.me ? 'choose' : 'waiting';
+      else if (st.turnPlayerId === st.me) mode = 'choose';
+      else editMine();
     }
 
     function header(sub) {
@@ -191,7 +195,6 @@ var FindTime = (function () {
     function render() {
       if (mode === 'offer' || mode === 'suggest') renderPaint();
       else if (mode === 'choose') renderChoose();
-      else if (mode === 'waiting') renderWaiting();
       else if (mode === 'agreed') renderAgreed();
       else if (mode === 'share') renderShare();
       else renderView();
@@ -202,17 +205,17 @@ var FindTime = (function () {
     function renderPaint() {
       var theirs = {};
       if (mode === 'suggest' && lastTurn(st)) lastTurn(st).slots.forEach(function (s) { theirs[keyOf(s)] = true; });
-      body.innerHTML = header('next ' + st.window.days + ' days') +
-        roundsHtml(st, mode === 'suggest' ? nameOf(st, st.me) + ' suggests other times' : '') +
-        '<div class="ft-hint" data-help="findTime.grid">Tap an hour once for <b>free</b>, again for <b>maybe</b>, a third time to clear. Drag along a day to fill several hours. Striped hours are when the club is closed (or already past).</div>' +
+      body.innerHTML = header(replacing ? 'waiting for ' + nameOf(st, otherOf(st, st.me)) : 'next ' + st.window.days + ' days') +
+        roundsHtml(st, replacing ? nameOf(st, otherOf(st, st.me)) + ' chooses' : mode === 'suggest' ? nameOf(st, st.me) + ' suggests other times' : '', replacing && mine) +
+        sentHint() +
+        '<div class="ft-hint" data-help="findTime.grid"' + (replacing ? ' hidden' : '') + '>Tap an hour once for <b>free</b>, again for <b>maybe</b>, a third time to clear. Drag along a day to fill several hours. Striped hours are when the club is closed (or already past).</div>' +
         legend([['ft-sw--free', 'Free'], ['ft-sw--maybe', 'Maybe'], ['', 'Can\'t'], ['ft-sw--closed', 'Closed']].concat(mode === 'suggest' ? [['ft-sw--theirs', nameOf(st, lastTurn(st).playerId) + '\'s times']] : [])) +
         gridHtml(st, function (d, h) {
           var k = d + '|' + h;
           var s = paint[k];
           return { button: true, cls: (s ? 'is-' + s : '') + (theirs[k] ? ' is-theirs' : ''), label: s || 'not set' };
         }, true) +
-        (mode === 'suggest' ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="back-choose">Back to ' + esc(nameOf(st, lastTurn(st).playerId)) + '\'s times</button></p>' : '') +
-        keepLink();
+        (mode === 'suggest' ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="back-choose">Back to ' + esc(nameOf(st, lastTurn(st).playerId)) + '\'s times</button></p>' : '');
       countPaint();
       wirePaint();
     }
@@ -220,7 +223,8 @@ var FindTime = (function () {
     function countPaint() {
       var f = 0, m = 0;
       Object.keys(paint).forEach(function (k) { if (paint[k] === 'free') f++; else m++; });
-      setPrimary(f + m ? 'Send ' + times(f + m) + ' to ' + nameOf(st, otherOf(st, st.me)) : 'Pick some times', f + m > 0);
+      if (unchanged()) setPrimary('Share again', true);
+      else setPrimary(f + m ? 'Send ' + times(f + m) + ' to ' + nameOf(st, otherOf(st, st.me)) : 'Pick some times', f + m > 0);
       var hint = body.querySelector('.ft-count');
       if (hint) hint.textContent = f + ' free · ' + m + ' maybe';
     }
@@ -285,21 +289,22 @@ var FindTime = (function () {
       var only = t.kind === 'offer'
         ? 'Only the ' + times(n) + ' ' + nameOf(st, from) + ' offered can be ticked.'
         : 'Only the ' + times(n) + ' ' + nameOf(st, from) + ' kept can be ticked; crossed-out times were ruled out earlier.';
-      body.innerHTML = header(t.kind === 'offer' ? nameOf(st, from) + '\'s times' : nameOf(st, from) + ' can make ' + times(n)) +
-        roundsHtml(st, nameOf(st, st.me) + ' chooses') +
-        '<div class="ft-hint" data-help="findTime.choose">' + (n > 1
+      body.innerHTML = header(replacing ? 'waiting for ' + nameOf(st, from) : t.kind === 'offer' ? nameOf(st, from) + '\'s times' : nameOf(st, from) + ' can make ' + times(n)) +
+        roundsHtml(st, replacing ? nameOf(st, from) + ' chooses' : nameOf(st, st.me) + ' chooses', replacing && mine) +
+        sentHint() +
+        '<div class="ft-hint" data-help="findTime.choose"' + (replacing ? ' hidden' : '') + '>' + (n > 1
           ? 'Tick <b>one</b> time to agree it, or <b>several</b> (fewer than ' + n + ') to send them back to ' + esc(nameOf(st, from)) + ' to narrow down.'
           : 'Tick the time to agree it.') +
         '<br>' + esc(only) + ' To bring back another time, use <b>Suggest other times</b>.</div>' +
-        legend([['ft-sw--free', nameOf(st, from) + ' free'], ['ft-sw--maybe', nameOf(st, from) + ' maybe'], ['ft-sw--pick', 'Your tick']]
+        legend((replacing ? [['ft-sw--free ft-sw--dim', nameOf(st, from) + '\'s times you didn\'t keep'], ['ft-sw--pick', 'Kept']]
+          : [['ft-sw--free', nameOf(st, from) + ' free'], ['ft-sw--maybe', nameOf(st, from) + ' maybe'], ['ft-sw--pick', 'Your tick']])
           .concat(size(earlier) ? [['ft-sw--dropped', 'Ruled out']] : []).concat([['ft-sw--closed', 'Closed']])) +
         gridHtml(st, function (d, h) {
           var k = d + '|' + h;
-          if (offered[k]) return { button: true, cls: 'is-' + offered[k] + (ticked[k] ? ' is-pick' : ''), label: nameOf(st, from) + ' ' + offered[k], pressed: !!ticked[k] };
+          if (offered[k]) return { button: true, cls: 'is-' + offered[k] + (ticked[k] ? ' is-pick' : replacing ? ' is-dim' : ''), label: nameOf(st, from) + ' ' + offered[k], pressed: !!ticked[k] };
           return earlier[k] ? { cls: 'is-dropped', why: 'dropped' } : { cls: 'is-unoffered', why: 'unoffered' };
         }, false) +
-        '<p class="ft-links"><span class="ft-choice muted small"></span><button type="button" class="btn btn--small btn--quiet" data-ft="suggest" data-help="findTime.suggest">None of these work: Suggest other times</button></p>' +
-        keepLink();
+        '<p class="ft-links"><span class="ft-choice muted small"></span><button type="button" class="btn btn--small btn--quiet" data-ft="suggest" data-help="findTime.suggest">None of these work: Suggest other times</button></p>';
       showChoice();
       body.querySelector('.ft-grid') && body.querySelector('.ft-grid').addEventListener('click', function (ev) {
         var why = ev.target.closest('[data-why]');
@@ -314,6 +319,7 @@ var FindTime = (function () {
         var k = el.getAttribute('data-k');
         if (ticked[k]) delete ticked[k]; else ticked[k] = offered[k];
         el.classList.toggle('is-pick', !!ticked[k]);
+        el.classList.toggle('is-dim', replacing && !ticked[k]);
         el.setAttribute('aria-pressed', String(!!ticked[k]));
         showChoice();
       });
@@ -325,6 +331,7 @@ var FindTime = (function () {
       var total = t.slots.length;
       var line = body.querySelector('.ft-choice');
       var from = nameOf(st, t.playerId);
+      if (unchanged()) { setPrimary('Share again', true); line.textContent = 'Tap a time to change what you kept.'; return; }
       if (!n) { setPrimary('Agree', false); line.textContent = 'Tick the times that suit you.'; return; }
       if (n === 1) {
         var k = Object.keys(ticked)[0];
@@ -337,19 +344,15 @@ var FindTime = (function () {
       line.textContent = n + ' of ' + total + ' ticked.';
     }
 
-    /* ----- changing my last turn ----- */
+    /* ----- my last turn, until the other player answers ----- */
 
-    function keepLink() {
-      return replacing ? '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="keep">Keep the times I sent</button></p>' : '';
-    }
+    function keysOf(slots) { return slots.map(function (x) { return keyOf(x) + '=' + x.s; }).sort().join(','); }
 
-    /** Takes my last turn off (on screen only) and reopens it with my answer filled in. */
-    function startChange() {
-      var mine = turns(st).pop();
+    /** Takes my last turn off (on screen only) and shows it again, filled in and still changeable. */
+    function editMine() {
+      mine = turns(st).pop();
       replacing = true;
       st.turnPlayerId = st.me;
-      paint = {};
-      ticked = {};
       if (mine.kind === 'narrow') {
         mode = 'choose';
         mine.slots.forEach(function (x) { ticked[keyOf(x)] = x.s; });
@@ -357,7 +360,21 @@ var FindTime = (function () {
         mode = turns(st).length ? 'suggest' : 'offer';
         mine.slots.forEach(function (x) { paint[keyOf(x)] = x.s; });
       }
-      render();
+    }
+
+    /** Still what I sent: the button shares it again instead of sending. */
+    function unchanged() {
+      if (!replacing) return false;
+      var now = mode === 'choose' ? ticked : paint;
+      if (mine.kind === 'narrow' ? mode !== 'choose' : mode === 'choose') return false;
+      return keysOf(Object.keys(now).map(function (k) { var p = k.split('|'); return { d: p[0], h: Number(p[1]), s: now[k] }; })) === keysOf(mine.slots);
+    }
+
+    function sentHint() {
+      if (!replacing) return '';
+      var other = nameOf(st, otherOf(st, st.me));
+      return '<div class="ft-hint" data-help="findTime.change">You sent ' + esc(other) + ' ' + times(mine.slots.length) + '. Until ' + esc(other) +
+        ' answers you can still change them: tap the times, then send again.</div>';
     }
 
     /** The turn number the server has: one more than shown while changing my last turn. */
@@ -372,19 +389,6 @@ var FindTime = (function () {
         var k = d + '|' + h;
         return map[k] ? { cls: cls ? cls : 'is-' + map[k] } : { cls: 'is-unoffered' };
       }, false);
-    }
-
-    function renderWaiting() {
-      var t = lastTurn(st);
-      var other = otherOf(st, st.me);
-      body.innerHTML = header('waiting for ' + nameOf(st, other)) +
-        roundsHtml(st, nameOf(st, other) + ' chooses') +
-        '<div class="ft-hint">You sent ' + esc(nameOf(st, other)) + ' ' + times(t.slots.length) + '. When ' + esc(nameOf(st, other)) + ' has chosen, open this again (or the link) to see what happens next.</div>' +
-        legend([['ft-sw--free', 'Free'], ['ft-sw--maybe', 'Maybe']]) +
-        readOnlyGrid(t.slots) +
-        '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="change" data-help="findTime.change">Change my times</button></p>';
-      shareText = turnText(t);
-      setPrimary('Share again', true);
     }
 
     function renderAgreed() {
@@ -464,6 +468,12 @@ var FindTime = (function () {
     }
 
     function act() {
+      if (unchanged()) {
+        turns(st).push(mine);   // as sent: share it again
+        st.turnPlayerId = otherOf(st, st.me);
+        share(turnText(mine));
+        return Promise.resolve();
+      }
       if (mode === 'offer' || mode === 'suggest') {
         var slots = Object.keys(paint).map(function (k) { var p = k.split('|'); return { d: p[0], h: Number(p[1]), s: paint[k] }; });
         return ApiClient.post('offerTimes', { fixtureId: st.fixture.fixtureId, slots: slots, turnNo: turnNo(), replace: replacing }).then(function (res) {
@@ -484,7 +494,7 @@ var FindTime = (function () {
           share(turnText(lastTurn(st)));
         });
       }
-      if (mode === 'waiting' || mode === 'agreed') { share(shareText); return Promise.resolve(); }
+      if (mode === 'agreed') { share(shareText); return Promise.resolve(); }
       if (mode === 'share') { pickMode(); render(); return Promise.resolve(); }
       return Promise.resolve();
     }
@@ -494,10 +504,12 @@ var FindTime = (function () {
       if (!b) return;
       var what = b.getAttribute('data-ft');
       if (what === 'suggest') { mode = 'suggest'; paint = {}; render(); }
-      else if (what === 'back-choose') { mode = 'choose'; ticked = {}; render(); }
+      else if (what === 'back-choose') {
+        mode = 'choose'; ticked = {};
+        if (replacing && mine.kind === 'narrow') mine.slots.forEach(function (x) { ticked[keyOf(x)] = x.s; });
+        render();
+      }
       else if (what === 'restart') { mode = 'offer'; paint = {}; render(); }
-      else if (what === 'change') startChange();
-      else if (what === 'keep') { setPrimary('', false); load(); }
       else if (what === 'copy') {
         var done = function () { BriefMessage.show('Copied', b, { durationMs: 1200 }); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareText).then(done, function () { BriefMessage.show('Copy didn\'t work: select the text instead', b, { durationMs: 2200 }); });

@@ -915,6 +915,7 @@ button.ft-cell:active { transform: scale(0.9); }
 .ft-cell.is-dropped { background: #f1ece2; border: 1px dashed #c9bfae; cursor: not-allowed; }
 .ft-cell.is-dropped::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: #b8ad9a; font-size: 0.9rem; }
 .ft-cell.is-theirs { box-shadow: inset 0 0 0 2px var(--mahogany); }
+.ft-cell.is-dim, .ft-sw--dim { opacity: 0.38; }
 .ft-cell.is-pick { background: var(--mahogany); border-color: var(--mahogany); }
 .ft-cell.is-pick::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.85rem; }
 .ft-links { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 0; }
