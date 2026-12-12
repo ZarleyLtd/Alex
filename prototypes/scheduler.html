@@ -8,9 +8,10 @@
 <!--
   Prototype for feedback-2026-12-12 item 5: a Doodle-style match scheduler opened from the
   result dialog. Self-contained, fake data, no server calls. Walk through the steps with the bar
-  at the top, or open one with ?step=hours|dialog|paint|pick|counter|choose|agreed.
+  at the top, or open one with ?step=hours|dialog|paint|choose|suggest|agreed.
   Decided (12 Dec): hourly blocks, half the earlier width; the club sets opening hours per day and
-  only open hours can be chosen; the second player can suggest other times back.
+  only open hours can be chosen; the players narrow the times down in turns: the one choosing
+  ticks one time (agreed) or several (sent back), or suggests other times instead.
 -->
 <style>
   :root {
@@ -51,6 +52,7 @@
   .screen { display: none; }
   .screen.is-on { display: block; }
   .crumb { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-deep); margin-bottom: 4px; }
+  .phone { display: inline-block; margin-bottom: 8px; padding: 2px 9px; border-radius: 999px; background: var(--mahogany); color: #f6e7b4; font-size: 0.75rem; font-weight: 700; }
 
   /* Opening hours (club settings) */
   .oh { width: 100%; border-collapse: collapse; margin-top: 12px; }
@@ -82,6 +84,13 @@
   @media (prefers-reduced-motion: reduce) { .find-btn { animation: none; } }
   .agreed-chip { display: inline-flex; gap: 6px; align-items: center; background: var(--free-soft); color: var(--baize-deep); border-radius: 999px; padding: 4px 10px; font-weight: 600; font-size: 0.9rem; }
 
+  /* Rounds so far */
+  .rounds { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 0; font-size: 0.78rem; }
+  .rounds span { padding: 2px 8px; border-radius: 999px; background: #efe9dc; color: var(--ink-soft); font-weight: 600; }
+  .rounds span.is-now { background: #fff8e0; color: var(--mahogany); box-shadow: inset 0 0 0 1px var(--brass); }
+  .rounds span.is-done { background: var(--free-soft); color: var(--baize-deep); }
+  .rounds b { color: var(--line); font-weight: 400; }
+
   /* Grid */
   .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 10px 0; font-size: 0.8rem; }
   .legend span { display: inline-flex; align-items: center; gap: 5px; }
@@ -91,6 +100,7 @@
   .sw--closed { background: repeating-linear-gradient(135deg, #e6dfd2 0 4px, #d8cfbf 4px 8px); border-color: #d8cfbf; }
   .sw--theirs { box-shadow: inset 0 0 0 2px var(--mahogany); }
   .sw--pick { background: var(--mahogany); border-color: var(--mahogany); }
+  .sw--dropped { background: #f1ece2; border: 1px dashed #c9bfae; }
   .grid-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px 6px; }
   /* A sideways drag paints along a day; an up-down swipe scrolls the page. */
   .grid-wrap.is-drag { touch-action: pan-y; }
@@ -108,6 +118,7 @@
   .cell.is-maybe { background: var(--maybe); border-color: var(--maybe); }
   .cell.is-closed { background: repeating-linear-gradient(135deg, #e6dfd2 0 4px, #d8cfbf 4px 8px); border-color: #d8cfbf; cursor: not-allowed; }
   .cell.is-unoffered { background: #f1ece2; border-color: #e7e0d2; cursor: default; }
+  .cell.is-dropped { background: #f1ece2; border: 1px dashed #c9bfae; cursor: default; }
   .cell.is-theirs { box-shadow: inset 0 0 0 2px var(--mahogany); }
   .cell.is-pick { background: var(--mahogany); border-color: var(--mahogany); }
   .cell.is-pick::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.85rem; }
@@ -117,7 +128,7 @@
     position: sticky; bottom: 0; margin: 14px -16px -18px; padding: 12px 16px; background: var(--paper);
     border-top: 1px solid var(--line); border-radius: 0 0 14px 14px; display: flex; gap: 8px; align-items: center;
   }
-  .bottom-bar .grow { flex: 1; font-size: 0.9rem; }
+  .bottom-bar .grow { flex: 1; font-size: 0.88rem; }
 
   /* Share sheet */
   .sheet-back { position: fixed; inset: 0; background: rgba(31, 26, 21, 0.45); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
@@ -147,10 +158,10 @@
   <button type="button" data-go="hours">Opening hours</button>
   <button type="button" data-go="dialog">1 Dialog</button>
   <button type="button" data-go="paint">2 Karl picks</button>
-  <button type="button" data-go="pick">3 Mark chooses</button>
-  <button type="button" data-go="counter">4 Mark suggests</button>
-  <button type="button" data-go="choose">5 Karl chooses</button>
-  <button type="button" data-go="agreed">6 Agreed</button>
+  <button type="button" data-go="choose">3 Narrowing down</button>
+  <button type="button" data-go="suggest">4 Suggest other times</button>
+  <button type="button" data-go="agreed">5 Agreed</button>
+  <button type="button" data-go="reset">Start again</button>
 </div>
 
 <main class="page">
@@ -169,6 +180,7 @@
   <!-- 1. The result dialog as today, with the new button where the yellow ring was -->
   <section class="screen" data-screen="dialog">
     <div class="card">
+      <span class="phone">Karl's phone</span>
       <div class="rd__head"><h2>Karl v Mark</h2><span class="muted">Week 3</span></div>
       <p class="muted small" style="margin:6px 0 0">Best of 3 frames.</p>
       <div class="rd__score">
@@ -191,11 +203,13 @@
     <p class="muted small">"Find a time" shows only while the match has no result, to the two players (and the club admins).</p>
   </section>
 
-  <!-- Paint: 2 (Karl) and 4 (Mark suggesting back) -->
+  <!-- Paint: Karl's first times, or new times suggested by whoever is choosing -->
   <section class="screen" data-screen="paint">
     <div class="card">
+      <span class="phone" id="paint-phone">Karl's phone</span>
       <h2 id="paint-title">Find a time with Mark</h2>
       <p class="muted small" style="margin:4px 0 0">Ierne league · Week 3 · next 14 days</p>
+      <div class="rounds" id="paint-rounds"></div>
       <div class="hint">Tap an hour once for <b>free</b>, again for <b>maybe</b>, a third time to clear. Drag along a day to fill several hours. Striped hours are when the club is closed.</div>
       <div class="legend" id="paint-legend"></div>
       <div class="grid-wrap is-drag"><div class="grid" id="paint-grid"></div></div>
@@ -206,48 +220,50 @@
     </div>
   </section>
 
-  <!-- Pick: 3 (Mark chooses from Karl's) and 5 (Karl chooses from Mark's) -->
-  <section class="screen" data-screen="pick">
+  <!-- Choose: tick one time to agree it, or several to send them back -->
+  <section class="screen" data-screen="choose">
     <div class="card">
-      <h2 id="pick-title">Karl's times</h2>
+      <span class="phone" id="choose-phone">Mark's phone</span>
+      <h2 id="choose-title">Karl's times</h2>
       <p class="muted small" style="margin:4px 0 0">Ierne league · Week 3 · Karl v Mark</p>
-      <div class="hint" id="pick-hint"></div>
-      <div class="legend" id="pick-legend"></div>
-      <div class="grid-wrap"><div class="grid" id="pick-grid"></div></div>
+      <div class="rounds" id="choose-rounds"></div>
+      <div class="hint" id="choose-hint"></div>
+      <div class="legend" id="choose-legend"></div>
+      <div class="grid-wrap"><div class="grid" id="choose-grid"></div></div>
       <div class="bottom-bar">
-        <span class="grow" id="pick-text">Tap a green or orange hour</span>
-        <button type="button" class="btn btn--primary" id="agree-btn" disabled>Agree</button>
+        <span class="grow" id="choose-text"></span>
+        <button type="button" class="btn btn--primary" id="choose-btn" disabled>Agree</button>
       </div>
     </div>
     <p style="text-align:center"><button type="button" class="btn btn--quiet" id="none-btn">None of these work: suggest other times</button></p>
   </section>
 
-  <!-- 6. Agreed: the time becomes the match date -->
+  <!-- Agreed: the time becomes the match date -->
   <section class="screen" data-screen="agreed">
     <div class="card">
       <h2>Match arranged</h2>
-      <p style="margin:10px 0 0"><span class="agreed-chip">✓ <span id="agreed-text">Thu 17 Dec, 19:00</span></span></p>
-      <p class="muted small" id="agreed-who">Karl gets a message. The time is now the match's date, so it shows on Fixtures and Home:</p>
+      <div class="rounds" id="agreed-rounds"></div>
+      <p style="margin:12px 0 0"><span class="agreed-chip">✓ <span id="agreed-text"></span></span></p>
+      <p class="muted small" id="agreed-who"></p>
       <div class="fx-row">
         <span class="a">Karl</span><span class="v">v</span><span class="b">Mark</span>
-        <span class="fx-meta" id="agreed-meta">Thu 17 Dec · 19:00</span>
+        <span class="fx-meta" id="agreed-meta"></span>
       </div>
-      <p style="margin-top:16px"><button type="button" class="btn" data-go="pick">Change it</button></p>
+      <p style="margin-top:16px"><button type="button" class="btn" data-go="reset">Start again</button></p>
     </div>
   </section>
 
   <section class="notes">
-    <h2>Decided</h2>
+    <h2>How it goes</h2>
     <ul>
-      <li>Hourly blocks, half the earlier width, same height.</li>
-      <li>The club sets opening hours per day (Club settings); only open hours can be picked.</li>
-      <li>The second player can suggest other times back, and the first player then chooses from those.</li>
-      <li>The agreed time becomes the match's date (and time).</li>
+      <li>Karl marks the hours he could play (free or maybe) and shares the link.</li>
+      <li>Mark ticks the ones that suit him. <b>One</b> tick agrees that time. <b>Several</b> go back to Karl, who ticks one or more of those, and so on until one of them ticks a single time. Each turn must tick fewer than were offered, so the list always shrinks.</li>
+      <li>Instead of ticking, the one choosing can suggest other times; the other player then chooses from those.</li>
+      <li>The agreed time becomes the match's date (and time). Only hours when the club is open (Club settings) can be offered.</li>
     </ul>
     <h2>Still to settle</h2>
     <ul>
       <li><b>Signing in:</b> must both players be connected to open the link, or is the link enough?</li>
-      <li><b>Back and forth:</b> after Mark suggests times, can Karl suggest again (any number of rounds), or must he choose one?</li>
     </ul>
   </section>
 </main>
@@ -263,7 +279,7 @@
       <button type="button" class="btn" id="copy-btn">Copy link</button>
       <button type="button" class="btn btn--wa" id="wa-btn">Open WhatsApp</button>
     </div>
-    <p class="muted small" style="margin:14px 0 0">In the prototype, <b>Open WhatsApp</b> jumps to the other player's view.</p>
+    <p class="muted small" style="margin:14px 0 0">In the prototype, <b>Open WhatsApp</b> jumps to the other player's phone.</p>
   </div>
 </div>
 <div class="toast" id="toast"></div>
@@ -277,6 +293,7 @@
   var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
   var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
   var ORDER = [1, 2, 3, 4, 5, 6, 0]; // Monday first in settings
+  var LINK = 'https://zarleyltd.github.io/Alex/fixtures.html?club=iernesnooker&find=7Kq2Xa';
 
   // Club opening hours by weekday (0 = Sunday): open from `from` until `to` (last match starts at to - 1).
   var hours = {
@@ -289,18 +306,28 @@
     6: { open: true, from: 12, to: 24 }
   };
 
-  var times = { karl: {}, mark: {} }; // "day|hour" -> 'free' | 'maybe'
-  var painter = 'karl';               // who is painting / whose times are being chosen from
-  var pick = null;                    // "day|hour"
+  /*
+   * The negotiation: a list of turns. { by, kind: 'offer' | 'narrow', slots: { "day|hour": 'free'|'maybe' } }.
+   * An offer is painted times; a narrow is a subset of the turn before. The last turn is what the
+   * other player now chooses from. agreed: { by, key } once someone ticks a single time.
+   */
+  var turns = [];
+  var agreed = null;
+  var painter = 'karl';   // who is painting on the paint screen
+  var paint = {};         // what they've painted so far
+  var ticked = {};        // the chooser's ticks on the choose screen
 
   var other = function (p) { return p === 'karl' ? 'mark' : 'karl'; };
   var Name = function (p) { return p === 'karl' ? 'Karl' : 'Mark'; };
+  var size = function (o) { return Object.keys(o).length; };
+  var last = function () { return turns[turns.length - 1] || null; };
   function day(i) { var d = new Date(START); d.setDate(d.getDate() + i); return d; }
   function dayName(i) { var d = day(i); return DOW[d.getDay()] + ' ' + d.getDate() + ' ' + MON[d.getMonth()]; }
   function isOpen(i, h) { var o = hours[day(i).getDay()]; return o.open && h >= o.from && h < o.to; }
   function pad(h) { return (h < 10 ? '0' : '') + h + ':00'; }
+  function keyText(k) { var p = k.split('|'); return dayName(+p[0]) + ', ' + pad(+p[1]); }
+  function times(n) { return n + ' time' + (n === 1 ? '' : 's'); }
 
-  /** Columns: from the earliest opening to the latest closing hour over the 14 days. */
   function hourRange() {
     var lo = 24, hi = 0;
     for (var i = 0; i < DAYS; i++) {
@@ -313,24 +340,24 @@
     return list;
   }
 
-  function prune() {
-    ['karl', 'mark'].forEach(function (p) {
-      Object.keys(times[p]).forEach(function (k) { var s = k.split('|'); if (!isOpen(+s[0], +s[1])) delete times[p][k]; });
-    });
-    if (pick) { var s = pick.split('|'); if (!isOpen(+s[0], +s[1])) pick = null; }
+  function seedKarlOffer() {
+    if (turns.length) return;
+    var slots = {};
+    [['3|19', 'free'], ['3|20', 'free'], ['5|19', 'free'], ['5|20', 'maybe'], ['7|13', 'free'], ['7|14', 'free'], ['7|15', 'maybe'], ['10|20', 'free'], ['10|21', 'free']]
+      .forEach(function (x) { var p = x[0].split('|'); if (isOpen(+p[0], +p[1])) slots[x[0]] = x[1]; });
+    turns = [{ by: 'karl', kind: 'offer', slots: slots }];
+    agreed = null;
   }
 
-  function seedKarl() {
-    if (Object.keys(times.karl).length) return;
-    [['3|19', 'free'], ['3|20', 'free'], ['5|19', 'free'], ['5|20', 'maybe'], ['7|13', 'free'], ['7|14', 'free'], ['7|15', 'maybe'], ['10|20', 'free'], ['10|21', 'free']]
-      .forEach(function (x) { times.karl[x[0]] = x[1]; });
-    prune();
-  }
-  function seedMark() {
-    if (Object.keys(times.mark).length) return;
-    [['9|20', 'free'], ['9|21', 'free'], ['6|18', 'maybe'], ['8|14', 'free'], ['8|15', 'free'], ['12|19', 'free']]
-      .forEach(function (x) { times.mark[x[0]] = x[1]; });
-    prune();
+  function roundsHtml(now) {
+    if (!turns.length) return '';
+    var parts = turns.map(function (t, i) {
+      var text = Name(t.by) + (t.kind === 'offer' ? (i ? ' suggested ' : ' offered ') : ' kept ') + size(t.slots);
+      return '<span>' + text + '</span>';
+    });
+    if (agreed) parts.push('<span class="is-done">' + Name(agreed.by) + ' agreed ' + keyText(agreed.key).replace(/^\w+ /, '') + '</span>');
+    else if (now) parts.push('<span class="is-now">' + now + '</span>');
+    return parts.join('<b>›</b>');
   }
 
   function gridStart(grid, cols) {
@@ -365,27 +392,28 @@
     }).join('');
   }
   document.getElementById('oh-table').addEventListener('change', function (ev) {
-    var tr = ev.target.closest('tr');
-    var o = hours[tr.getAttribute('data-d')];
+    var o = hours[ev.target.closest('tr').getAttribute('data-d')];
     var f = ev.target.getAttribute('data-f');
     if (f === 'closed') o.open = !ev.target.checked;
     if (f === 'from') { o.from = +ev.target.value; if (o.to <= o.from) o.to = o.from + 1; }
     if (f === 'to') { o.to = +ev.target.value; if (o.from >= o.to) o.from = o.to - 1; }
-    prune();
+    // A change of hours starts the arranging again (in the real thing: only for new requests).
+    turns = []; agreed = null; paint = {};
     renderHours();
   });
 
-  /* ---------- paint (Karl first, or Mark suggesting back) ---------- */
+  /* ---------- paint ---------- */
 
   function renderPaint() {
-    var mine = times[painter];
-    var theirs = times[other(painter)];
-    var counter = painter === 'mark';
-    document.getElementById('paint-title').textContent = counter ? 'Suggest other times to Karl' : 'Find a time with Mark';
+    var first = !turns.length;
+    var theirs = first ? {} : last().slots;
+    document.getElementById('paint-phone').textContent = Name(painter) + '\'s phone';
+    document.getElementById('paint-title').textContent = first ? 'Find a time with ' + Name(other(painter)) : 'Suggest other times to ' + Name(other(painter));
+    document.getElementById('paint-rounds').innerHTML = roundsHtml(first ? '' : Name(painter) + ' suggests other times');
     document.getElementById('share-btn').textContent = 'Share with ' + Name(other(painter));
     document.getElementById('paint-legend').innerHTML =
       '<span><i class="sw sw--free"></i>Free</span><span><i class="sw sw--maybe"></i>Maybe</span><span><i class="sw"></i>Can\'t</span>' +
-      '<span><i class="sw sw--closed"></i>Club closed</span>' + (counter ? '<span><i class="sw sw--theirs"></i>Karl\'s times</span>' : '');
+      '<span><i class="sw sw--closed"></i>Club closed</span>' + (first ? '' : '<span><i class="sw sw--theirs"></i>' + Name(last().by) + '\'s times</span>');
     var grid = document.getElementById('paint-grid');
     var cols = hourRange();
     var html = gridStart(grid, cols);
@@ -394,8 +422,8 @@
       cols.forEach(function (h) {
         var k = i + '|' + h;
         if (!isOpen(i, h)) { html += '<div class="cell is-closed" title="' + dayName(i) + ' ' + pad(h) + ': club closed"></div>'; return; }
-        var st = mine[k];
-        html += '<button type="button" class="cell' + (st ? ' is-' + st : '') + (counter && theirs[k] ? ' is-theirs' : '') +
+        var st = paint[k];
+        html += '<button type="button" class="cell' + (st ? ' is-' + st : '') + (theirs[k] ? ' is-theirs' : '') +
           '" data-k="' + k + '" title="' + dayName(i) + ' ' + pad(h) + '" aria-label="' + dayName(i) + ', ' + pad(h) + ': ' + (st || 'not set') + '"></button>';
       });
     }
@@ -404,8 +432,8 @@
   }
 
   function countPaint() {
-    var f = 0, m = 0, mine = times[painter];
-    Object.keys(mine).forEach(function (k) { if (mine[k] === 'free') f++; else m++; });
+    var f = 0, m = 0;
+    Object.keys(paint).forEach(function (k) { if (paint[k] === 'free') f++; else m++; });
     document.getElementById('paint-count').textContent = f + m ? f + ' free · ' + m + ' maybe' : 'Nothing picked yet';
     document.getElementById('share-btn').disabled = !(f + m);
   }
@@ -413,19 +441,18 @@
   function nextState(st) { return st === 'free' ? 'maybe' : st === 'maybe' ? null : 'free'; }
   function setCell(el, st) {
     var k = el.getAttribute('data-k');
-    if (st) times[painter][k] = st; else delete times[painter][k];
+    if (st) paint[k] = st; else delete paint[k];
     el.classList.toggle('is-free', st === 'free');
     el.classList.toggle('is-maybe', st === 'maybe');
   }
 
-  // Tap cycles an hour; press and drag paints every open hour passed with the first hour's new state.
   var painting = null;
   var paintGrid = document.getElementById('paint-grid');
   paintGrid.addEventListener('pointerdown', function (ev) {
     var el = ev.target.closest('button.cell');
     if (!el) return;
     ev.preventDefault();
-    painting = { state: nextState(times[painter][el.getAttribute('data-k')]), seen: {} };
+    painting = { state: nextState(paint[el.getAttribute('data-k')]), seen: {} };
     painting.seen[el.getAttribute('data-k')] = true;
     setCell(el, painting.state);
     countPaint();
@@ -445,42 +472,64 @@
     var el = ev.target.closest('button.cell');
     if (!el || (ev.key !== 'Enter' && ev.key !== ' ')) return;
     ev.preventDefault();
-    setCell(el, nextState(times[painter][el.getAttribute('data-k')]));
+    setCell(el, nextState(paint[el.getAttribute('data-k')]));
     countPaint();
+  });
+
+  document.getElementById('share-btn').addEventListener('click', function () {
+    var first = !turns.length;
+    turns.push({ by: painter, kind: 'offer', slots: Object.assign({}, paint) });
+    paint = {};
+    share(first
+      ? '🎱 <b>' + Name(painter) + '</b> wants to arrange your <b>Ierne league</b> match (Week 3) and has offered ' + times(size(last().slots)) + '.<br>Tick the ones that suit you:'
+      : '🎱 <b>' + Name(painter) + '</b> can\'t make those times for your <b>Ierne league</b> match (Week 3), but suggests ' + times(size(last().slots)) + '.<br>Tick the ones that suit you:');
   });
 
   /* ---------- share ---------- */
 
-  document.getElementById('share-btn').addEventListener('click', function () {
-    var to = Name(other(painter));
-    var link = 'https://zarleyltd.github.io/Alex/fixtures.html?club=iernesnooker&find=7Kq2Xa';
+  function share(text) {
+    var to = Name(other(last().by));
     document.getElementById('sheet-title').textContent = 'Share with ' + to;
-    document.getElementById('wa-text').innerHTML = painter === 'karl'
-      ? '🎱 <b>Karl</b> wants to arrange your <b>Ierne league</b> match (Week 3).<br>Tap a time that suits you:<br><a href="#">' + link + '</a>'
-      : '🎱 <b>Mark</b> can\'t make your times for the <b>Ierne league</b> match (Week 3), but suggests others.<br>Tap one that suits you:<br><a href="#">' + link + '</a>';
+    document.getElementById('wa-text').innerHTML = text + '<br><a href="#">' + LINK + '</a>';
     document.getElementById('sheet').classList.add('is-on');
+  }
+  document.getElementById('sheet-close').addEventListener('click', function () {
+    // Backing out of the share takes the turn back.
+    document.getElementById('sheet').classList.remove('is-on');
+    var t = turns.pop();
+    if (t.kind === 'offer') { paint = t.slots; painter = t.by; go('paint', true); }
+    else { ticked = t.slots; go('choose', true); }
   });
-  document.getElementById('sheet-close').addEventListener('click', function () { document.getElementById('sheet').classList.remove('is-on'); });
   document.getElementById('copy-btn').addEventListener('click', function () { toast('Link copied'); });
   document.getElementById('wa-btn').addEventListener('click', function () {
     document.getElementById('sheet').classList.remove('is-on');
-    go(painter === 'karl' ? 'pick' : 'choose');
+    go('choose');
   });
 
-  /* ---------- pick (Mark from Karl's times, or Karl from Mark's) ---------- */
+  /* ---------- choose ---------- */
 
-  function renderPick() {
-    var from = painter;                 // whose times are offered
+  function renderChoose() {
+    var turn = last();
+    var from = turn.by;
     var chooser = other(from);
-    var offered = times[from];
-    document.getElementById('pick-title').textContent = Name(from) + '\'s times';
-    document.getElementById('pick-hint').innerHTML = 'Tap the hour that suits you. Green is when ' + Name(from) + ' is free, orange is maybe.';
-    document.getElementById('pick-legend').innerHTML =
+    var offered = turn.slots;
+    // Hours offered earlier in this round of narrowing but dropped since.
+    var earlier = {};
+    for (var t = turns.length - 2; t >= 0; t--) {
+      Object.keys(turns[t].slots).forEach(function (k) { earlier[k] = true; });
+      if (turns[t].kind === 'offer') break;
+    }
+    document.getElementById('choose-phone').textContent = Name(chooser) + '\'s phone';
+    document.getElementById('choose-title').textContent = turn.kind === 'offer' ? Name(from) + '\'s times' : Name(from) + ' can make ' + times(size(offered));
+    document.getElementById('choose-rounds').innerHTML = roundsHtml(Name(chooser) + ' chooses');
+    document.getElementById('choose-hint').innerHTML = size(offered) > 1
+      ? 'Tick <b>one</b> time to agree it, or <b>several</b> (fewer than ' + size(offered) + ') to send them back to ' + Name(from) + ' to narrow down.'
+      : 'Tick the time to agree it, or suggest other times.';
+    document.getElementById('choose-legend').innerHTML =
       '<span><i class="sw sw--free"></i>' + Name(from) + ' free</span><span><i class="sw sw--maybe"></i>' + Name(from) + ' maybe</span>' +
-      '<span><i class="sw sw--pick"></i>Your pick</span><span><i class="sw sw--closed"></i>Club closed</span>';
-    // Karl choosing from Mark's suggestions can suggest back again only if that's allowed: shown as a question.
-    document.getElementById('none-btn').hidden = chooser === 'karl';
-    var grid = document.getElementById('pick-grid');
+      '<span><i class="sw sw--pick"></i>Your tick</span>' + (size(earlier) ? '<span><i class="sw sw--dropped"></i>Dropped</span>' : '') +
+      '<span><i class="sw sw--closed"></i>Club closed</span>';
+    var grid = document.getElementById('choose-grid');
     var cols = hourRange();
     var html = gridStart(grid, cols);
     for (var i = 0; i < DAYS; i++) {
@@ -489,61 +538,92 @@
         var k = i + '|' + h;
         var st = offered[k];
         if (!isOpen(i, h)) html += '<div class="cell is-closed"></div>';
-        else if (!st) html += '<div class="cell is-unoffered" aria-hidden="true"></div>';
-        else html += '<button type="button" class="cell is-' + st + (pick === k ? ' is-pick' : '') + '" data-k="' + k + '" title="' + dayName(i) + ' ' + pad(h) +
-          '" aria-label="' + dayName(i) + ', ' + pad(h) + ': ' + Name(from) + ' ' + st + '"></button>';
+        else if (st) html += '<button type="button" class="cell is-' + st + (ticked[k] ? ' is-pick' : '') + '" data-k="' + k + '" title="' + dayName(i) + ' ' + pad(h) +
+          '" aria-pressed="' + !!ticked[k] + '" aria-label="' + dayName(i) + ', ' + pad(h) + ': ' + Name(from) + ' ' + st + '"></button>';
+        else html += '<div class="cell ' + (earlier[k] ? 'is-dropped' : 'is-unoffered') + '" aria-hidden="true"></div>';
       });
     }
     grid.innerHTML = html;
-    showPick();
+    showChoice();
   }
 
-  function pickText(k) { var p = k.split('|'); return dayName(+p[0]) + ', ' + pad(+p[1]); }
-  function showPick() {
-    document.getElementById('pick-text').textContent = pick ? pickText(pick) + (times[painter][pick] === 'maybe' ? ' (' + Name(painter) + ': maybe)' : '') : 'Tap a green or orange hour';
-    document.getElementById('agree-btn').disabled = !pick;
+  function showChoice() {
+    var turn = last();
+    var n = size(ticked);
+    var total = size(turn.slots);
+    var btn = document.getElementById('choose-btn');
+    var text = document.getElementById('choose-text');
+    if (!n) { text.textContent = 'Tick the times that suit you'; btn.textContent = 'Agree'; btn.disabled = true; return; }
+    if (n === 1) {
+      var k = Object.keys(ticked)[0];
+      text.textContent = keyText(k) + (turn.slots[k] === 'maybe' ? ' (' + Name(turn.by) + ': maybe)' : '');
+      btn.textContent = 'Agree'; btn.disabled = false; return;
+    }
+    if (n >= total) { text.textContent = 'Untick at least one to narrow it down'; btn.textContent = 'Send back'; btn.disabled = true; return; }
+    text.textContent = n + ' of ' + total + ' ticked';
+    btn.textContent = 'Send ' + n + ' to ' + Name(turn.by); btn.disabled = false;
   }
-  document.getElementById('pick-grid').addEventListener('click', function (ev) {
+
+  document.getElementById('choose-grid').addEventListener('click', function (ev) {
     var el = ev.target.closest('button.cell');
     if (!el) return;
-    pick = pick === el.getAttribute('data-k') ? null : el.getAttribute('data-k');
-    document.querySelectorAll('#pick-grid .is-pick').forEach(function (c) { c.classList.remove('is-pick'); });
-    if (pick) el.classList.add('is-pick');
-    showPick();
+    var k = el.getAttribute('data-k');
+    if (ticked[k]) delete ticked[k]; else ticked[k] = last().slots[k];
+    el.classList.toggle('is-pick', !!ticked[k]);
+    el.setAttribute('aria-pressed', String(!!ticked[k]));
+    showChoice();
   });
-  document.getElementById('agree-btn').addEventListener('click', function () {
-    var t = pickText(pick);
+
+  document.getElementById('choose-btn').addEventListener('click', function () {
+    var turn = last();
+    var chooser = other(turn.by);
+    var keys = Object.keys(ticked);
+    if (keys.length === 1) {
+      agreed = { by: chooser, key: keys[0] };
+      go('agreed');
+      return;
+    }
+    turns.push({ by: chooser, kind: 'narrow', slots: Object.assign({}, ticked) });
+    share('🎱 <b>' + Name(chooser) + '</b> can make ' + keys.length + ' of your times for the <b>Ierne league</b> match (Week 3).<br>Tick one to agree it, or several to narrow it down:');
+  });
+
+  document.getElementById('none-btn').addEventListener('click', function () {
+    painter = other(last().by);
+    paint = {};
+    go('paint', true);
+  });
+
+  /* ---------- agreed ---------- */
+
+  function renderAgreed() {
+    if (!agreed) { seedKarlOffer(); agreed = { by: 'mark', key: Object.keys(last().slots)[0] }; }
+    var t = keyText(agreed.key);
+    document.getElementById('agreed-rounds').innerHTML = roundsHtml('');
     document.getElementById('agreed-text').textContent = t;
     document.getElementById('agreed-meta').textContent = t.replace(', ', ' · ');
-    document.getElementById('agreed-who').textContent = Name(painter) + ' gets a message. The time is now the match\'s date, so it shows on Fixtures and Home:';
-    go('agreed', true);
-  });
-  document.getElementById('none-btn').addEventListener('click', function () { go('counter'); });
+    document.getElementById('agreed-who').textContent = Name(other(agreed.by)) + ' gets a message. The time is now the match\'s date, so it shows on Fixtures and Home:';
+  }
 
   /* ---------- steps ---------- */
 
   function go(step, keep) {
     var screen = step;
-    if (step === 'paint') { painter = 'karl'; }
-    if (step === 'pick') { painter = 'karl'; seedKarl(); }
-    if (step === 'counter') { painter = 'mark'; seedKarl(); screen = 'paint'; }
-    if (step === 'choose') { painter = 'mark'; seedKarl(); seedMark(); screen = 'pick'; }
-    if (!keep && (step === 'pick' || step === 'choose')) pick = null;
+    if (step === 'reset') { turns = []; agreed = null; paint = {}; ticked = {}; step = screen = 'dialog'; }
+    if (step === 'paint' && !keep) { turns = []; agreed = null; painter = 'karl'; paint = {}; }
+    if (step === 'choose') { seedKarlOffer(); agreed = null; if (!keep) ticked = {}; }
+    if (step === 'suggest') { seedKarlOffer(); agreed = null; painter = other(last().by); paint = {}; screen = 'paint'; }
     document.querySelectorAll('.screen').forEach(function (s) { s.classList.toggle('is-on', s.getAttribute('data-screen') === screen); });
     document.querySelectorAll('.proto-bar [data-go]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-go') === step)); });
     if (screen === 'hours') renderHours();
     if (screen === 'paint') renderPaint();
-    if (screen === 'pick') renderPick();
+    if (screen === 'choose') renderChoose();
+    if (screen === 'agreed') renderAgreed();
     window.scrollTo(0, 0);
   }
 
   document.addEventListener('click', function (ev) {
     var g = ev.target.closest('[data-go]');
-    if (!g) return;
-    var step = g.getAttribute('data-go');
-    // "Change it" on the agreed screen goes back to whoever was choosing.
-    if (step === 'pick' && g.closest('[data-screen="agreed"]')) step = painter === 'karl' ? 'pick' : 'choose';
-    go(step);
+    if (g) go(g.getAttribute('data-go'));
   });
 
   var toastTimer = 0;
@@ -556,7 +636,7 @@
   }
 
   var q = new URLSearchParams(location.search).get('step');
-  go(['hours', 'dialog', 'paint', 'pick', 'counter', 'choose', 'agreed'].indexOf(q) !== -1 ? q : 'dialog');
+  go(['hours', 'dialog', 'paint', 'choose', 'suggest', 'agreed'].indexOf(q) !== -1 ? q : 'dialog');
 })();
 </script>
 </body>
