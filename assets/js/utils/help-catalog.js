@@ -186,6 +186,7 @@ window.AlexHelpCatalog = {
     'fixtures.fPlayer': { title: 'Players', body: 'The two players in the match. A player with no match in a week simply sits that week out.' },
     'fixtures.sitOuts': { title: 'Not playing this week', body: 'Players in the group with no match this week (a group with an odd number of players has one each week). The competition\'s settings can turn this line off.' },
     'fixtures.fDate': { title: 'Date', body: 'When the match is to be played. Optional.' },
+    'fixtures.fTime': { title: 'Time', body: 'The start time, on the hour, if there is one. Players who agree a time with Find a time set it here too.' },
     'fixtures.fBestOf': { title: 'Best of', body: 'How many frames (racks in pool) this match is over. It starts at the competition\'s setting.' },
     'fixtures.delete': { title: 'Delete fixture', body: 'Removes this match, with its result if it has one. A knockout match can\'t go once a later match it feeds has been played.' },
     'results.comp': { title: 'Competition', body: 'Choose which competition\'s results to show.' },

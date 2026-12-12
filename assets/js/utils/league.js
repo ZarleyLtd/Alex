@@ -289,7 +289,8 @@ var League = (function () {
       : '<span class="' + scoreCls + '">' + scoreInner + '</span>';
     var meta = [];
     if (opts.showComp && f.compName) meta.push(esc(f.compName));
-    if (opts.showDate !== false && f.matchDate) meta.push(esc(Formatters.formatDate(f.matchDate)));
+    // An agreed time (Find a time, or set on Manage fixtures) shows even where dates are left out.
+    if (f.matchDate && (opts.showDate !== false || f.matchTime)) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
     if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
 

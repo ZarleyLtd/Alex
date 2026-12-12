@@ -177,6 +177,7 @@ var ManageFixturesPage = (function () {
       }
       body += '<div class="field-row">' +
         '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
+        '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
         '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
         '</div>';
 
@@ -192,6 +193,7 @@ var ManageFixturesPage = (function () {
             compId: comp.compId,
             fixtureId: isNew ? '' : x.fixtureId,
             matchDate: el.matchDate.value,
+            matchTime: el.matchDate.value ? el.matchTime.value : '',
             bestOf: Number(el.bestOf.value),
             roundName: x.roundName || ''
           };
@@ -310,6 +312,7 @@ var ManageFixturesPage = (function () {
         '<label class="field"><span class="field__label">Side 1</span><select class="field__input" name="sideA" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotA, x.playerAId)) + '</select></label>' +
         '<label class="field"><span class="field__label">Side 2</span><select class="field__input" name="sideB" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotB, x.playerBId)) + '</select></label>' +
         '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
+        '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
         '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
         '</div>';
       var form = AccountSession.openDialog({
@@ -323,7 +326,7 @@ var ManageFixturesPage = (function () {
           var name = el.roundName.value.trim();
           if (!name) throw new Error('Give the match a name, such as Third place.');
           var payload = { compId: comp.compId, fixtureId: isNew ? '' : x.fixtureId, roundLabel: x.roundLabel, roundName: name,
-            matchDate: el.matchDate.value, bestOf: Number(el.bestOf.value) };
+            matchDate: el.matchDate.value, matchTime: el.matchDate.value ? el.matchTime.value : '', bestOf: Number(el.bestOf.value) };
           if (locked) {
             payload.playerAId = x.playerAId || ''; payload.slotA = x.slotA || '';
             payload.playerBId = x.playerBId || ''; payload.slotB = x.slotB || '';

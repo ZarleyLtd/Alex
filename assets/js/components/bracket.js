@@ -55,7 +55,7 @@ var Bracket = (function () {
     var isCp = /^CP-/i.test(f.roundLabel || '');
     var NAMED = { F: 'Final', WF: 'Winners final', LF: 'Losers final', GF: 'Grand final', 'GF-R': 'Grand final rematch' };
     var head = isCp ? (f.roundName || 'Playoff') : (NAMED[f.roundLabel] || f.roundLabel);
-    var date = shortDate(f.matchDate);
+    var date = shortDate(f.matchDate) + (f.matchDate && f.matchTime ? ' ' + f.matchTime : '');
     var canEnter = !!(opts.club && League.canEnterResult(f, opts.club));
     var mine = me && (f.playerAId === me || f.playerBId === me);
     return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +

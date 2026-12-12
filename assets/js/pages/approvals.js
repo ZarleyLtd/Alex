@@ -32,7 +32,7 @@ var ApprovalsPage = (function () {
       var comp = comps[f.compId];
       var type = comp ? comp.competitionType : '';
       var meta = [esc(f.compName), esc(League.matchTitle(f, type))];
-      if (f.matchDate) meta.push(esc(Formatters.formatDate(f.matchDate)));
+      if (f.matchDate) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
       var posted = postedText(f);
       return '<li class="fx fx--played fx--pending" data-fixture="' + esc(f.fixtureId) + '">' +
         '<span class="fx__a' + (f.scoreA > f.scoreB ? ' is-winner' : '') + '">' + esc(f.playerAName) + '</span>' +

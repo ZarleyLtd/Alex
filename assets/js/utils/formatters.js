@@ -128,6 +128,22 @@ var Formatters = (function () {
     return formatDate(iso) + ', ' + two(p.d.getHours()) + ':' + two(p.d.getMinutes());
   }
 
+  /** A match's date with its time when it has one: "Thu 17 Dec 2026, 19:00" style (formatDate plus the time). */
+  function matchWhen(date, time) {
+    if (!date) return '';
+    return formatDate(date) + (time ? ', ' + time : '');
+  }
+
+  /** <option>s for a match time on the hour: none, then 00:00 to 23:00. */
+  function hourOptions(selected) {
+    var out = '<option value="">No time</option>';
+    for (var h = 0; h < 24; h++) {
+      var v = (h < 10 ? '0' : '') + h + ':00';
+      out += '<option value="' + v + '"' + (v === selected ? ' selected' : '') + '>' + v + '</option>';
+    }
+    return out;
+  }
+
   /** Today's date as "YYYY-MM-DD" in local time (for date inputs). */
   function todayIso() {
     var d = new Date();
@@ -148,6 +164,8 @@ var Formatters = (function () {
     amount: amount,
     money: money,
     formatDayMonth: formatDayMonth,
+    matchWhen: matchWhen,
+    hourOptions: hourOptions,
     formatDateTime: formatDateTime,
     ruleSections: ruleSections,
     todayIso: todayIso
