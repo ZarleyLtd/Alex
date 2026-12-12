@@ -44,7 +44,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | Action | Params | Returns |
 |---|---|---|
 | `ping` | | `{ service }` |
-| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, previousRules, previousRulesUntil, currency, playerResults, resultWindowHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too) |
+| `getClub` | `club` | `club`: `{ clubId, name, shortName, venue, contact, defaultGame, heroKey, heroUrl, notes, rules, previousRules, previousRulesUntil, currency, playerResults, resultWindowHours, openingHours, status, limits: { maxCompetitions, maxPlayers, competitions, players } }` (answers for suspended clubs too). `openingHours`: `{ "0"…"6": { open, from, to } }` by weekday (0 = Sunday, whole hours, `to` up to 24), or null when Find a time is off |
 | `getCompetitions` | `archived=1` to include archived | `competitions[]`: competition fields (below) plus `playerCount, fixtureCount` (every fixture row), `matchCount` (those that will be played: no byes, and the `GF-R` rematch only once the grand final is won by B) and `playedCount` |
 | `getCompetitionGroups` | `compId` | `competition`, `groups[]: { groupId, name, displayOrder, playerCount }` |
 | `getPlayers` | optional `comp`, `group` | Without comp: `players[]: { playerId, playerName, active, compCount, matchCount, claimed }`. With comp: the roster `{ playerId, playerName, groupId, seed, active, claimed }` |
@@ -58,7 +58,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 
 **Competition fields:** `compId, name, competitionType ('league'|'knockout'|'double-eliminator'), gameType ('snooker'|'pool-8'|'pool-9'|'pool-10'|'blackball'), parentCompId, bestOf, pointsPerWin, pointsPerFrame, useHandicaps, showSitOuts, minTopBreak (0–147; 0 lists every break on Top Breaks), entryFee (an amount such as 10 or 7.5, or null for none), startsOn, endsOn, isCurrent, archived, displayOrder, notes`.
 
-**Fixture fields:** `fixtureId, compId, groupId, stage ('group'|'knockout'), roundLabel, roundName, playerAId, playerBId, slotA, slotB, playerAName, playerBName, isBye, matchDate, scoreA, scoreB, bestOf, sortOrder, resultEnteredBy, resultPostedAt, resultApproved, resultApprovedBy, resultApprovedAt, hasSlip, breakCount`. A side with no player yet has an empty id and a name such as "Winner of QF1", "Loser of W2-1" or "Bye".
+**Fixture fields:** `fixtureId, compId, groupId, stage ('group'|'knockout'), roundLabel, roundName, playerAId, playerBId, slotA, slotB, playerAName, playerBName, isBye, matchDate, matchTime ('HH:MM' or empty), schedule (null, or `{ status: 'open'|'agreed', turnPlayerId }` while Find a time is in use), scoreA, scoreB, bestOf, sortOrder, resultEnteredBy, resultPostedAt, resultApproved, resultApprovedBy, resultApprovedAt, hasSlip, breakCount`. A side with no player yet has an empty id and a name such as "Winner of QF1", "Loser of W2-1" or "Bye".
 
 ## POST actions
 
@@ -103,7 +103,7 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteClub` | main admin | `clubId, confirm` (= the club ID). Deletes everything, including photos |
 | `uploadClubHero` | main admin | `clubId, base64, mimeType` (≤1 MB) → `heroUrl`. An upload wins over `heroKey` |
 | `removeClubHero` | main admin | `clubId` |
-| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720), currency (symbol, up to 3 characters, default €)`; `keepPreviousRules: true` copies the old rules and today's date to the previous rules when the rules change; `removePreviousRules: true` clears them |
+| `updateClubSettings` | club admin | `shortName, venue, contact, defaultGame, notes, rules, playerResults, resultWindowHours (0–720), currency (symbol, up to 3 characters, default €)`; `keepPreviousRules: true` copies the old rules and today's date to the previous rules when the rules change; `removePreviousRules: true` clears them; `openingHours` (as in `getClub`, or null to turn Find a time off) |
 
 ### Players, competitions, groups
 
@@ -126,10 +126,10 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 |---|---|---|
 | `generateFixtures` | club admin | `compId, regenerate, doubleRoundRobin` → `created`. Refused when results exist |
 | `deleteAllFixtures` | club admin | `compId` (refused when results exist) |
-| `upsertFixture` | club admin | `fixtureId?, compId, groupId, roundLabel, roundName, playerAId or slotA, playerBId or slotB ('bye' allowed on B), matchDate, bestOf, sortOrder`. Players can't change once there's a result. In a bracket, a `wo:`/`lo:` side whose feeding match is already played is filled straight away |
+| `upsertFixture` | club admin | `fixtureId?, compId, groupId, roundLabel, roundName, playerAId or slotA, playerBId or slotB ('bye' allowed on B), matchDate, matchTime (whole hour 'HH:00'; left out or blank clears it), bestOf, sortOrder`. Players can't change once there's a result. In a bracket, a `wo:`/`lo:` side whose feeding match is already played is filled straight away |
 | `deleteFixture` | club admin | `fixtureId` |
 | `bulkAddFixtures` | club admin | `compId, rows[]: { groupId, roundLabel, playerA, playerB ('bye' allowed in a bracket; in a league a bye row is skipped), matchDate, bestOf }` by player name; all or nothing |
-| `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears the result, its date, breaks and scorecard photo), optional `matchDate` → `resultApproved` |
+| `updateFixtureResult` | player in the match, approver, club admin | `fixtureId, scoreA, scoreB` (both blank clears the result, its date and time, breaks and scorecard photo), optional `matchDate` → `resultApproved`. Saving or clearing a result stops an open Find a time |
 | `checkFixtureResultChange` | as above | same data; dry run of the permission and bracket checks |
 | `approveFixtureResult` | approver | `fixtureId` |
 | `listPendingResults` | approver | → `fixtures[]` with `compName` |
@@ -139,6 +139,18 @@ Nicknames are 3–20 lowercase letters or digits. Passwords are 8–72 character
 | `deleteBreak` | result editors | `breakId` |
 | `upsertHandicap` | club admin | `handicapId?, playerId, gameType, handicap (−200–200), effectiveDate, reason?` (up to 300 characters); `setBy` is recorded from the account. One per player, game type and date |
 | `deleteHandicap` | club admin | `handicapId` |
+
+### Find a time (`schedule.ts`)
+
+The two players of an unplayed match arrange its time in turns. Needs the club's `openingHours` (otherwise 409 `FIND_TIME_OFF`) and a signed-in account. Slots are `{ d: 'YYYY-MM-DD', h: 0–23, s: 'free'|'maybe' }` (keys may also be sent as `"d|h"`), within the next 14 days (club time, Europe/Dublin), in open hours and not past. Every write sends `turnNo` = the number of turns the caller saw; if the other player has moved since, it is refused with 409 `STALE_TURN`, and out of turn with 409 `NOT_YOUR_TURN`. Others get 403 `NOT_YOUR_MATCH`.
+
+| Action | Who | Data |
+|---|---|---|
+| `getSchedule` | the two players, approver, club admin | `fixtureId` → `fixture { fixtureId, playerAId, playerBId, playerAName, playerBName, compName, compType, roundLabel, roundName, matchDate, matchTime, hasResult }, me, openingHours, window { today, hourNow, days }, schedule { status, turns[] { no, playerId, kind ('offer'|'narrow'), slots[], at }, agreedDate, agreedHour, agreedBy } or null, turnPlayerId` |
+| `offerTimes` | either player (the one whose turn it is, once started) | `fixtureId, slots[], turnNo`. Starts afresh when there is no open schedule; otherwise suggests other times instead of choosing |
+| `narrowTimes` | the player whose turn it is | `fixtureId, keep[], turnNo`: at least 2 and fewer than the last turn's times, all from it |
+| `agreeTime` | the player whose turn it is | `fixtureId, slot, turnNo`: one of the last turn's times. Sets the fixture's `matchDate` and `matchTime` |
+| `cancelSchedule` | club admin | `fixtureId`: drops the times offered; the fixture keeps its date and time |
 
 ### Entry fees (club admin)
 
