@@ -35,6 +35,7 @@ const GET_ACTIONS: Record<string, GetHandler> = {
   getStandings: stats.getStandings,
   getTopBreaks: stats.getTopBreaks,
   getHandicaps: (sql, clubId) => stats.getHandicaps(sql, clubId),
+  matchCalendar: schedule.matchCalendar, // answers with a calendar file, not JSON
 };
 
 type Ctx = {
@@ -183,7 +184,10 @@ async function handlePost(req: Request): Promise<unknown> {
 Deno.serve(async (req: Request) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   try {
-    if (req.method === "GET") return json(await handleGet(req));
+    if (req.method === "GET") {
+      const out = await handleGet(req);
+      return out instanceof Response ? out : json(out);
+    }
     if (req.method === "POST") return json(await handlePost(req));
     return errorJson("Method not allowed", 405);
   } catch (err) {

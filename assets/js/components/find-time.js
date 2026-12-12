@@ -34,6 +34,50 @@ var FindTime = (function () {
   function times(n) { return n + ' time' + (n === 1 ? '' : 's'); }
   function size(o) { return Object.keys(o).length; }
 
+  /* ---------- add to calendar ---------- */
+
+  /** 'ios', 'android' or '' (anything else). iPads that call themselves a Mac count as iOS. */
+  function device() {
+    var ua = navigator.userAgent || '';
+    if (/iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'ios';
+    if (/Android/.test(ua)) return 'android';
+    return '';
+  }
+
+  /** The calendar file from the server: Apple's "Add to Calendar" sheet on iPhone, any calendar app elsewhere. */
+  function calendarFileUrl(fixtureId) {
+    return AppConfig.apiUrl + '?action=matchCalendar&club=' + encodeURIComponent(AppConfig.getClubId()) + '&fixture=' + encodeURIComponent(fixtureId);
+  }
+
+  /** Google Calendar's "new event" page, filled in (opens the Calendar app on Android). Times are Irish time. */
+  function googleCalendarUrl(ev) {
+    var p = ev.date.split('-').map(Number);
+    var t = ev.time.split(':').map(Number);
+    var start = Date.UTC(p[0], p[1] - 1, p[2], t[0], t[1] || 0);
+    var stamp = function (ms) { return new Date(ms).toISOString().replace(/[-:]/g, '').slice(0, 15); };
+    return 'https://calendar.google.com/calendar/render?action=TEMPLATE' +
+      '&text=' + encodeURIComponent(ev.title) +
+      '&dates=' + stamp(start) + '/' + stamp(start + ev.minutes * 60000) +
+      '&ctz=Europe/Dublin' +
+      '&location=' + encodeURIComponent(ev.location) +
+      '&details=' + encodeURIComponent(ev.details);
+  }
+
+  /** One "Add to calendar" button chosen for the phone, and "Other calendar" for when the guess is wrong. */
+  function calendarHtml(st) {
+    var ev = st.calendar;
+    if (!ev) return '';
+    var file = '<a class="btn" href="' + esc(calendarFileUrl(st.fixture.fixtureId)) + '" data-help="findTime.calendar">';
+    var google = '<a class="btn" href="' + esc(googleCalendarUrl(ev)) + '" target="_blank" rel="noopener" data-help="findTime.calendar">';
+    var android = device() === 'android';
+    return '<div class="ft-cal">' +
+      (android ? google : file) + '<span aria-hidden="true">📅</span> Add to calendar</a>' +
+      '<button type="button" class="btn btn--small btn--quiet" data-ft="other-cal" data-help="findTime.otherCalendar">Other calendar</button>' +
+      '<div class="ft-cal__other" hidden>' +
+      (android ? file + 'Calendar file (Samsung, Outlook…)</a>' : google + 'Google Calendar</a>') +
+      '</div></div>';
+  }
+
   function matchName(st) {
     var f = st.fixture;
     var round = /^\d+$/.test(f.roundLabel) ? 'Week ' + f.roundLabel
@@ -397,6 +441,7 @@ var FindTime = (function () {
       body.innerHTML = header('agreed') + roundsHtml(st, '') +
         '<p class="ft-agreed"><span class="ft-agreed__chip">✓ ' + esc(slotText(k)) + '</span></p>' +
         '<p class="muted small">This is now the match\'s date and time, on Fixtures and the players\' pages.</p>' +
+        calendarHtml(st) +
         '<p class="ft-links"><button type="button" class="btn btn--small btn--quiet" data-ft="restart">Start again</button></p>';
       shareText = agreedText(k);
       setPrimary('Share', true);
@@ -510,6 +555,7 @@ var FindTime = (function () {
         render();
       }
       else if (what === 'restart') { mode = 'offer'; paint = {}; render(); }
+      else if (what === 'other-cal') { b.hidden = true; body.querySelector('.ft-cal__other').hidden = false; }
       else if (what === 'copy') {
         var done = function () { BriefMessage.show('Copied', b, { durationMs: 1200 }); };
         if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(shareText).then(done, function () { BriefMessage.show('Copy didn\'t work: select the text instead', b, { durationMs: 2200 }); });

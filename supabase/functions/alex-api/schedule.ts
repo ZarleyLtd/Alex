@@ -10,7 +10,7 @@
 
 import { type Actor, isApprover, membershipOf, requireActor, requireClubAdmin } from "./accounts.ts";
 import { type ClubRow, type OpeningHours, requireClub } from "./clubs.ts";
-import { ApiError, type Data, type Sql, bool, isUuid, str } from "./db.ts";
+import { ApiError, type Data, type Sql, bool, corsHeaders, isUuid, str } from "./db.ts";
 
 /** "Today" and "now" for the window are in the clubs' local time. */
 const CLUB_TIME_ZONE = "Europe/Dublin";
@@ -77,6 +77,92 @@ function slotProblem(hours: OpeningHours, d: string, h: number): string | null {
   if (d === today && h <= hour) return "That time has already passed.";
   if (!isOpenHour(hours, d, h)) return "The club is closed at one of those times.";
   return null;
+}
+
+/* ---------- calendar ---------- */
+
+/** How long a calendar entry lasts: Alex doesn't know how long a match takes. */
+const CALENDAR_MINUTES = 120;
+
+/** A wall-clock time in the clubs' time zone as a UTC Date (handles summer time). */
+function clubTimeToUtc(day: string, h: number, m = 0): Date {
+  const [y, mo, d] = day.split("-").map(Number);
+  const guess = Date.UTC(y!, mo! - 1, d!, h, m);
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: CLUB_TIME_ZONE, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+  }).formatToParts(new Date(guess));
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value || 0);
+  const shown = Date.UTC(get("year"), get("month") - 1, get("day"), get("hour"), get("minute"));
+  return new Date(guess - (shown - guess));
+}
+
+type CalendarEvent = { title: string; location: string; details: string; date: string; time: string; minutes: number };
+
+/** The match as a calendar entry, or null without a date and time. Same text for the file and the Google link. */
+function calendarEvent(match: Match, club: { name: string; venue: string | null }): CalendarEvent | null {
+  if (!match.match_date || !match.match_time) return null;
+  const round = /^\d+$/.test(match.round_label) ? `Week ${match.round_label}` : (match.round_name || "");
+  const comp = match.competition_name + (round ? ` (${round})` : "");
+  return {
+    title: `${match.player_a_name || "TBC"} v ${match.player_b_name || "TBC"}: ${comp}`,
+    location: [club.name, club.venue].filter(Boolean).join(", "),
+    details: `${comp} at ${club.name}. Arranged in Alex.`,
+    date: match.match_date,
+    time: match.match_time,
+    minutes: CALENDAR_MINUTES,
+  };
+}
+
+function icsText(v: string): string {
+  return v.replace(/\\/g, "\\\\").replace(/;/g, "\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
+}
+
+/** Folds a content line at 75 bytes, as the iCalendar format asks. */
+function icsFold(line: string): string {
+  const out: string[] = [];
+  let cur = "";
+  for (const ch of line) {
+    if (new TextEncoder().encode(cur + ch).length > (out.length ? 74 : 75)) { out.push(cur); cur = ""; }
+    cur += ch;
+  }
+  out.push(cur);
+  return out.join("\r\n ");
+}
+
+const icsUtc = (d: Date) => d.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+
+/**
+ * GET ?action=matchCalendar&club=&fixture= -> the match as a calendar file (text/calendar), for
+ * "Add to calendar". No sign-in: it holds only what Fixtures already shows.
+ */
+export async function matchCalendar(sql: Sql, clubId: string, params: URLSearchParams): Promise<Response> {
+  const club = await requireClub(sql, clubId);
+  const match = await loadMatch(sql, clubId, params.get("fixture"));
+  const ev = calendarEvent(match, club);
+  if (!ev) throw new ApiError("This match doesn't have a date and time yet.", 409);
+  const [hh, mm] = ev.time.split(":").map(Number);
+  const start = clubTimeToUtc(ev.date, hh!, mm || 0);
+  const end = new Date(start.getTime() + ev.minutes * 60000);
+  const lines = [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Alex//Match times//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT",
+    `UID:${match.fixture_id}@alex-snooker`,
+    `DTSTAMP:${icsUtc(new Date())}`,
+    `DTSTART:${icsUtc(start)}`,
+    `DTEND:${icsUtc(end)}`,
+    `SUMMARY:${icsText(ev.title)}`,
+    ...(ev.location ? [`LOCATION:${icsText(ev.location)}`] : []),
+    `DESCRIPTION:${icsText(ev.details)}`,
+    "END:VEVENT", "END:VCALENDAR",
+  ];
+  return new Response(lines.map(icsFold).join("\r\n") + "\r\n", {
+    headers: {
+      ...corsHeaders,
+      "Content-Type": "text/calendar; charset=utf-8",
+      "Content-Disposition": 'inline; filename="alex-match.ics"',
+      "Cache-Control": "no-store",
+    },
+  });
 }
 
 /* ---------- loading and gates ---------- */
@@ -164,6 +250,7 @@ function stateOut(g: Gate, row: ScheduleRow | null) {
       hasResult: m.score_a != null,
     },
     me: g.isPlayer ? g.me : "",
+    calendar: calendarEvent(m, g.club),
     openingHours: g.hours,
     window: { today, hourNow: hour, days: WINDOW_DAYS },
     schedule: row

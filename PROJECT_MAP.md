@@ -75,7 +75,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/hero-library.js` | Bundled hero images and which one a club shows |
 | `assets/js/utils/image-compress.js` | Browser JPEG compression (about 100 KB) |
 | `assets/js/utils/league.js` | Competition picker and `?comp=` (remembered per club), league and knockout-stage links, round headings, fixture rows, who may enter a result, best-of and scoring text |
-| `assets/js/components/find-time.js` | Find a time dialog (offer hours, tick to narrow or agree, share by WhatsApp or link); opened from the result dialog or `fixtures.html?find=<fixtureId>` |
+| `assets/js/components/find-time.js` | Find a time dialog (offer hours, tick to narrow or agree, share by WhatsApp or link; Add to calendar, chosen for the phone, once agreed); opened from the result dialog or `fixtures.html?find=<fixtureId>` |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; handicaps as on the date played (handicapped competitions); scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds; on phones one round at a time, with a round bar (‹ ›) |
