@@ -103,10 +103,8 @@ var FixturesPage = (function () {
     (data.groups || []).forEach(function (g) { groupNames[g.groupId] = g.name; });
     var manyGroups = !League.isBracket(comp) && (data.groups || []).length > 1 && !document.getElementById('group-filter').value;
     box.innerHTML = League.byRound(list, comp.competitionType).map(function (r) {
-      var played = r.fixtures.filter(League.hasResult).length;
-      var real = r.fixtures.filter(function (f) { return !f.isBye; }).length;
       return '<section class="round">' +
-        '<h2 class="round__title">' + esc(r.title) + ' <span class="round__count">' + played + ' of ' + real + ' played</span></h2>' +
+        '<h2 class="round__title">' + esc(r.title) + '</h2>' +
         '<ul class="fx-list">' + r.fixtures.map(function (f) {
           return League.fixtureRow(f, { club: club, showDate: false, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
         }).join('') + '</ul>' + sitOutsHtml(r, comp, groupNames, manyGroups) + '</section>';
