@@ -100,7 +100,8 @@
   .sw--closed { background: repeating-linear-gradient(135deg, #e6dfd2 0 4px, #d8cfbf 4px 8px); border-color: #d8cfbf; }
   .sw--theirs { box-shadow: inset 0 0 0 2px var(--mahogany); }
   .sw--pick { background: var(--mahogany); border-color: var(--mahogany); }
-  .sw--dropped { background: #f1ece2; border: 1px dashed #c9bfae; }
+  .sw--dropped { background: #f1ece2; border: 1px dashed #c9bfae; position: relative; }
+  .sw--dropped::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: #b8ad9a; font-size: 0.75rem; font-style: normal; }
   .grid-wrap { overflow-x: auto; margin: 0 -4px; padding: 0 4px 6px; }
   /* A sideways drag paints along a day; an up-down swipe scrolls the page. */
   .grid-wrap.is-drag { touch-action: pan-y; }
@@ -117,8 +118,9 @@
   .cell.is-free { background: var(--free); border-color: var(--free); }
   .cell.is-maybe { background: var(--maybe); border-color: var(--maybe); }
   .cell.is-closed { background: repeating-linear-gradient(135deg, #e6dfd2 0 4px, #d8cfbf 4px 8px); border-color: #d8cfbf; cursor: not-allowed; }
-  .cell.is-unoffered { background: #f1ece2; border-color: #e7e0d2; cursor: default; }
-  .cell.is-dropped { background: #f1ece2; border: 1px dashed #c9bfae; cursor: default; }
+  .cell.is-unoffered { background: #f1ece2; border-color: #e7e0d2; cursor: not-allowed; }
+  .cell.is-dropped { background: #f1ece2; border: 1px dashed #c9bfae; cursor: not-allowed; }
+  .cell.is-dropped::after { content: "×"; position: absolute; inset: 0; display: grid; place-items: center; color: #b8ad9a; font-size: 0.9rem; }
   .cell.is-theirs { box-shadow: inset 0 0 0 2px var(--mahogany); }
   .cell.is-pick { background: var(--mahogany); border-color: var(--mahogany); }
   .cell.is-pick::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #fff; font-weight: 800; font-size: 0.85rem; }
@@ -235,7 +237,7 @@
         <button type="button" class="btn btn--primary" id="choose-btn" disabled>Agree</button>
       </div>
     </div>
-    <p style="text-align:center"><button type="button" class="btn btn--quiet" id="none-btn">None of these work: suggest other times</button></p>
+    <p style="text-align:center"><button type="button" class="btn btn--quiet" id="none-btn">None of these work: Suggest other times</button></p>
   </section>
 
   <!-- Agreed: the time becomes the match date -->
@@ -258,7 +260,7 @@
     <ul>
       <li>Karl marks the hours he could play (free or maybe) and shares the link.</li>
       <li>Mark ticks the ones that suit him. <b>One</b> tick agrees that time. <b>Several</b> go back to Karl, who ticks one or more of those, and so on until one of them ticks a single time. Each turn must tick fewer than were offered, so the list always shrinks.</li>
-      <li>Instead of ticking, the one choosing can suggest other times; the other player then chooses from those.</li>
+      <li>Only times still in the list can be ticked. Times ruled out earlier are crossed out; tapping one says so. To bring one back, the one choosing suggests other times instead; the other player then chooses from those.</li>
       <li>The agreed time becomes the match's date (and time). Only hours when the club is open (Club settings) can be offered.</li>
     </ul>
     <h2>Still to settle</h2>
@@ -522,12 +524,16 @@
     document.getElementById('choose-phone').textContent = Name(chooser) + '\'s phone';
     document.getElementById('choose-title').textContent = turn.kind === 'offer' ? Name(from) + '\'s times' : Name(from) + ' can make ' + times(size(offered));
     document.getElementById('choose-rounds').innerHTML = roundsHtml(Name(chooser) + ' chooses');
-    document.getElementById('choose-hint').innerHTML = size(offered) > 1
+    var only = turn.kind === 'offer'
+      ? 'Only the ' + times(size(offered)) + ' ' + Name(from) + ' offered can be ticked.'
+      : 'Only the ' + times(size(offered)) + ' ' + Name(from) + ' kept can be ticked; times crossed out were ruled out earlier.';
+    document.getElementById('choose-hint').innerHTML = (size(offered) > 1
       ? 'Tick <b>one</b> time to agree it, or <b>several</b> (fewer than ' + size(offered) + ') to send them back to ' + Name(from) + ' to narrow down.'
-      : 'Tick the time to agree it, or suggest other times.';
+      : 'Tick the time to agree it.') +
+      '<br>' + only + ' To bring back another time, use <b>Suggest other times</b> below.';
     document.getElementById('choose-legend').innerHTML =
       '<span><i class="sw sw--free"></i>' + Name(from) + ' free</span><span><i class="sw sw--maybe"></i>' + Name(from) + ' maybe</span>' +
-      '<span><i class="sw sw--pick"></i>Your tick</span>' + (size(earlier) ? '<span><i class="sw sw--dropped"></i>Dropped</span>' : '') +
+      '<span><i class="sw sw--pick"></i>Your tick</span>' + (size(earlier) ? '<span><i class="sw sw--dropped"></i>Ruled out</span>' : '') +
       '<span><i class="sw sw--closed"></i>Club closed</span>';
     var grid = document.getElementById('choose-grid');
     var cols = hourRange();
@@ -540,7 +546,7 @@
         if (!isOpen(i, h)) html += '<div class="cell is-closed"></div>';
         else if (st) html += '<button type="button" class="cell is-' + st + (ticked[k] ? ' is-pick' : '') + '" data-k="' + k + '" title="' + dayName(i) + ' ' + pad(h) +
           '" aria-pressed="' + !!ticked[k] + '" aria-label="' + dayName(i) + ', ' + pad(h) + ': ' + Name(from) + ' ' + st + '"></button>';
-        else html += '<div class="cell ' + (earlier[k] ? 'is-dropped' : 'is-unoffered') + '" aria-hidden="true"></div>';
+        else html += '<div class="cell ' + (earlier[k] ? 'is-dropped' : 'is-unoffered') + '" data-why="' + (earlier[k] ? 'dropped' : 'unoffered') + '" aria-hidden="true"></div>';
       });
     }
     grid.innerHTML = html;
@@ -565,6 +571,13 @@
   }
 
   document.getElementById('choose-grid').addEventListener('click', function (ev) {
+    var why = ev.target.closest('[data-why]');
+    if (why) {
+      toast(why.getAttribute('data-why') === 'dropped'
+        ? 'Ruled out earlier. Use Suggest other times to bring it back.'
+        : 'Not offered. Use Suggest other times to offer it.');
+      return;
+    }
     var el = ev.target.closest('button.cell');
     if (!el) return;
     var k = el.getAttribute('data-k');
