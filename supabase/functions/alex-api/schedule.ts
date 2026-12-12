@@ -37,6 +37,8 @@ type Match = {
   match_time: string | null;
   competition_name: string;
   competition_type: string;
+  game_type: string;
+  best_of: number;
   round_label: string;
   round_name: string | null;
 };
@@ -81,8 +83,11 @@ function slotProblem(hours: OpeningHours, d: string, h: number): string | null {
 
 /* ---------- calendar ---------- */
 
-/** How long a calendar entry lasts: Alex doesn't know how long a match takes. */
-const CALENDAR_MINUTES = 120;
+/** How long a calendar entry lasts, from the match's best-of: snooker 30 minutes a frame plus 30, pool 10 a rack plus 15. */
+function calendarMinutes(match: Match): number {
+  const frames = Math.max(1, Number(match.best_of) || 1);
+  return match.game_type === "snooker" ? frames * 30 + 30 : frames * 10 + 15;
+}
 
 /** A wall-clock time in the clubs' time zone as a UTC Date (handles summer time). */
 function clubTimeToUtc(day: string, h: number, m = 0): Date {
@@ -109,7 +114,7 @@ function calendarEvent(match: Match, club: { name: string; venue: string | null 
     details: `${comp} at ${club.name}. Arranged in Alex.`,
     date: match.match_date,
     time: match.match_time,
-    minutes: CALENDAR_MINUTES,
+    minutes: calendarMinutes(match),
   };
 }
 
@@ -173,7 +178,7 @@ async function loadMatch(sql: Sql, clubId: string, fixtureId: unknown): Promise<
   const rows = await sql<Match[]>`
     select f.fixture_id, f.player_a_id, f.player_b_id, pa.player_name as player_a_name, pb.player_name as player_b_name,
            f.score_a, to_char(f.match_date, 'YYYY-MM-DD') as match_date, to_char(f.match_time, 'HH24:MI') as match_time,
-           c.name as competition_name, c.competition_type, f.round_label, f.round_name
+           c.name as competition_name, c.competition_type, c.game_type, f.best_of, f.round_label, f.round_name
       from alex.fixtures f
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
