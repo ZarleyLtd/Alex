@@ -180,4 +180,6 @@ Bugs and ideas sent from inside the app (plan: `docs/plans/feedback-reports.md`)
 
 **Byes:** players are shuffled (seeds first, by seed), padded to the next power of two, and byes go on the highest seed slots using standard bracket seed order. A bye fixture is the player against `slotB = 'bye'`, is left unscored, and the player goes straight into the next round. Byes are only in the first round (winners side, for a double elimination); on the losers side a player without an opponent goes straight through with no bye fixture.
 
+**Losers side of a double elimination:** players dropping from the winners side are crossed over to a different part of the draw from the losers-side players they meet, and every losers-side pairing is chosen to make a rematch of a winners-side match as unlikely as possible (any field size, any byes). Some rematches can't be avoided, mostly in the losers final. Check with `node scripts/check-double-elim.mjs`.
+
 **Feeds:** a side's `slot` names the match that feeds it (`wo:QF1`, `lo:W2-1`). The slot stays after the player is filled in.

@@ -12,6 +12,9 @@
 // seed slots via standard bracket seed order, so byes split top and bottom and
 // nobody gets byes in consecutive rounds. A bye fixture (player vs 'bye') is
 // left unscored; the player is advanced straight into the next round.
+// Double-eliminator losers side: droppers are crossed over to another part of the
+// draw and pairings are chosen to keep winners-side opponents apart (DrawHistory);
+// scripts/check-double-elim.mjs counts the rematches that are left.
 
 export type Side = { playerId: string | null; slot: string | null };
 
@@ -123,6 +126,88 @@ export function generateKnockout(players: { id: string; seed: number | null }[])
   return out;
 }
 
+/**
+ * Keeps earlier opponents apart on the losers side of a double elimination. Two players on the
+ * losers side can only have met on the winners side, and only if one of them dropped from a
+ * winners match inside the part of the draw the other later dropped from. Each losers-side entry
+ * is tracked as the winners matches its player could have dropped from, with their chances.
+ * cost(a, b) is then the chance (with even odds in every match) that a and b would be a rematch.
+ */
+class DrawHistory {
+  private wb = new Map<string, { r: number; m: number }>();
+  private drops = new Map<string, Map<string, number>>();
+  private memo = new Map<string, number>();
+
+  addWinnersMatch(code: string, r: number, m: number) {
+    this.wb.set(code, { r, m });
+  }
+
+  /** Winners matches the side's player could have dropped from, with their chances. */
+  private of(side: Side): Map<string, number> {
+    const slot = side.slot || "";
+    const code = slot.slice(3);
+    if (slot.startsWith("lo:") && this.wb.has(code)) return new Map([[code, 1]]);
+    if (slot.startsWith("wo:")) return this.drops.get(code) || new Map();
+    return new Map();
+  }
+
+  record(code: string, a: Side, b: Side) {
+    const merged = new Map<string, number>();
+    for (const [d, w] of this.of(a)) merged.set(d, (merged.get(d) || 0) + w / 2);
+    for (const [d, w] of this.of(b)) merged.set(d, (merged.get(d) || 0) + w / 2);
+    this.drops.set(code, merged);
+  }
+
+  /** Chance that the players who dropped from winners matches d and e have met already. */
+  private risk(d: string, e: string): number {
+    let x = this.wb.get(d)!;
+    let y = this.wb.get(e)!;
+    if (x.r === y.r) return 0;
+    if (x.r > y.r) [x, y] = [y, x];
+    // e's loser beat d's loser only if d lies inside e's part of the draw, and then only if
+    // d's winner won every round after d and lost at e: one chance in two per round.
+    const steps = y.r - x.r;
+    if (Math.ceil(x.m / 2 ** steps) !== y.m) return 0;
+    return 0.5 ** steps;
+  }
+
+  cost(a: Side, b: Side): number {
+    const key = `${a.slot}|${b.slot}`;
+    const known = this.memo.get(key);
+    if (known !== undefined) return known;
+    let c = 0;
+    for (const [d, wd] of this.of(a)) for (const [e, we] of this.of(b)) c += wd * we * this.risk(d, e);
+    this.memo.set(key, c);
+    return c;
+  }
+}
+
+/**
+ * Improve an order by swapping two entries while `score` (lower is better) drops.
+ * `movable` limits the swaps to the first entries (an odd one out at the end keeps its place).
+ */
+function improveOrder<T>(start: T[], score: (order: T[]) => number, movable = start.length): T[] {
+  let best = start.slice();
+  let bestScore = score(best);
+  let better = bestScore > 1e-9;
+  while (better) {
+    better = false;
+    for (let i = 0; i < movable && bestScore > 1e-9; i++) {
+      for (let j = i + 1; j < movable; j++) {
+        const trial = best.slice();
+        [trial[i], trial[j]] = [trial[j]!, trial[i]!];
+        const s = score(trial);
+        if (s < bestScore - 1e-9) {
+          best = trial;
+          bestScore = s;
+          better = true;
+        }
+      }
+    }
+  }
+  return best;
+}
+
 export function generateDoubleElim(players: { id: string; seed: number | null }[]): GeneratedFixture[] {
   if (players.length < 2) throw new Error("Need at least 2 players to make a double-elimination draw");
   if (players.length > 64) throw new Error("A double-elimination draw can have at most 64 players");
@@ -130,6 +215,7 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
   const roundsWb = Math.log2(slots.length);
   const out: GeneratedFixture[] = [];
   let sortOrder = 1;
+  const history = new DrawHistory();
 
   // Winners bracket: W1-*, W2-*, ... WF
   type WbMatch = { code: string; played: boolean };
@@ -145,6 +231,7 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
       const code = isFinal ? "WF" : `W${r}-${m + 1}`;
       if (a && b) {
         out.push(ko(code, a, b, sortOrder++));
+        history.addWinnersMatch(code, r, m + 1);
         roundMatches.push({ code, played: true });
         next.push(feed(winnerOf(code)));
       } else if (a || b) {
@@ -172,16 +259,29 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
   // without an opponent goes straight through with no bye fixture (a bye fixture
   // would place the same slot twice). Codes are numbered over real matches only.
   const pending: GeneratedFixture[] = [];
+  // Rematch cost of pairing a list in twos: (0,1), (2,3), ...; an odd one out goes through.
+  const pairsCost = (list: Side[]) => {
+    let c = 0;
+    for (let i = 0; i + 1 < list.length; i += 2) c += history.cost(list[i]!, list[i + 1]!);
+    return c;
+  };
+  const addMatch = (code: string, a: Side, b: Side) => {
+    pending.push(ko(code, a, b, 0));
+    history.record(code, a, b);
+  };
+
+  /** Pair entrants in twos, reordered only where that avoids a possible rematch. */
   const pairRound = (entrants: (Side | null)[], codeFor: (m: number) => string, first = 1) => {
     const winners: (Side | null)[] = [];
-    const list = entrants.filter(Boolean) as Side[];
+    const given = entrants.filter(Boolean) as Side[];
+    const list = improveOrder(given, pairsCost, given.length - (given.length % 2));
     let m = first;
     for (let i = 0; i < list.length; i += 2) {
       const a = list[i]!;
       const b = list[i + 1];
       if (b) {
         const code = codeFor(m++);
-        pending.push(ko(code, a, b, 0));
+        addMatch(code, a, b);
         winners.push(feed(winnerOf(code)));
       } else {
         winners.push(a);
@@ -190,21 +290,40 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
     return winners;
   };
 
-  /** Absorb round: each WB dropper meets an LB survivor; spare droppers or survivors pair up. */
+  /**
+   * Absorb round: each WB dropper meets an LB survivor; spare droppers or survivors pair up.
+   * Droppers are crossed over to a different part of the draw from the survivors they meet
+   * (reversed or half-turned order, whichever risks fewer rematches), then single swaps are
+   * tried while they lower the chance of a rematch.
+   */
   const absorbRound = (lbWinners: (Side | null)[], droppers: (Side | null)[], codeFor: (m: number) => string) => {
     const lbs = lbWinners.filter(Boolean) as Side[];
-    const drops = droppers.filter(Boolean) as Side[];
-    if (!drops.length) return lbs.slice() as (Side | null)[];
-    if (!lbs.length) return pairRound(drops, codeFor);
+    const given = droppers.filter(Boolean) as Side[];
+    if (!given.length) return lbs.slice() as (Side | null)[];
+    if (!lbs.length) return pairRound(given, codeFor);
+    const pairs = Math.min(lbs.length, given.length);
+    // The longer list is reordered: that chooses both the pairings and who is spare.
+    const dropsLonger = given.length >= lbs.length;
+    const fixed = dropsLonger ? lbs : given;
+    const total = (order: Side[]) => {
+      let c = 0;
+      for (let i = 0; i < pairs; i++) c += history.cost(fixed[i]!, order[i]!);
+      return c + pairsCost(order.slice(pairs));
+    };
+    const longer = dropsLonger ? given : lbs;
+    const half = Math.floor(longer.length / 2);
+    const reversed = longer.slice().reverse();
+    const starts = [reversed, [...reversed.slice(half), ...reversed.slice(0, half)], [...longer.slice(half), ...longer.slice(0, half)], longer];
+    let order = starts[0]!;
+    for (const st of starts) if (total(st) < total(order) - 1e-9) order = st;
+    order = improveOrder(order, total);
     const winners: (Side | null)[] = [];
-    const pairs = Math.min(lbs.length, drops.length);
     for (let i = 0; i < pairs; i++) {
       const code = codeFor(i + 1);
-      pending.push(ko(code, lbs[i]!, drops[i]!, 0));
+      addMatch(code, dropsLonger ? fixed[i]! : order[i]!, dropsLonger ? order[i]! : fixed[i]!);
       winners.push(feed(winnerOf(code)));
     }
-    const spare = lbs.length > pairs ? lbs.slice(pairs) : drops.slice(pairs);
-    for (const w of pairRound(spare, codeFor, pairs + 1)) winners.push(w);
+    for (const w of pairRound(order.slice(pairs), codeFor, pairs + 1)) winners.push(w);
     return winners;
   };
 

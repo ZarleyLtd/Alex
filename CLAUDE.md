@@ -30,6 +30,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 - `node scripts/sync-components.mjs` after editing anything in `components/`: it copies each component into every page between its `<!-- component:name -->` markers (`--check` only reports stale pages).
 - `node scripts/verify-api.mjs [--club <id>]`: read-only check of the deployed function (run it after a deploy).
+- `node scripts/check-double-elim.mjs`: counts losers-side rematches in generated double-elimination draws (run it after changing `engine.ts`).
 
 - `supabase functions deploy alex-api --project-ref yzyipxvlsoxfphwobfkb --no-verify-jwt --use-api` after **any** change under `supabase/functions/alex-api/`.
 - Schema changes: `supabase migration new <name>`, write SQL that touches only schema `alex` (and the `alex-*` buckets), apply it with the Supabase MCP `apply_migration`, then rename the local file to the version the remote recorded. **Never run `supabase db push`** (shared project; see the `shared-supabase` skill).

@@ -91,4 +91,5 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | Synced, never edited here | `brief-message`, `confirm-dialog`, `working-indicator` (js and css), `jp-logo` (js, css, icons) |
 | `scripts/sync-components.mjs` | Copies `components/*.html` into the pages |
 | `scripts/verify-api.mjs` | Read-only check of the deployed `alex-api` (`--club <id>` also reads that club) |
+| `scripts/check-double-elim.mjs` | Plays out many double-elimination draws of every size and counts losers-side rematches (`--trials`, `--min`, `--max`) |
 | `serve.json` | Local `npx serve` settings (clean URLs off, so `?club=` survives) |
