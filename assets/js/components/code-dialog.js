@@ -7,6 +7,8 @@
  * CodeDialog.inviteLink(baseUrl, code) -> the link with ?invite=<code>, which opens Register
  *   (or Join another club, when connected) with the code filled in.
  * CodeDialog.inviteMessage({ what, link, code, expiresAt }) -> the text to send with an invite.
+ * CodeDialog.resetLink(baseUrl, code, handle) -> the link with ?reset=<code>&handle=<nickname>, which
+ *   opens Reset password with both filled in.
  * CodeDialog.resetMessage({ handle, link, code, expiresAt }) -> the text to send with a reset code.
  */
 var CodeDialog = (function () {
@@ -44,6 +46,13 @@ var CodeDialog = (function () {
     return url.href;
   }
 
+  function resetLink(baseUrl, code, handle) {
+    var url = new URL(baseUrl, window.location.href);
+    url.searchParams.set('reset', code);
+    url.searchParams.set('handle', handle);
+    return url.href;
+  }
+
   /** what: e.g. "join Crossguns Pool Club as a club admin". */
   function inviteMessage(o) {
     return 'You\'re invited to ' + o.what + ' on Alex, the snooker and pool app.\n\n' +
@@ -55,8 +64,10 @@ var CodeDialog = (function () {
   }
 
   function resetMessage(o) {
-    return 'Your Alex password reset code for the nickname ' + o.handle + ' is: ' + o.code + '\n\n' +
-      'Open ' + o.link + ', tap Connect, then "Forgot password?", and enter your nickname, this code and a new password.\n\n' +
+    return 'Here is how to choose a new password for your Alex account, ' + o.handle + '.\n\n' +
+      '1. Open this link: ' + o.link + '\n' +
+      '2. Choose a new password, then tap Reset.\n\n' +
+      'If your nickname and the reset code aren\'t filled in for you, tap Connect, then "Forgot password?", and enter your nickname (' + o.handle + '), this code and a new password: ' + o.code + '\n\n' +
       'The code works once, until ' + Formatters.formatDateTime(o.expiresAt) + '.';
   }
 
@@ -69,7 +80,7 @@ var CodeDialog = (function () {
         '<div class="copy-row">' +
         (opts.message ? '<button type="button" class="btn btn--small btn--primary js-share" data-help="accounts.share">' + esc(shareLabel) + '</button>' : '') +
         '<button type="button" class="btn btn--small js-copy-code">Copy code</button></div>' +
-        (opts.link ? '<p class="small">Link (fills in the code):</p><div class="copy-row"><input class="field__input" readonly value="' + esc(opts.link) + '" aria-label="Invite link"><button type="button" class="btn btn--small js-copy-link">Copy link</button></div>' : '') +
+        (opts.link ? '<p class="small">Link (fills in the code):</p><div class="copy-row"><input class="field__input" readonly value="' + esc(opts.link) + '" aria-label="Link"><button type="button" class="btn btn--small js-copy-link">Copy link</button></div>' : '') +
         '<p class="muted small">Works once, until ' + esc(Formatters.formatDateTime(opts.expiresAt)) + '. It is shown only now: if it is lost, make a new one.</p>',
       cancelLabel: 'Done'
     });
@@ -81,5 +92,5 @@ var CodeDialog = (function () {
     return form;
   }
 
-  return { show: show, inviteLink: inviteLink, inviteMessage: inviteMessage, resetMessage: resetMessage };
+  return { show: show, inviteLink: inviteLink, inviteMessage: inviteMessage, resetLink: resetLink, resetMessage: resetMessage };
 })();

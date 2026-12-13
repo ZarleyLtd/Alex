@@ -422,7 +422,7 @@ window.AlexHelpCatalog = {
     },
     'account.resetCode': {
       title: 'Reset code',
-      body: 'A one-time code from your club admin that lets you choose a new password. It only works with your own nickname.'
+      body: 'A one-time code from your club admin that lets you choose a new password. It only works with your own nickname. The link your admin sends fills it in for you.'
     },
 
     /* ---------- landing ---------- */

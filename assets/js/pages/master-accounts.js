@@ -122,12 +122,14 @@ var MasterAccountsPage = (function () {
   function resetCode(a, btn) {
     WorkingIndicator.withWorking(ApiClient.post('issueInvite', { purpose: 'reset', accountId: a.id, label: 'Reset for ' + a.handle }, ''), 'Making a code…')
       .then(function (res) {
+        var link = CodeDialog.resetLink('index.html', res.code, a.handle);
         CodeDialog.show({
           title: 'Reset code for ' + a.handle,
-          intro: 'Give this to <strong>' + esc(a.handle) + '</strong>. On Connect they choose <strong>Forgot password?</strong> and enter it with a new password. It works for 24 hours.',
+          intro: 'Give this to <strong>' + esc(a.handle) + '</strong>. The link opens <strong>Reset password</strong> with their nickname and the code filled in. It works for 24 hours.',
           code: res.code,
           expiresAt: res.expiresAt,
-          shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: a.handle, link: new URL('index.html', window.location.href).href, code: res.code, expiresAt: res.expiresAt })
+          link: link,
+          shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: a.handle, link: link, code: res.code, expiresAt: res.expiresAt })
         });
       })
       .catch(function (err) { fail(err, btn); });

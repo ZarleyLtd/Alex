@@ -184,17 +184,18 @@ var ClubAccountsPage = (function () {
   function resetCode(m, btn) {
     ConfirmDialog.show({
       title: 'Make a reset code for ' + m.handle + '?',
-      message: 'They use it on the Connect dialog (Forgot password) to choose a new password. It works for 24 hours.',
+      message: 'You send them a link that opens Reset password with their nickname and the code filled in, so they can choose a new password. It works for 24 hours.',
       confirmLabel: 'Make code'
     }).then(function (yes) {
       if (!yes) return;
       WorkingIndicator.withWorking(ApiClient.post('issueInvite', { clubId: club.clubId, purpose: 'reset', accountId: m.id, label: 'Reset for ' + m.handle }), 'Making a code…')
         .then(function (res) {
+          var link = CodeDialog.resetLink(clubLink(), res.code, m.handle);
           CodeDialog.show({
             title: 'Reset code for ' + m.handle,
             intro: 'Give this to <strong>' + esc(m.handle) + '</strong> yourself. With it they can set a new password.',
-            code: res.code, expiresAt: res.expiresAt,
-            shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: m.handle, link: clubLink(), code: res.code, expiresAt: res.expiresAt })
+            code: res.code, expiresAt: res.expiresAt, link: link,
+            shareLabel: 'Share code', message: CodeDialog.resetMessage({ handle: m.handle, link: link, code: res.code, expiresAt: res.expiresAt })
           });
           return load();
         })

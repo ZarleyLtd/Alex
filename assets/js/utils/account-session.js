@@ -448,11 +448,17 @@
     wireLinks(form);
   }
 
-  function openReset() {
+  /** Reset password; `link` ({ code, handle }, from a reset link) fills both in. */
+  function openReset(link) {
+    var other = link && link.handle && isSignedIn() && account().handle.toLowerCase() !== String(link.handle).toLowerCase()
+      ? account().handle : '';
+    var hint = !link ? 'Ask your club admin for a one-time reset code.'
+      : 'Your nickname and reset code are filled in. Choose a new password.' +
+        (other ? ' You are connected as <strong>' + esc(other) + '</strong> on this device; resetting connects you as <strong>' + esc(link.handle) + '</strong> instead.' : '');
     var form = openDialog({
       title: 'Reset password',
       body:
-        '<p class="account-dialog__hint">Ask your club admin for a one-time reset code.</p>' +
+        '<p class="account-dialog__hint">' + hint + '</p>' +
         field('handle', 'Nickname', 'text', 'username', ' maxlength="20"') +
         field('resetCode', 'Reset code', 'text', 'off', ' maxlength="12" data-help="account.resetCode"') +
         field('newPassword', 'New password', 'password', 'new-password', ' maxlength="72"') +
@@ -473,6 +479,11 @@
           });
       }
     });
+    if (link) {
+      form.elements.handle.value = link.handle || '';
+      form.elements.resetCode.value = link.code;
+      setTimeout(function () { form.elements[link.handle ? 'newPassword' : 'handle'].focus(); }, 0);
+    }
     wireLinks(form);
   }
 
@@ -498,17 +509,21 @@
 
   /**
    * An invite link (?invite=<code>): open Register with the code filled in, or Join another club
-   * when already connected. The code is taken out of the address so a reload doesn't reopen it.
+   * when already connected. A reset link (?reset=<code>&handle=<nickname>): open Reset password
+   * with both filled in. The code is taken out of the address so a reload doesn't reopen it.
    */
-  function openInviteFromLink() {
+  function openCodeFromLink() {
     var url;
     try { url = new URL(global.location.href); } catch (e) { return; }
-    var code = String(url.searchParams.get('invite') || '').trim();
-    if (!code) return;
-    url.searchParams.delete('invite');
+    var invite = String(url.searchParams.get('invite') || '').trim();
+    var reset = String(url.searchParams.get('reset') || '').trim();
+    var handle = String(url.searchParams.get('handle') || '').trim();
+    if (!invite && !reset) return;
+    ['invite', 'reset', 'handle'].forEach(function (k) { url.searchParams.delete(k); });
     try { global.history.replaceState(null, '', url.pathname + url.search + url.hash); } catch (e) {}
-    if (isSignedIn()) openJoinClub(code);
-    else openRegister(code);
+    if (reset) openReset({ code: reset, handle: handle });
+    else if (isSignedIn()) openJoinClub(invite);
+    else openRegister(invite);
   }
 
   function openChangePassword() {
@@ -663,7 +678,7 @@
   function init() {
     refreshChrome();
     document.addEventListener('click', onChipClick);
-    ready().then(openInviteFromLink);
+    ready().then(openCodeFromLink);
   }
 
   global.AccountSession = {
