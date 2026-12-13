@@ -31,7 +31,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
 | `docs/plans/parity-and-standings.md` | Plan: features taken from ierne-snooker and CrossGuns, and the standings review (shared places, no name tiebreak) |
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
-| `docs/plans/feedback-<date>.md` | Work packages written by the shared `feedback-review` skill from the reports |
+| `docs/plans/feedback-<date>.md` | Work packages written by the shared `jp-feedback-review` skill from the reports |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 | `prototypes/hat-tip-photo.html` | Prototype of the hat-tip redrawn after a photo of Alex (feedback-2026-12-10 item 1), with the current one for comparison |
 | `prototypes/hat-tip-frames.html` | Prototype of the hat-tip from the owner's six-frame drawing `prototypes/Alex_tip_hat_simple.svg` (`Alex_simple_still.svg` is its first frame), played once per tap (feedback-2026-12-10 item 1) |
