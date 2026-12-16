@@ -23,6 +23,8 @@ export type Membership = { clubId: string; playerId: string | null; role: ClubRo
 
 export type Actor = {
   accountId: string;
+  /** The session this request came with (Change password keeps it and ends the others). */
+  sessionId: string;
   handle: string;
   isAdmin: boolean;
   clubs: Membership[];
@@ -126,8 +128,8 @@ async function issueSession(sql: Sql, accountId: string) {
 export async function readActor(sql: Sql, token: unknown): Promise<Actor | null> {
   const raw = typeof token === "string" ? token.trim() : "";
   if (!raw) return null;
-  const rows = await sql<{ id: string; handle: string; is_admin: boolean }[]>`
-    select a.id, a.handle, a.is_admin
+  const rows = await sql<{ id: string; handle: string; is_admin: boolean; session_id: string }[]>`
+    select a.id, a.handle, a.is_admin, s.id as session_id
       from alex.sessions s
       join alex.accounts a on a.id = s.account_id
      where s.token_hash = ${await sha256Hex(raw)}
@@ -140,6 +142,7 @@ export async function readActor(sql: Sql, token: unknown): Promise<Actor | null>
   if (!account) return null;
   return {
     accountId: String(account.id),
+    sessionId: String(account.session_id),
     handle: String(account.handle),
     isAdmin: account.is_admin === true,
     clubs: await loadMemberships(sql, String(account.id)),
@@ -462,6 +465,7 @@ export async function signOut(sql: Sql, token: unknown) {
 export async function changePassword(sql: Sql, actorIn: Actor | null, req: Request, data: Data) {
   const actor = requireActor(actorIn);
   limit("chpw:" + clientIp(req));
+  if (!rateOk("chpw-a:" + actor.accountId, 8)) throw new ApiError("Too many attempts. Try again later.", 429);
   const current = String(data.currentPassword ?? "");
   const next = String(data.newPassword ?? "");
   validatePassword(next);
@@ -471,10 +475,20 @@ export async function changePassword(sql: Sql, actorIn: Actor | null, req: Reque
   if (!rows[0] || !bcrypt.compareSync(current, String(rows[0].password_hash))) {
     throw new ApiError("Current password is wrong", 403);
   }
-  await sql`
-    update alex.accounts set password_hash = ${bcrypt.hashSync(next, BCRYPT_COST)}, updated_at = now()
-     where id = ${actor.accountId}
-  `;
+  const passwordHash = bcrypt.hashSync(next, BCRYPT_COST);
+  // The new password, and every other device signed out (this one stays connected).
+  await sql.begin(async (tx) => {
+    await tx`
+      update alex.accounts set password_hash = ${passwordHash}, updated_at = now()
+       where id = ${actor.accountId}
+    `;
+    await tx`
+      update alex.sessions set revoked_at = now()
+       where account_id = ${actor.accountId}
+         and id <> ${actor.sessionId}
+         and revoked_at is null
+    `;
+  });
   return { success: true };
 }
 

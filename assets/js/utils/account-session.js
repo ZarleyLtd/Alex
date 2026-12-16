@@ -533,7 +533,8 @@
         field('currentPassword', 'Current password', 'password', 'current-password', ' maxlength="72"') +
         field('newPassword', 'New password', 'password', 'new-password', ' maxlength="72"') +
         '<p class="account-dialog__hint">At least 8 characters.</p>' +
-        field('newPassword2', 'Type the new password again', 'password', 'new-password', ' maxlength="72" data-help="account.password2"'),
+        field('newPassword2', 'Type the new password again', 'password', 'new-password', ' maxlength="72" data-help="account.password2"') +
+        '<p class="account-dialog__hint">Your other devices are signed out; this one stays connected.</p>',
       submitLabel: 'Change',
       onSubmit: function (f) {
         checkSame(f, 'newPassword', 'newPassword2');
