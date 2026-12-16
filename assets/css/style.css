@@ -737,6 +737,12 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .comp-tab:hover { background: var(--ivory); color: var(--baize); }
 .comp-tab.is-active { background: var(--baize); border-color: var(--baize); color: #fff; box-shadow: 0 2px 6px rgba(15, 107, 58, 0.3); }
 .comp-panel > .section:first-child { margin-top: 0; }
+/* The Fixtures tab's match list (components/fixture-admin.js, feedback-2026-12-16 item 4). */
+.fx-admin { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.fx-admin__bar { display: flex; justify-content: flex-end; }
+.fx-admin__bar .btn[hidden] { display: none; }
+.fx-admin .draw-check { margin-top: 10px; }
+.fx-admin .round:first-of-type { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) { .comp-tab { transition: none; } }
 
 .manage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }

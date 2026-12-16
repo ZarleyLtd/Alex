@@ -3,7 +3,7 @@
  * bracket (Bracket), with a List view; leagues list matches by week with filters (group, played
  * or not, my matches). Players, approvers and club admins enter results from here
  * (ResultDialog) by tapping the v or a name. Adding, editing and deleting fixtures is on the
- * club admins' Manage fixtures page (manage-fixtures.js), so this page has no admin buttons.
+ * club admins' competition Fixtures tab (competitions.html, components/fixture-admin.js), so this page has no admin buttons.
  */
 var FixturesPage = (function () {
   'use strict';
@@ -150,7 +150,7 @@ var FixturesPage = (function () {
     if (!inIt) document.getElementById('mine-filter').checked = false;
     var manage = document.getElementById('fixtures-manage');
     manage.hidden = !(comp && isAdmin());
-    if (comp) manage.href = AppConfig.pageUrl('manage-fixtures.html', { comp: comp.compId });
+    if (comp) manage.href = AppConfig.pageUrl('competitions.html', { comp: comp.compId, tab: 'fixtures' });
   }
 
   function load(compId) {

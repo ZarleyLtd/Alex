@@ -399,10 +399,9 @@ var CompetitionsPage = (function () {
       rosterRows() + '</section>';
   }
 
-  function fixturesSection() {
+  /** The Fixtures tab's generate controls: make, make again, delete all, paste (leagues). */
+  function fixtureControls() {
     var c = current.comp;
-    var link = '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: c.compId })) + '" data-help="comps.openFixtures">Open fixtures</a> ' +
-      '<a class="btn btn--small" href="' + esc(AppConfig.pageUrl('manage-fixtures.html', { comp: c.compId })) + '" data-help="comps.manageFixtures">Manage fixtures</a>';
     var body;
     if (!c.fixtureCount) {
       body = '<p>No fixtures yet. When the players are in, generate them: ' +
@@ -415,15 +414,40 @@ var CompetitionsPage = (function () {
       body = '<p>' + c.fixtureCount + ' fixtures, none played yet. If the players have changed, generate them again.</p>' +
         (League.isBracket(c) ? '' : '<label class="check"><input type="checkbox" class="js-double" data-help="comps.doubleRoundRobin"> Each pair plays twice</label>') +
         '<p class="btn-row"><button type="button" class="btn" data-act="generate" data-help="comps.regenerate">Generate again</button>' +
-        '<button type="button" class="btn btn--quiet" data-act="fixtures-delete" data-help="comps.deleteFixtures">Delete all fixtures</button>' + link + '</p>';
+        '<button type="button" class="btn btn--quiet" data-act="fixtures-delete" data-help="comps.deleteFixtures">Delete all fixtures</button></p>';
     } else {
-      body = '<p>' + c.playedCount + ' of ' + c.fixtureCount + ' matches played. Fixtures can\'t be generated again once there are results; add or change single fixtures on the Fixtures page.</p>' +
-        '<p class="btn-row">' + link + '</p>';
+      body = '<p>' + c.playedCount + ' of ' + c.fixtureCount + ' matches played. Fixtures can\'t be generated again once there are results; tap a match below to change it.</p>';
     }
     if (!League.isBracket(c)) {
       body += '<p class="muted small">Have a fixture list already? <button type="button" class="btn btn--small" data-act="fixtures-paste" data-help="comps.pasteFixtures">Paste fixtures</button></p>';
     }
-    return '<section class="section card manage__fixtures"><h2>Fixtures</h2>' + body + '</section>';
+    return body;
+  }
+
+  /** The Fixtures tab: the generate controls, then every match (FixtureAdmin, mounted by mountFixtureAdmin). */
+  function fixturesSection() {
+    return '<section class="section card manage__fixtures"><h2>Fixtures</h2>' +
+      '<div class="js-fx-controls">' + fixtureControls() + '</div>' +
+      '<div class="fx-admin js-fx-admin"></div></section>';
+  }
+
+  /** Lists the matches on the Fixtures tab; a change there updates the counts above it. */
+  function mountFixtureAdmin() {
+    var box = document.querySelector('#comp-manage-view .js-fx-admin');
+    if (!box) return;
+    var id = current.comp.compId;
+    FixtureAdmin.mount(box, {
+      club: club,
+      compId: id,
+      onChanged: function () {
+        return loadComps().then(function () {
+          if (!current || current.comp.compId !== id) return;
+          current.comp = find(id) || current.comp;
+          var ctl = document.querySelector('#comp-manage-view .js-fx-controls');
+          if (ctl) ctl.innerHTML = fixtureControls();
+        });
+      }
+    });
   }
 
   /** A knockout stage's manage view: which league it belongs to. */
@@ -555,6 +579,7 @@ var CompetitionsPage = (function () {
       panel('general', generalSection()) +
       panel('players', groupsSection() + playersSection()) +
       panel('fixtures', fixturesSection());
+    mountFixtureAdmin();
   }
 
   /* ---------- manage actions ---------- */

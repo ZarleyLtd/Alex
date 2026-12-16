@@ -17,10 +17,6 @@ window.AlexHelpCatalog = {
       title: 'Fixtures',
       body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. Club admins add and edit fixtures on Manage fixtures.'
     },
-    'manage-fixtures': {
-      title: 'Manage fixtures',
-      body: 'For club admins: every match of the competition with Edit on each. Add a league fixture by hand, change a date, length, week or players, delete a match, or add a playoff match such as third place.'
-    },
     results: {
       title: 'Results',
       body: 'The played matches of the competition chosen at the top, newest first. Results still waiting for approval are marked.'
@@ -180,6 +176,7 @@ window.AlexHelpCatalog = {
     'fixtures.addPlayoff': { title: 'Add playoff match', body: 'Club admins: add a match outside the main draw, such as a third-place match between the losing semi-finalists.' },
     'fixtures.pName': { title: 'Playoff name', body: 'What the match is called, such as Third place. It is shown as the heading of the match in the draw.' },
     'fixtures.pSide': { title: 'Side', body: 'A player, or the winner or loser of a match in the draw. A winner or loser is filled in when that match is played.' },
+    'fixtures.editTap': { title: 'Edit fixture', body: 'Club admins: tap the v (or the score) to change the match\'s date, time or length, and in a league its week and players (only before it has a result), or to delete it. Results are entered on the Fixtures page.' },
     'fixtures.edit': { title: 'Edit fixture', body: 'Club admins: change the date or length of the match, and in a league its week and players (only before it has a result).' },
     'fixtures.fGroup': { title: 'Group', body: 'The league group this match belongs to. The player lists show that group\'s players.' },
     'fixtures.fWeek': { title: 'Week', body: 'The week number the match is listed under.' },
@@ -225,7 +222,7 @@ window.AlexHelpCatalog = {
     'comps.tabs': { title: 'Tabs', body: 'A competition is managed in three tabs: General, Players and Fixtures. The tab you are on stays in the address, so reloading or sharing the link opens it again.' },
     'comps.tabGeneral': { title: 'General', body: 'The competition\'s summary, dates and notes, and for a league its knockout stage.' },
     'comps.tabPlayers': { title: 'Players', body: 'Who plays: groups and players for a league, or who is in the draw with optional seeds for a knockout. Remember Save players; changes stay while you switch tabs.' },
-    'comps.tabFixtures': { title: 'Fixtures', body: 'Make the fixtures from the saved players, make them again, or delete them all.' },
+    'comps.tabFixtures': { title: 'Fixtures', body: 'Make the fixtures from the saved players, make them again, or delete them all. Below, every match by round: tap a match\'s v to change or delete it, and add a fixture (league) or a playoff match (draw).' },
     'comps.edit': { title: 'Edit', body: 'Change the name, format, game, match length, scoring, dates or notes.' },
     'comps.archive': { title: 'Archive', body: 'Put a finished competition away. Its results are kept, it leaves the club\'s pages, and it stops counting against the limit.' },
     'comps.delete': { title: 'Delete', body: 'Delete the competition with its fixtures. One with results asks you to type its name first.' },
@@ -282,10 +279,7 @@ window.AlexHelpCatalog = {
     'comps.regenerate': { title: 'Generate again', body: 'Replaces the fixtures with a fresh set. Only possible while no match has a result.' },
     'comps.doubleRoundRobin': { title: 'Each pair plays twice', body: 'Every pair of players meets twice instead of once.' },
     'comps.deleteFixtures': { title: 'Delete all fixtures', body: 'Removes every fixture so you can change the format or start again. Only possible while no match has a result.' },
-    'comps.openFixtures': { title: 'Open fixtures', body: 'Go to this competition on the Fixtures page.' },
-    'comps.manageFixtures': { title: 'Manage fixtures', body: 'Add, edit or delete this competition\'s matches one at a time, or add a playoff match.' },
-    'fixtures.manage': { title: 'Manage', body: 'Club admins: add, edit or delete this competition\'s matches, or add a playoff match. Only club admins see this.' },
-    'manage.viewFixtures': { title: 'View on Fixtures', body: 'See this competition as everyone else does, with the draw for a knockout.' },
+    'fixtures.manage': { title: 'Manage', body: 'Club admins: opens this competition\'s Fixtures tab on the Competitions page, to add, change or delete its matches, or add a playoff match. Only club admins see this.' },
 
     /* ---------- players ---------- */
     'players.new': { title: 'Add player', body: 'Add one player to the club. Active players count against the club\'s player limit.' },

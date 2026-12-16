@@ -290,15 +290,19 @@ var League = (function () {
       : 'v';
     var scoreCls = 'fx__score' + (played ? '' : ' fx__score--empty');
     // A bye keeps the v in its place, shown as an inactive button (nothing to enter).
+    // opts.editTap (club admin, competition's Fixtures tab): the v or score opens the fixture's edit dialog instead.
     var score = f.isBye
       ? '<button type="button" class="' + scoreCls + ' fx__score--btn fx__score--off" disabled aria-label="Bye: no match to play">v</button>'
+      : opts.editTap
+      ? '<button type="button" class="' + scoreCls + ' fx__score--btn" data-act="edit-fixture" data-help="fixtures.editTap"' +
+        ' aria-label="' + esc('Edit fixture: ' + nameA + ' v ' + nameB) + '">' + scoreInner + '</button>'
       : canEnter
       ? '<button type="button" class="' + scoreCls + ' fx__score--btn" data-act="result" data-help="fixtures.result"' +
         ' aria-label="' + esc((played ? 'Change the result: ' : 'Enter the result: ') + nameA + ' v ' + nameB) + '">' + scoreInner + '</button>'
       : '<span class="' + scoreCls + '">' + scoreInner + '</span>';
     var meta = [];
     if (opts.showComp && f.compName) meta.push(esc(f.compName));
-    // An agreed time (Find a time, or set on Manage fixtures) shows even where dates are left out.
+    // An agreed time (Find a time, or set on the competition's Fixtures tab) shows even where dates are left out.
     if (f.matchDate && (opts.showDate !== false || f.matchTime)) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
     if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
