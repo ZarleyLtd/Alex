@@ -739,7 +739,7 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .comp-panel > .section:first-child { margin-top: 0; }
 /* The Fixtures tab's match list (components/fixture-admin.js, feedback-2026-12-16 item 4). */
 .fx-admin { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
-.fx-admin__bar { display: flex; justify-content: flex-end; }
+.fx-admin__bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .fx-admin__bar .btn[hidden] { display: none; }
 .fx-admin .draw-check { margin-top: 10px; }
 .fx-admin .round:first-of-type { margin-top: 12px; }
