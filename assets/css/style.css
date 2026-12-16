@@ -753,6 +753,12 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .swap-pick:disabled { opacity: 0.6; cursor: default; }
 .swap-pick__name { font-weight: 600; }
 .swap-pick__meta { font-size: 0.85rem; color: var(--ink-soft); }
+/* A round's best of on the Fixtures tab (feedback-2026-12-16 item 7): the select sits on the heading's line. */
+.round__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 10px; margin: 0 0 8px; border-bottom: 2px solid var(--brass); }
+.round__head .round__title { flex: 1 1 auto; margin: 0; border-bottom: 0; }
+.round__bestof { margin-bottom: 4px; }
+.round__bestof select { width: auto; padding: 3px 8px; font-size: 0.85rem; }
+.round__bestof.is-own select { border-color: var(--brass); background: #fbf4dc; font-weight: 600; }
 @media (prefers-reduced-motion: reduce) { .comp-tab { transition: none; } }
 
 .manage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }

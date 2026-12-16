@@ -36,6 +36,7 @@ export type CompRow = {
   game_type: string;
   parent_competition_id: string | null;
   best_of: number;
+  round_best_of: Record<string, number> | null;
   points_per_win: number;
   points_per_frame: number;
   use_handicaps: boolean;
@@ -53,7 +54,7 @@ export type CompRow = {
 /** Competition columns as a nested sql fragment (dates as YYYY-MM-DD text). */
 function compCols(sql: Sql) {
   return sql`competition_id, club_id, name, competition_type, game_type, parent_competition_id,
-    best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs, min_top_break, entry_fee_cents,
+    best_of, round_best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs, min_top_break, entry_fee_cents,
     to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(ends_on, 'YYYY-MM-DD') as ends_on,
     is_current, archived_at, display_order, notes`;
 }
@@ -66,6 +67,7 @@ export function compOut(r: CompRow) {
     gameType: r.game_type,
     parentCompId: r.parent_competition_id || "",
     bestOf: r.best_of,
+    roundBestOf: r.round_best_of || {},
     pointsPerWin: r.points_per_win,
     pointsPerFrame: r.points_per_frame,
     useHandicaps: r.use_handicaps,

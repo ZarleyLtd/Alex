@@ -305,6 +305,7 @@ var League = (function () {
     // An agreed time (Find a time, or set on the competition's Fixtures tab) shows even where dates are left out.
     if (f.matchDate && (opts.showDate !== false || f.matchTime)) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
     if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
+    if (opts.extraMeta) meta.push(esc(opts.extraMeta));   // e.g. "Best of 5" on the Fixtures tab when a match differs from its round
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
     var turn = findTimeBadge(f, me);
     if (turn) meta.push(turn);

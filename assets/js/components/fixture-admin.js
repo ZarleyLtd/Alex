@@ -105,12 +105,62 @@ var FixtureAdmin = (function () {
       (data.groups || []).forEach(function (g) { groupNames[g.groupId] = g.name; });
       var manyGroups = !bracket && (data.groups || []).length > 1;
       list.innerHTML = League.byRound(League.visibleFixtures(all), comp.competitionType).map(function (r) {
-        return '<section class="round">' +
-          '<h3 class="round__title">' + esc(r.title) + ' <span class="round__count">' + r.fixtures.length + ' match' + (r.fixtures.length === 1 ? '' : 'es') + '</span></h3>' +
+        var key = r.side === 'playoff' ? '' : (r.key === 'GF-R' ? 'GF' : r.key);
+        var roundBo = key ? roundDefault(key) : 0;
+        return '<section class="round"' + (key ? ' data-round-key="' + esc(key) + '"' : '') + '>' +
+          '<div class="round__head"><h3 class="round__title">' + esc(r.title) + ' <span class="round__count">' + r.fixtures.length + ' match' + (r.fixtures.length === 1 ? '' : 'es') + '</span></h3>' +
+          (key ? roundBestOfSelect(key, r.title) : '') + '</div>' +
           '<ul class="fx-list">' + r.fixtures.map(function (f) {
-            return League.fixtureRow(f, { club: club, editTap: true, swapTap: true, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
+            var own = roundBo && f.bestOf && f.bestOf !== roundBo ? League.bestOfText(f.bestOf, comp.gameType) : '';
+            return League.fixtureRow(f, { club: club, editTap: true, swapTap: true, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '', extraMeta: own });
           }).join('') + '</ul></section>';
       }).join('');
+    }
+
+    /* ---------- best of per round (feedback-2026-12-16 item 7) ---------- */
+
+    /** The best of a round's new matches get: the round's own, else the competition's. */
+    function roundDefault(key) {
+      var comp = data.competition;
+      var v = key ? Number((comp.roundBestOf || {})[key]) : 0;
+      return v > 0 ? v : comp.bestOf;
+    }
+
+    /** The key a fixture's round keeps its best of under, as the server does (bestOfKey in engine.ts). */
+    function keyOf(f) {
+      var r = League.roundOf(f, data.competition.competitionType);
+      if (r.side === 'playoff') return '';
+      return r.key === 'GF-R' ? 'GF' : r.key;
+    }
+
+    function roundBestOfSelect(key, title) {
+      var comp = data.competition;
+      var own = Number((comp.roundBestOf || {})[key]) > 0;
+      var cur = roundDefault(key);
+      var out = '';
+      for (var n = 1; n <= 25; n += 2) {
+        out += '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + esc(League.bestOfText(n, comp.gameType)) +
+          (n === comp.bestOf ? ' (as the competition)' : '') + '</option>';
+      }
+      return '<label class="round__bestof' + (own ? ' is-own' : '') + '" data-help="fixtures.roundBestOf"><span class="visually-hidden">Best of for ' + esc(title) + '</span>' +
+        '<select class="field__input field__input--small js-round-bestof">' + out + '</select></label>';
+    }
+
+    function setRoundBestOf(sel) {
+      var comp = data.competition;
+      var key = sel.closest('[data-round-key]').getAttribute('data-round-key');
+      var n = Number(sel.value);
+      sel.disabled = true;
+      WorkingIndicator.withWorking(ApiClient.post('setRoundBestOf', { compId: comp.compId, roundKey: key, bestOf: n === comp.bestOf ? '' : n }), 'Saving…')
+        .then(function (res) {
+          BriefMessage.show(res && res.changed ? res.changed + ' match' + (res.changed === 1 ? '' : 'es') + ' changed' : 'Saved', sel, { durationMs: 1400 });
+          return changed();
+        })
+        .catch(function (err) {
+          BriefMessage.show(err.message, sel, { durationMs: 2600 });
+          sel.disabled = false;
+          sel.value = String(roundDefault(key));
+        });
     }
 
     function renderDrawCheck() {
@@ -266,6 +316,12 @@ var FixtureAdmin = (function () {
           fillPlayers();
           if (form.elements.groupId) form.elements.groupId.addEventListener('change', fillPlayers);
           form.elements.roundLabel.addEventListener('change', fillPlayers);
+          if (isNew) {
+            form.elements.roundLabel.addEventListener('change', function () {
+              var wk = form.elements.roundLabel.value.trim();
+              if (wk) form.elements.bestOf.value = String(roundDefault(keyOf({ roundLabel: wk, stage: 'group' })));
+            });
+          }
         }
         var stop = form.querySelector('.js-find-cancel');
         if (stop) {
@@ -501,8 +557,12 @@ var FixtureAdmin = (function () {
             ? 'Waited on by ' + p.feeds.join(', ') + '.' + (p.loserNeeded ? ' ' + p.loserFeeds.join(', ') + ' needs its loser, so it can\'t be a bye.' : ' With a bye, the player goes straight through.')
             : '';
         };
+        var placeBestOf = function () {
+          form.elements.bestOf.value = String(roundDefault(keyOf({ roundLabel: form.elements.code.value, stage: 'knockout', compId: comp.compId })));
+        };
         hint();
-        form.elements.code.addEventListener('change', hint);
+        placeBestOf();
+        form.elements.code.addEventListener('change', function () { hint(); placeBestOf(); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });
@@ -628,6 +688,9 @@ var FixtureAdmin = (function () {
       else openFixtureDialog(f);
     });
     addDrawBtn.addEventListener('click', openDrawMatch);
+    list.addEventListener('change', function (ev) {
+      if (ev.target.classList.contains('js-round-bestof')) setRoundBestOf(ev.target);
+    });
     addBtn.addEventListener('click', function () {
       if (data && League.isBracket(data.competition)) openPlayoff(null);
       else openFixtureDialog(null);
