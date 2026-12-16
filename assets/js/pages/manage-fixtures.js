@@ -55,8 +55,9 @@ var ManageFixturesPage = (function () {
 
   /**
    * What doesn't add up in a draw, as sentences: a player ticked for it who is in no match; a
-   * player placed straight into more than one draw match (winners filled in later rounds, and
-   * playoff matches, don't count); a player placed in a match who isn't ticked for it.
+   * player placed straight into more than one draw match (winners filled in later rounds, playoff
+   * matches and byes don't count: a bye's player is put straight into the next round, which is
+   * normal, feedback-2026-12-16 item 2); a player placed in a match who isn't ticked for it.
    */
   function drawProblems(fixtures, players) {
     var names = {};
@@ -67,13 +68,14 @@ var ManageFixturesPage = (function () {
     var outsiders = {};
     fixtures.forEach(function (f) {
       var playoff = /^CP-/i.test(f.roundLabel || '');
+      var bye = f.isBye || f.slotA === 'bye' || f.slotB === 'bye';
       [['a', f.playerAId, f.slotA, f.playerAName], ['b', f.playerBId, f.slotB, f.playerBName]].forEach(function (s) {
         var pid = s[1];
         if (!pid) return;
         seen[pid] = true;
         if (s[2]) return; // filled from an earlier match's winner or loser
         if (!ticked[pid]) outsiders[pid] = s[3] || pid;
-        if (!playoff) placed[pid] = (placed[pid] || 0) + 1;
+        if (!playoff && !bye) placed[pid] = (placed[pid] || 0) + 1;
       });
     });
     var out = [];
