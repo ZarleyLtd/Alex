@@ -16,6 +16,23 @@
       .replace(/"/g, '&quot;');
   }
 
+  /**
+   * Where the overlay mounts: the topmost open modal <dialog> if there is one. A modal dialog sits in
+   * the browser's top layer and makes the rest of the page inert, so an overlay in <body> would be
+   * behind it and could not be tapped. Otherwise <body>. The overlay is position: fixed either way.
+   */
+  function host() {
+    var open = document.querySelectorAll('dialog[open]');
+    for (var i = open.length - 1; i >= 0; i--) {
+      try {
+        if (open[i].matches(':modal')) return open[i];
+      } catch (e) {
+        return open[i]; // no :modal support: assume the last open dialog is on top
+      }
+    }
+    return document.body;
+  }
+
   function closeActive() {
     if (!active) return;
     if (active.onKey) {
@@ -111,6 +128,8 @@
         finish(true);
       });
       overlay.addEventListener('click', function (e) {
+        // Inside a <dialog>, keep the click from reaching the app's own dialog handlers.
+        e.stopPropagation();
         if (e.target === overlay) finish(false);
       });
       box.addEventListener('click', function (e) {
@@ -126,7 +145,7 @@
       };
       document.addEventListener('keydown', onKey, true);
 
-      document.body.appendChild(overlay);
+      host().appendChild(overlay);
       active = { el: overlay, onKey: onKey };
       (danger ? cancelBtn : okBtn).focus();
     });
