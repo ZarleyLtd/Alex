@@ -329,9 +329,12 @@ export async function offerTimes(sql: Sql, actor: Actor | null, clubId: string, 
   if (!Array.isArray(raw) || !raw.length) throw new ApiError("Pick at least one time.");
   const slots: Slot[] = [];
   const seen = new Set<string>();
+  const { today, hour } = clubNow();
   for (const x of raw as Record<string, unknown>[]) {
     const d = str(x?.d);
     const h = Number(x?.h);
+    // A time that has passed since it was first offered is left out quietly (feedback-2026-12-16 item 1).
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d) && Number.isInteger(h) && (d < today || (d === today && h <= hour))) continue;
     const problem = slotProblem(g.hours, d, h);
     if (problem) throw new ApiError(problem);
     const k = keyOf({ d, h });
@@ -339,6 +342,7 @@ export async function offerTimes(sql: Sql, actor: Actor | null, clubId: string, 
     seen.add(k);
     slots.push({ d, h, s: x?.s === "maybe" ? "maybe" : "free" });
   }
+  if (!slots.length) throw new ApiError("All of those times have passed: pick some new ones.");
   if (slots.length > MAX_SLOTS) throw new ApiError("That's too many times.");
   slots.sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : a.h - b.h));
   await sql.begin(async (tx) => {

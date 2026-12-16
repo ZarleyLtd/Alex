@@ -116,6 +116,12 @@ var FindTime = (function () {
     return !(day === st.window.today && h <= st.window.hourNow);
   }
 
+  /** A sent time that can still be played: in today's window, open, and not already past. */
+  function stillAhead(st, s) {
+    return s.d >= st.window.today && s.d <= addDays(st.window.today, st.window.days - 1) && bookable(st, s.d, s.h);
+  }
+  function aheadOf(st, slots) { return (slots || []).filter(function (s) { return stillAhead(st, s); }); }
+
   /**
    * cell(day, h) -> { cls, button, label } for each open hour. Closed and past hours are striped.
    */
@@ -392,32 +398,38 @@ var FindTime = (function () {
 
     function keysOf(slots) { return slots.map(function (x) { return keyOf(x) + '=' + x.s; }).sort().join(','); }
 
-    /** Takes my last turn off (on screen only) and shows it again, filled in and still changeable. */
+    /**
+     * Takes my last turn off (on screen only) and shows it again, filled in and still changeable.
+     * Only the times still ahead come back: past ones are striped and can't be cleared, so they
+     * mustn't be sent again (feedback-2026-12-16 item 1).
+     */
     function editMine() {
       mine = turns(st).pop();
       replacing = true;
       st.turnPlayerId = st.me;
       if (mine.kind === 'narrow') {
         mode = 'choose';
-        mine.slots.forEach(function (x) { ticked[keyOf(x)] = x.s; });
+        aheadOf(st, mine.slots).forEach(function (x) { ticked[keyOf(x)] = x.s; });
       } else {
         mode = turns(st).length ? 'suggest' : 'offer';
-        mine.slots.forEach(function (x) { paint[keyOf(x)] = x.s; });
+        aheadOf(st, mine.slots).forEach(function (x) { paint[keyOf(x)] = x.s; });
       }
     }
 
-    /** Still what I sent: the button shares it again instead of sending. */
+    /** Still what I sent (less any times that have passed): the button shares it again instead of sending. */
     function unchanged() {
       if (!replacing) return false;
       var now = mode === 'choose' ? ticked : paint;
       if (mine.kind === 'narrow' ? mode !== 'choose' : mode === 'choose') return false;
-      return keysOf(Object.keys(now).map(function (k) { var p = k.split('|'); return { d: p[0], h: Number(p[1]), s: now[k] }; })) === keysOf(mine.slots);
+      return keysOf(Object.keys(now).map(function (k) { var p = k.split('|'); return { d: p[0], h: Number(p[1]), s: now[k] }; })) === keysOf(aheadOf(st, mine.slots));
     }
 
     function sentHint() {
       if (!replacing) return '';
       var other = nameOf(st, otherOf(st, st.me));
-      return '<div class="ft-hint" data-help="findTime.change">You sent ' + esc(other) + ' ' + times(mine.slots.length) + '. Until ' + esc(other) +
+      var gone = mine.slots.length - aheadOf(st, mine.slots).length;
+      return '<div class="ft-hint" data-help="findTime.change">You sent ' + esc(other) + ' ' + times(mine.slots.length) +
+        (gone ? ' (' + gone + ' of them ' + (gone === 1 ? 'has' : 'have') + ' passed since)' : '') + '. Until ' + esc(other) +
         ' answers you can still change them: tap the times, then send again.</div>';
     }
 
@@ -465,7 +477,7 @@ var FindTime = (function () {
     function turnText(t) {
       var who = nameOf(st, t.playerId);
       var link = shareLink(st);
-      var n = t.slots.length;
+      var n = aheadOf(st, t.slots).length;   // "Share again" later on: only the times still ahead
       if (t.kind === 'narrow') return who + ' can make ' + n + ' of your times for our ' + matchName(st) + ' match. Tick one to agree it, or several to narrow it down: ' + link;
       if (turns(st).length > 1) return who + ' can\'t make those times for our ' + matchName(st) + ' match, but suggests ' + times(n) + '. Tick the ones that suit you: ' + link;
       return who + ' wants to arrange our ' + matchName(st) + ' match and has offered ' + times(n) + '. Tick the ones that suit you: ' + link;
@@ -551,7 +563,7 @@ var FindTime = (function () {
       if (what === 'suggest') { mode = 'suggest'; paint = {}; render(); }
       else if (what === 'back-choose') {
         mode = 'choose'; ticked = {};
-        if (replacing && mine.kind === 'narrow') mine.slots.forEach(function (x) { ticked[keyOf(x)] = x.s; });
+        if (replacing && mine.kind === 'narrow') aheadOf(st, mine.slots).forEach(function (x) { ticked[keyOf(x)] = x.s; });
         render();
       }
       else if (what === 'restart') { mode = 'offer'; paint = {}; render(); }
