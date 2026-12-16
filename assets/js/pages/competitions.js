@@ -1,8 +1,9 @@
 /**
  * competitions.html (club admin): the club's competitions against its competition limit.
- * List view: create, archive or bring back. Manage view (?comp=): edit, groups (leagues),
- * who plays (group per player, or tick and seed for a knockout), generate or delete fixtures,
- * delete the competition. A league can have knockout stages: knockouts linked to it
+ * List view: create, archive or bring back. Manage view (?comp=), in tabs (&tab=, feedback-2026-12-16
+ * item 3): General (summary, notes, a league's knockout stages), Players (groups, and who plays: group
+ * per player, or tick and seed for a knockout), Fixtures (generate or delete them). Edit, Archive and
+ * Delete stay above the tabs. A league can have knockout stages: knockouts linked to it
  * (parentCompId), added from its manage view or linked in a knockout's edit dialog.
  */
 var CompetitionsPage = (function () {
@@ -93,6 +94,7 @@ var CompetitionsPage = (function () {
   function showList() {
     current = null;
     League.setCompInQuery('');
+    setTabInQuery('');
     document.getElementById('comp-manage-view').hidden = true;
     document.getElementById('comp-list-view').hidden = false;
     renderList();
@@ -205,7 +207,7 @@ var CompetitionsPage = (function () {
         return ApiClient.post('upsertCompetition', payload).then(function (res) {
           AccountSession.closeDialog();
           brief(isNew ? 'Competition created' : 'Saved');
-          return loadComps().then(function () { return showManage(res.competition.compId); });
+          return loadComps().then(function () { var id = res.competition.compId; return showManage(id, current && current.comp.compId === id ? tab : ''); });
         });
       }
     });
@@ -311,9 +313,12 @@ var CompetitionsPage = (function () {
     });
   }
 
-  function showManage(compId) {
+  /** tabId: the tab to open ('general' when left out, e.g. moving between a league and its stage). */
+  function showManage(compId, tabId) {
     return loadManage(compId).then(function () {
       League.setCompInQuery(compId);
+      tab = tabId || 'general';
+      setTabInQuery(tab);
       document.getElementById('comp-list-view').hidden = true;
       document.getElementById('comp-manage-view').hidden = false;
       renderManage();
@@ -462,9 +467,82 @@ var CompetitionsPage = (function () {
     });
   }
 
+  /* ---------- tabs (feedback-2026-12-16 item 3) ---------- */
+
+  var TABS = [
+    { id: 'general', label: 'General' },
+    { id: 'players', label: 'Players' },
+    { id: 'fixtures', label: 'Fixtures' }
+  ];
+  var tab = 'general';      // the manage view's open tab, kept in the address as &tab= (not for General)
+  var rosterDirty = false;  // roster ticks, groups or seeds changed and not saved yet
+
+  function tabFromQuery() {
+    var t = new URLSearchParams(window.location.search).get('tab') || '';
+    return TABS.some(function (x) { return x.id === t; }) ? t : 'general';
+  }
+
+  function setTabInQuery(t) {
+    var q = new URLSearchParams(window.location.search);
+    if (t && t !== 'general') q.set('tab', t);
+    else q.delete('tab');
+    var s = q.toString();
+    window.history.replaceState(null, '', window.location.pathname + (s ? '?' + s : '') + window.location.hash);
+  }
+
+  function tabsBar() {
+    return '<div class="comp-tabs" role="tablist" aria-label="Competition" data-help="comps.tabs">' + TABS.map(function (t) {
+      var on = t.id === tab;
+      return '<button type="button" class="comp-tab' + (on ? ' is-active' : '') + '" role="tab" id="comp-tab-' + t.id + '"' +
+        ' aria-selected="' + on + '" aria-controls="comp-panel-' + t.id + '" tabindex="' + (on ? '0' : '-1') + '"' +
+        ' data-tab="' + t.id + '" data-help="comps.tab' + t.label + '">' + esc(t.label) + '</button>';
+    }).join('') + '</div>';
+  }
+
+  function panel(id, html) {
+    return '<div class="comp-panel" role="tabpanel" id="comp-panel-' + id + '" aria-labelledby="comp-tab-' + id + '"' +
+      (id === tab ? '' : ' hidden') + '>' + html + '</div>';
+  }
+
+  /** Shows a tab. Panels stay in the page, so unsaved player ticks survive a switch. */
+  function showTab(t, focus) {
+    tab = t;
+    setTabInQuery(t);
+    var view = document.getElementById('comp-manage-view');
+    Array.prototype.forEach.call(view.querySelectorAll('.comp-tab'), function (b) {
+      var on = b.getAttribute('data-tab') === t;
+      b.classList.toggle('is-active', on);
+      b.setAttribute('aria-selected', String(on));
+      b.tabIndex = on ? 0 : -1;
+      if (on && focus) b.focus();
+    });
+    Array.prototype.forEach.call(view.querySelectorAll('.comp-panel'), function (p) {
+      p.hidden = p.id !== 'comp-panel-' + t;
+    });
+  }
+
+  function onTabKey(ev) {
+    var b = ev.target.closest && ev.target.closest('.comp-tab');
+    if (!b) return;
+    var i = TABS.map(function (x) { return x.id; }).indexOf(b.getAttribute('data-tab'));
+    var next = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? TABS.length - 1 : null;
+    if (next === null) return;
+    ev.preventDefault();
+    showTab(TABS[(next + TABS.length) % TABS.length].id, true);
+  }
+
+  function generalSection() {
+    var c = current.comp;
+    return '<p class="muted">' + esc(metaText(c)) + (c.startsOn ? ' · from ' + esc(Formatters.formatDate(c.startsOn)) : '') + (c.endsOn ? ' to ' + esc(Formatters.formatDate(c.endsOn)) : '') + '</p>' +
+      parentLine(c) +
+      (c.notes ? '<div class="small">' + Formatters.paragraphs(c.notes) + '</div>' : '') +
+      stagesSection();
+  }
+
   function renderManage() {
     var c = current.comp;
     var view = document.getElementById('comp-manage-view');
+    rosterDirty = false;
     view.innerHTML =
       '<p class="back-link"><a href="#" data-act="back" data-help="comps.back">&larr; All competitions</a></p>' +
       '<div class="page-head"><h1>' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h1>' +
@@ -473,10 +551,10 @@ var CompetitionsPage = (function () {
       '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
       '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +
       '</div></div>' +
-      '<p class="muted">' + esc(metaText(c)) + (c.startsOn ? ' · from ' + esc(Formatters.formatDate(c.startsOn)) : '') + (c.endsOn ? ' to ' + esc(Formatters.formatDate(c.endsOn)) : '') + '</p>' +
-      parentLine(c) +
-      (c.notes ? '<div class="small">' + Formatters.paragraphs(c.notes) + '</div>' : '') +
-      groupsSection() + playersSection() + fixturesSection() + stagesSection();
+      tabsBar() +
+      panel('general', generalSection()) +
+      panel('players', groupsSection() + playersSection()) +
+      panel('fixtures', fixturesSection());
   }
 
   /* ---------- manage actions ---------- */
@@ -594,12 +672,21 @@ var CompetitionsPage = (function () {
         .then(function (res) { brief(res.created + ' fixtures made', btn); return refreshManage(); })
         .catch(fail);
     };
-    if (!again) return run();
+    var go = function () {
+      if (!again) return run();
+      ConfirmDialog.show({
+        title: 'Generate the fixtures again?',
+        message: 'The ' + c.fixtureCount + ' fixtures there now are replaced, with any dates you set.',
+        confirmLabel: 'Generate again'
+      }).then(function (yes) { if (yes) run(); });
+    };
+    // The Players tab may have changes that aren't saved: the fixtures use the players as saved.
+    if (!rosterDirty) return go();
     ConfirmDialog.show({
-      title: 'Generate the fixtures again?',
-      message: 'The ' + c.fixtureCount + ' fixtures there now are replaced, with any dates you set.',
-      confirmLabel: 'Generate again'
-    }).then(function (yes) { if (yes) run(); });
+      title: 'Players not saved',
+      message: 'You changed who plays on the Players tab but didn\'t save it. The fixtures use the players as last saved, and making them reloads the page, so those changes are lost.',
+      confirmLabel: 'Make fixtures anyway'
+    }).then(function (yes) { if (yes) go(); });
   }
 
   function deleteFixtures(btn) {
@@ -668,6 +755,8 @@ var CompetitionsPage = (function () {
   }
 
   function onManageClick(ev) {
+    var tabBtn = ev.target.closest('.comp-tab');
+    if (tabBtn && current) { showTab(tabBtn.getAttribute('data-tab')); return; }
     var btn = ev.target.closest('[data-act]');
     if (!btn || !current) return;
     var act = btn.getAttribute('data-act');
@@ -698,7 +787,9 @@ var CompetitionsPage = (function () {
       });
       return;
     }
+    if (ev.target.classList.contains('js-seed')) { rosterDirty = true; return; }
     if (ev.target.classList.contains('js-in') || ev.target.classList.contains('js-group')) {
+      rosterDirty = true;
       var n = 0;
       Array.prototype.forEach.call(view.querySelectorAll('.roster__row'), function (row) {
         var t = row.querySelector('.js-in');
@@ -732,10 +823,11 @@ var CompetitionsPage = (function () {
         view.addEventListener('click', onManageClick);
         view.addEventListener('input', onManageInput);
         view.addEventListener('change', onManageInput);
+        view.addEventListener('keydown', onTabKey);
         return loadComps().then(function () {
           var wanted = League.compFromQuery();
           var c = wanted && find(wanted);
-          if (c && !c.archived) return showManage(c.compId);
+          if (c && !c.archived) return showManage(c.compId, tabFromQuery());
           showList();
         });
       }).catch(function (err) {

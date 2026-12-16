@@ -27,7 +27,7 @@ window.AlexHelpCatalog = {
     },
     competitions: {
       title: 'Competitions',
-      body: 'For club admins. Start leagues and knockouts, choose who plays, make the fixtures, and archive competitions that are over. Competitions that are not archived count against the club\'s limit.'
+      body: 'For club admins. Start leagues and knockouts, choose who plays, make the fixtures, and archive competitions that are over. Each competition opens in tabs: General, Players and Fixtures. Competitions that are not archived count against the club\'s limit.'
     },
     players: {
       title: 'Players',
@@ -222,6 +222,10 @@ window.AlexHelpCatalog = {
     'comps.manage': { title: 'Manage', body: 'Edit the competition, its groups and players, and make its fixtures.' },
     'comps.restore': { title: 'Bring back', body: 'Un-archive the competition. It counts against the limit again, so there must be room.' },
     'comps.back': { title: 'All competitions', body: 'Back to the list of competitions.' },
+    'comps.tabs': { title: 'Tabs', body: 'A competition is managed in three tabs: General, Players and Fixtures. The tab you are on stays in the address, so reloading or sharing the link opens it again.' },
+    'comps.tabGeneral': { title: 'General', body: 'The competition\'s summary, dates and notes, and for a league its knockout stage.' },
+    'comps.tabPlayers': { title: 'Players', body: 'Who plays: groups and players for a league, or who is in the draw with optional seeds for a knockout. Remember Save players; changes stay while you switch tabs.' },
+    'comps.tabFixtures': { title: 'Fixtures', body: 'Make the fixtures from the saved players, make them again, or delete them all.' },
     'comps.edit': { title: 'Edit', body: 'Change the name, format, game, match length, scoring, dates or notes.' },
     'comps.archive': { title: 'Archive', body: 'Put a finished competition away. Its results are kept, it leaves the club\'s pages, and it stops counting against the limit.' },
     'comps.delete': { title: 'Delete', body: 'Delete the competition with its fixtures. One with results asks you to type its name first.' },
