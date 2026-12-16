@@ -73,7 +73,7 @@ All except `ping` and `getClub` refuse unknown or suspended clubs.
 | `whoAmI` | signed in | → `account` (and slides the 90-day session) |
 | `signOut` | signed in | |
 | `redeemInvite` | signed in | `inviteCode`: join another club, gain a role, or become main admin |
-| `changePassword` | signed in | `currentPassword, newPassword` |
+| `changePassword` | signed in | `currentPassword, newPassword`; ends the account's other sessions (this one stays connected) |
 | `resetPassword` | anyone with a reset code | `handle, resetCode, newPassword` (revokes all sessions) |
 
 `account`: `{ id, handle, isAdmin, clubs[]: { clubId, clubName, clubStatus, playerId, playerName, role } }`.
