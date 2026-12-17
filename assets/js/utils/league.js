@@ -291,7 +291,11 @@ var League = (function () {
     var scoreCls = 'fx__score' + (played ? '' : ' fx__score--empty');
     // A bye keeps the v in its place, shown as an inactive button (nothing to enter).
     // opts.editTap (club admin, competition's Fixtures tab): the v or score opens the fixture's edit dialog instead.
-    var score = f.isBye
+    // On the Fixtures tab a bye's v opens the edit dialog too, where it can only be deleted (feedback 2026-12-17).
+    var score = f.isBye && opts.editTap
+      ? '<button type="button" class="' + scoreCls + ' fx__score--btn fx__score--bye" data-act="edit-fixture" data-help="fixtures.editBye"' +
+        ' aria-label="' + esc('Bye: ' + nameA + '. Delete this bye match') + '">v</button>'
+      : f.isBye
       ? '<button type="button" class="' + scoreCls + ' fx__score--btn fx__score--off" disabled aria-label="Bye: no match to play">v</button>'
       : opts.editTap
       ? '<button type="button" class="' + scoreCls + ' fx__score--btn" data-act="edit-fixture" data-help="fixtures.editTap"' +

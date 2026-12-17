@@ -139,11 +139,12 @@ var FixtureAdmin = (function () {
       var cur = roundDefault(key);
       var out = '';
       for (var n = 1; n <= 25; n += 2) {
-        out += '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + esc(League.bestOfText(n, comp.gameType)) +
-          (n === comp.bestOf ? ' (as the competition)' : '') + '</option>';
+        out += '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + n + '</option>';
       }
-      return '<label class="round__bestof' + (own ? ' is-own' : '') + '" data-help="fixtures.roundBestOf"><span class="visually-hidden">Best of for ' + esc(title) + '</span>' +
-        '<select class="field__input field__input--small js-round-bestof">' + out + '</select></label>';
+      return '<label class="round__bestof' + (own ? ' is-own' : '') + '" data-help="fixtures.roundBestOf"' +
+        ' title="' + esc(own ? 'Set for this round' : 'As the competition (best of ' + comp.bestOf + ')') + '">' +
+        '<span class="round__bestof-label" aria-hidden="true">Best of</span>' +
+        '<select class="round__bestof-select js-round-bestof" aria-label="' + esc('Best of for ' + title) + '">' + out + '</select></label>';
     }
 
     function setRoundBestOf(sel) {
@@ -202,9 +203,46 @@ var FixtureAdmin = (function () {
 
     /* ---------- add, edit, delete a fixture ---------- */
 
+    /** Delete a fixture after a danger confirm; shared by the dialogs. */
+    function confirmDeleteFixture(x, title, done) {
+      ConfirmDialog.show({ title: title, message: 'This can\'t be undone.', confirmLabel: 'Delete', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
+            .then(function () {
+              AccountSession.closeDialog();
+              BriefMessage.show(done, document.body, { durationMs: 1200 });
+              return changed();
+            })
+            .catch(function (err) { AccountSession.showDialogError(err.message); });
+        });
+    }
+
+    /** The Delete button for a fixture's dialog, or why there is none (feedback 2026-12-17). */
+    function deleteFooter(x, label) {
+      if (League.hasResult(x)) return '<p class="account-dialog__hint">It has a result, so it can\'t be deleted. Clear the result on the Fixtures page first.</p>';
+      return '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">' + esc(label) + '</button>';
+    }
+
+    /** A bye has nothing to edit: its dialog only deletes it (feedback 2026-12-17). */
+    function openByeDialog(f) {
+      var comp = data.competition;
+      var who = f.playerAName || f.playerBName || 'TBC';
+      var form = AccountSession.openDialog({
+        title: 'Bye',
+        body: '<p class="account-dialog__hint">' + esc(League.matchTitle(f, comp.competitionType)) + ': ' + esc(who) + ' has a bye and goes straight through.</p>' +
+          '<p class="account-dialog__hint">Deleting the bye takes ' + esc(who) + ' out of the place it gave them in the next round. Add match puts a match back in its place.</p>',
+        footer: '<button type="button" class="btn btn--small btn--danger js-fixture-delete" data-help="fixtures.deleteBye">Delete this bye</button>'
+      });
+      form.querySelector('.js-fixture-delete').addEventListener('click', function () {
+        confirmDeleteFixture(f, 'Delete this bye?', 'Bye deleted');
+      });
+    }
+
     function openFixtureDialog(f) {
       var comp = data.competition;
       var bracket = League.isBracket(comp);
+      if (f && (f.isBye || f.slotA === 'bye' || f.slotB === 'bye')) { openByeDialog(f); return; }
       loadRoster().then(function (players) {
         var isNew = !f;
         var groups = data.groups || [];
@@ -214,9 +252,9 @@ var FixtureAdmin = (function () {
         var body = '';
         if (bracket) {
           body += '<p class="account-dialog__hint">' + esc(League.matchTitle(x, comp.competitionType)) + ': ' + esc(x.playerAName || 'TBC') + ' v ' + esc(x.isBye ? 'Bye' : (x.playerBName || 'TBC')) +
-            '. The draw sets who plays; here you can set the date and the length of the match.</p>';
+            '. The draw sets who plays; here you can set the date' + (locked ? ' (it has a result, so its best of can\'t change).' : ' and the length of the match.') + '</p>';
         } else {
-          if (locked) body += '<p class="account-dialog__hint">This match has a result, so its players and week can\'t change. Clear the result first to change them.</p>';
+          if (locked) body += '<p class="account-dialog__hint">This match has a result, so its players, week and best of can\'t change. Clear the result first to change them.</p>';
           body += '<div class="field-row">' +
             (groups.length > 1
               ? '<label class="field"><span class="field__label">Group</span><select class="field__input" name="groupId" data-help="fixtures.fGroup"' + (locked ? ' disabled' : '') + '>' +
@@ -231,7 +269,7 @@ var FixtureAdmin = (function () {
         body += '<div class="field-row">' +
           '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
           '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
-          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
+          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf"' + (locked ? ' disabled title="It has a result, so its length can\'t change"' : '') + '>' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
           '</div>';
         if (locked) body += '<p class="account-dialog__hint">To change the result, use the score on the Fixtures page.</p>';
 
@@ -244,7 +282,7 @@ var FixtureAdmin = (function () {
         } else if (sched && sched.status === 'agreed') {
           body += '<p class="account-dialog__hint">The players agreed this date and time with Find a time.</p>';
         }
-        var footer = isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">Delete this fixture</button>';
+        var footer = isNew ? '' : deleteFooter(x, 'Delete this fixture');
         var form = AccountSession.openDialog({
           title: isNew ? 'Add fixture' : 'Edit fixture',
           body: body,
@@ -257,7 +295,7 @@ var FixtureAdmin = (function () {
               fixtureId: isNew ? '' : x.fixtureId,
               matchDate: el.matchDate.value,
               matchTime: el.matchDate.value ? el.matchTime.value : '',
-              bestOf: Number(el.bestOf.value),
+              bestOf: locked ? x.bestOf : Number(el.bestOf.value),
               roundName: x.roundName || ''
             };
             if (bracket || locked) {
@@ -342,25 +380,7 @@ var FixtureAdmin = (function () {
           });
         }
         var del = form.querySelector('.js-fixture-delete');
-        if (del) {
-          del.addEventListener('click', function () {
-            ConfirmDialog.show({
-              title: 'Delete this fixture?',
-              message: (League.hasResult(x) ? 'Its result goes too. ' : '') + 'This can\'t be undone.',
-              confirmLabel: 'Delete',
-              danger: true
-            }).then(function (yes) {
-              if (!yes) return;
-              WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
-                .then(function () {
-                  AccountSession.closeDialog();
-                  BriefMessage.show('Fixture deleted', document.body, { durationMs: 1200 });
-                  return changed();
-                })
-                .catch(function (err) { AccountSession.showDialogError(err.message); });
-            });
-          });
-        }
+        if (del) del.addEventListener('click', function () { confirmDeleteFixture(x, 'Delete this fixture?', 'Fixture deleted'); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });
@@ -617,27 +637,27 @@ var FixtureAdmin = (function () {
         var locked = !isNew && League.hasResult(f);
         var body =
           '<p class="account-dialog__hint">A match outside the main draw, such as a third-place match. Each side is a player, or the winner or loser of a match in the draw, filled in when that match is played.</p>' +
-          (locked ? '<p class="account-dialog__hint">This match has a result, so its players can\'t change. Clear the result first.</p>' : '') +
+          (locked ? '<p class="account-dialog__hint">This match has a result, so its players and best of can\'t change. Clear the result first.</p>' : '') +
           '<label class="field"><span class="field__label">Name</span><input class="field__input" name="roundName" maxlength="60" value="' + esc(x.roundName || '') + '" placeholder="e.g. Third place" required data-help="fixtures.pName"></label>' +
           '<div class="field-row">' +
           '<label class="field"><span class="field__label">Side 1</span><select class="field__input" name="sideA" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotA, x.playerAId)) + '</select></label>' +
           '<label class="field"><span class="field__label">Side 2</span><select class="field__input" name="sideB" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotB, x.playerBId)) + '</select></label>' +
           '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
           '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
-          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
+          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf"' + (locked ? ' disabled title="It has a result, so its length can\'t change"' : '') + '>' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
           '</div>';
         var form = AccountSession.openDialog({
           title: isNew ? 'Add playoff match' : 'Edit playoff match',
           className: 'account-dialog__card--wide',
           body: body,
           submitLabel: isNew ? 'Add' : 'Save',
-          footer: isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">Delete this match</button>',
+          footer: isNew ? '' : deleteFooter(x, 'Delete this match'),
           onSubmit: function (fm) {
             var el = fm.elements;
             var name = el.roundName.value.trim();
             if (!name) throw new Error('Give the match a name, such as Third place.');
             var payload = { compId: comp.compId, fixtureId: isNew ? '' : x.fixtureId, roundLabel: x.roundLabel, roundName: name,
-              matchDate: el.matchDate.value, matchTime: el.matchDate.value ? el.matchTime.value : '', bestOf: Number(el.bestOf.value) };
+              matchDate: el.matchDate.value, matchTime: el.matchDate.value ? el.matchTime.value : '', bestOf: locked ? x.bestOf : Number(el.bestOf.value) };
             if (locked) {
               payload.playerAId = x.playerAId || ''; payload.slotA = x.slotA || '';
               payload.playerBId = x.playerBId || ''; payload.slotB = x.slotB || '';
@@ -659,17 +679,7 @@ var FixtureAdmin = (function () {
           }
         });
         var del = form.querySelector('.js-fixture-delete');
-        if (del) {
-          del.addEventListener('click', function () {
-            ConfirmDialog.show({ title: 'Delete this playoff?', message: (League.hasResult(x) ? 'Its result goes too. ' : '') + 'This can\'t be undone.', confirmLabel: 'Delete', danger: true })
-              .then(function (yes) {
-                if (!yes) return;
-                WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
-                  .then(function () { AccountSession.closeDialog(); BriefMessage.show('Playoff deleted', document.body, { durationMs: 1200 }); return changed(); })
-                  .catch(function (err) { AccountSession.showDialogError(err.message); });
-              });
-          });
-        }
+        if (del) del.addEventListener('click', function () { confirmDeleteFixture(x, 'Delete this playoff?', 'Playoff deleted'); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });

@@ -23,7 +23,6 @@ import {
   parseBestOf,
   str,
 } from "./db.ts";
-import { SLIP_BUCKET, remove } from "./storage.ts";
 
 export const KO_GROUP_ID = "ko";
 const GROUP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
@@ -244,7 +243,10 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     starts_on: optDate(data.startsOn, "Start date"),
     ends_on: optDate(data.endsOn, "End date"),
     is_current: data.isCurrent === undefined ? true : bool(data.isCurrent),
-    display_order: intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
+    // Left out, the order is kept (it is set with moveCompetition, the arrows on Competitions).
+    display_order: data.displayOrder === undefined
+      ? prior?.display_order ?? 0
+      : intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
     notes: optText(data.notes, 4000),
   };
   if (type === "league" && fields.points_per_win === 0 && fields.points_per_frame === 0) {
@@ -280,6 +282,37 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
   return { success: true, created: true, competition: compOut(comp) };
 }
 
+/**
+ * Move a competition up or down the club's list (feedback 2026-12-17): data { compId, direction: 'up'|'down' }.
+ * The list is ordered archived last, current first, then display_order, so a competition moves
+ * within its own block (current, not current). The block is then numbered 1, 2, 3... afresh.
+ */
+export async function moveCompetition(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const dir = str(data.direction);
+  if (dir !== "up" && dir !== "down") throw new ApiError("direction must be up or down");
+  if (comp.archived_at) throw new ApiError("An archived competition has no place on the lists.", 409);
+  const rows = await sql<{ competition_id: string; display_order: number }[]>`
+    select competition_id, display_order from alex.competitions
+     where club_id = ${clubId} and archived_at is null and is_current = ${comp.is_current}
+     order by display_order, starts_on desc nulls last, created_at desc
+  `;
+  const ids = rows.map((r) => r.competition_id);
+  const i = ids.indexOf(comp.competition_id);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return { success: true, moved: false };
+  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  const was = new Map(rows.map((r) => [r.competition_id, r.display_order]));
+  await sql.begin(async (tx) => {
+    for (let k = 0; k < ids.length; k++) {
+      if (was.get(ids[k]!) === k + 1) continue;
+      await tx`update alex.competitions set display_order = ${k + 1}, updated_at = now() where competition_id = ${ids[k]!}`;
+    }
+  });
+  return { success: true, moved: true };
+}
+
 /** Archive (frees a slot under the club's competition limit) or bring back. */
 export async function setCompetitionArchived(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
@@ -299,22 +332,20 @@ export async function setCompetitionArchived(sql: Sql, actor: Actor | null, club
 export async function deleteCompetition(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
-  const played = await sql`
-    select 1 from alex.fixtures where competition_id = ${comp.competition_id} and score_a is not null limit 1
+  // Only an empty competition can be deleted: its fixtures, then its players, go first
+  // (feedback 2026-12-17). Fixtures with results can't be deleted, so neither can it.
+  const used = await sql<{ fixtures: number; players: number }[]>`
+    select
+      (select count(*)::int from alex.fixtures where competition_id = ${comp.competition_id}) as fixtures,
+      (select count(*)::int from alex.competition_players where competition_id = ${comp.competition_id}) as players
   `;
-  if (played.length && str(data.confirm) !== comp.name) {
-    throw new ApiError("This competition has results. Type its name to confirm deleting it.", 409, "CONFIRM_REQUIRED");
+  const u = used[0]!;
+  if (u.fixtures || u.players) {
+    const what = [u.fixtures ? `${u.fixtures} fixture${u.fixtures === 1 ? "" : "s"}` : "", u.players ? `${u.players} player${u.players === 1 ? "" : "s"}` : ""]
+      .filter(Boolean).join(" and ");
+    throw new ApiError(`${comp.name} still has ${what}. Delete its fixtures and take its players out first, or archive it to keep its results.`, 409, "NOT_EMPTY");
   }
-  const slips = await sql<{ fixture_id: string; result_slip_path: string | null }[]>`
-    select fixture_id, result_slip_path from alex.fixtures where competition_id = ${comp.competition_id}
-  `;
   await sql`delete from alex.competitions where competition_id = ${comp.competition_id}`;
-  const paths: string[] = [];
-  for (const s of slips) {
-    if (s.result_slip_path) paths.push(s.result_slip_path);
-    paths.push(`${clubId}/fixtures/${s.fixture_id}/pending.jpg`);
-  }
-  await remove(SLIP_BUCKET, paths).catch(() => {});
   return { success: true };
 }
 
