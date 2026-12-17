@@ -243,7 +243,10 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     starts_on: optDate(data.startsOn, "Start date"),
     ends_on: optDate(data.endsOn, "End date"),
     is_current: data.isCurrent === undefined ? true : bool(data.isCurrent),
-    display_order: intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
+    // Left out, the order is kept (it is set with moveCompetition, the arrows on Competitions).
+    display_order: data.displayOrder === undefined
+      ? prior?.display_order ?? 0
+      : intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
     notes: optText(data.notes, 4000),
   };
   if (type === "league" && fields.points_per_win === 0 && fields.points_per_frame === 0) {
@@ -277,6 +280,37 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     `;
   }
   return { success: true, created: true, competition: compOut(comp) };
+}
+
+/**
+ * Move a competition up or down the club's list (feedback 2026-12-17): data { compId, direction: 'up'|'down' }.
+ * The list is ordered archived last, current first, then display_order, so a competition moves
+ * within its own block (current, not current). The block is then numbered 1, 2, 3... afresh.
+ */
+export async function moveCompetition(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const dir = str(data.direction);
+  if (dir !== "up" && dir !== "down") throw new ApiError("direction must be up or down");
+  if (comp.archived_at) throw new ApiError("An archived competition has no place on the lists.", 409);
+  const rows = await sql<{ competition_id: string; display_order: number }[]>`
+    select competition_id, display_order from alex.competitions
+     where club_id = ${clubId} and archived_at is null and is_current = ${comp.is_current}
+     order by display_order, starts_on desc nulls last, created_at desc
+  `;
+  const ids = rows.map((r) => r.competition_id);
+  const i = ids.indexOf(comp.competition_id);
+  const j = dir === "up" ? i - 1 : i + 1;
+  if (i < 0 || j < 0 || j >= ids.length) return { success: true, moved: false };
+  [ids[i], ids[j]] = [ids[j]!, ids[i]!];
+  const was = new Map(rows.map((r) => [r.competition_id, r.display_order]));
+  await sql.begin(async (tx) => {
+    for (let k = 0; k < ids.length; k++) {
+      if (was.get(ids[k]!) === k + 1) continue;
+      await tx`update alex.competitions set display_order = ${k + 1}, updated_at = now() where competition_id = ${ids[k]!}`;
+    }
+  });
+  return { success: true, moved: true };
 }
 
 /** Archive (frees a slot under the club's competition limit) or bring back. */

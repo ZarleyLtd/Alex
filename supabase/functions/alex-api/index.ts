@@ -96,6 +96,7 @@ const CLUB_POST: Record<string, ClubHandler> = {
   upsertCompetition: (c) => comps.upsertCompetition(c.sql, c.actor, c.clubId, c.data),
   setCompetitionArchived: (c) => comps.setCompetitionArchived(c.sql, c.actor, c.clubId, c.data),
   deleteCompetition: (c) => comps.deleteCompetition(c.sql, c.actor, c.clubId, c.data),
+  moveCompetition: (c) => comps.moveCompetition(c.sql, c.actor, c.clubId, c.data),
   upsertCompetitionGroup: (c) => comps.upsertCompetitionGroup(c.sql, c.actor, c.clubId, c.data),
   deleteCompetitionGroup: (c) => comps.deleteCompetitionGroup(c.sql, c.actor, c.clubId, c.data),
   setCompetitionPlayer: (c) => comps.setCompetitionPlayer(c.sql, c.actor, c.clubId, c.data),

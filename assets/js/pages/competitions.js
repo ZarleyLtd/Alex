@@ -69,7 +69,12 @@ var CompetitionsPage = (function () {
       box.innerHTML = '<p class="muted">No competitions yet. Use <strong>New competition</strong> to start one.</p>';
       return;
     }
-    box.innerHTML = list.length ? '<ul class="admin-rows">' + list.map(function (c) {
+    // Up and Down move a competition within its block of the list: current ones, then the rest
+    // (the lists elsewhere show current competitions first too). Archived ones don't move.
+    var block = function (c) { return c.archived ? 'a' : c.isCurrent ? 'c' : 'n'; };
+    box.innerHTML = list.length ? '<ul class="admin-rows">' + list.map(function (c, i) {
+      var canUp = !c.archived && i > 0 && block(list[i - 1]) === block(c);
+      var canDown = !c.archived && i < list.length - 1 && block(list[i + 1]) === block(c);
       var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
       var progress = c.fixtureCount ? c.playedCount + ' of ' + total + ' matches played' : 'no fixtures yet';
       return '<li class="admin-row' + (c.archived ? ' is-retired' : '') + '" data-comp="' + esc(c.compId) + '">' +
@@ -77,12 +82,29 @@ var CompetitionsPage = (function () {
         (c.archived ? ' <span class="badge badge--suspended">Archived</span>' : c.isCurrent ? ' <span class="badge">Current</span>' : '') +
         '<span class="admin-row__meta">' + esc(metaText(c)) + '</span>' +
         '<span class="admin-row__meta">' + c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') + ' · ' + esc(progress) + '</span>' +
-        '</div><div class="admin-row__actions">' +
+        '</div><div class="admin-row__actions admin-row__actions--stack">' +
         (c.archived
           ? '<button type="button" class="btn btn--small" data-act="restore" data-help="comps.restore">Bring back</button>'
-          : '<button type="button" class="btn btn--small btn--primary" data-act="manage" data-help="comps.manage">Manage</button>') +
+          : '<button type="button" class="btn btn--small btn--primary" data-act="manage" data-help="comps.manage">Manage</button>' +
+            '<span class="comp-move">' +
+            '<button type="button" class="btn btn--small" data-act="move-up" data-help="comps.moveUp" aria-label="' + esc('Move ' + c.name + ' up') + '"' + (canUp ? '' : ' disabled') + '>&#9650;</button>' +
+            '<button type="button" class="btn btn--small" data-act="move-down" data-help="comps.moveDown" aria-label="' + esc('Move ' + c.name + ' down') + '"' + (canDown ? '' : ' disabled') + '>&#9660;</button>' +
+            '</span>') +
         '</div></li>';
     }).join('') + '</ul>' : '<p class="muted">Every competition is archived. Tick <strong>Show archived</strong> to see them.</p>';
+  }
+
+  /** Up or Down on the list: the new order is what Home, Standings and the other lists use. */
+  function moveComp(c, direction, btn) {
+    Array.prototype.forEach.call(document.querySelectorAll('#comp-list .comp-move button'), function (b) { b.disabled = true; });
+    ApiClient.post('moveCompetition', { compId: c.compId, direction: direction })
+      .then(loadComps)
+      .catch(fail)
+      .then(function () {
+        renderList();
+        var again = document.querySelector('#comp-list [data-comp="' + c.compId + '"] [data-act="move-' + direction + '"]');
+        if (again && !again.disabled) again.focus();
+      });
   }
 
   function loadComps() {
@@ -122,16 +144,15 @@ var CompetitionsPage = (function () {
    */
   function compFieldsHtml(x, c) {
     var hasFixtures = !!c && c.fixtureCount > 0;
-    return '<div class="field-row">' +
-      '<label class="field"><span class="field__label">Format</span><select class="field__input" name="competitionType" data-help="comps.type"' + (hasFixtures ? ' disabled' : '') + '>' +
+    return '<label class="field"><span class="field__label">Format</span><select class="field__input" name="competitionType" data-help="comps.type"' + (hasFixtures ? ' disabled' : '') + '>' +
       options({ league: 'League', knockout: 'Knockout', 'double-eliminator': 'Double elimination' }, x.competitionType) + '</select>' +
       (hasFixtures ? '<span class="field__hint">Delete the fixtures to change the format.</span>' : '') + '</label>' +
+      // Game and Best of share a row; Best of is only as wide as its label (feedback 2026-12-17).
+      '<div class="field-row field-row--game">' +
       '<label class="field"><span class="field__label">Game</span><select class="field__input" name="gameType" data-help="comps.game">' + options(Formatters.GAME_LABELS, x.gameType) + '</select></label>' +
-      '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="comps.bestOf">' + bestOfOptions(x.bestOf) + '</select>' +
-      '<span class="field__hint">Frames (racks in pool) per match. Rounds and single matches can differ on the Fixtures tab.</span></label>' +
-      '<label class="field"><span class="field__label">Order on lists</span><input class="field__input" name="displayOrder" type="number" min="-1000" max="1000" step="1" value="' + esc(x.displayOrder) + '" data-help="comps.order">' +
-      '<span class="field__hint">Lower numbers come first.</span></label>' +
+      '<label class="field field--bestof"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="comps.bestOf">' + bestOfOptions(x.bestOf) + '</select></label>' +
       '</div>' +
+      '<p class="field__hint field-row__hint">Best of: frames (racks in pool) per match. Rounds and single matches can differ on the Fixtures tab.</p>' +
       '<div class="field-row js-scoring">' +
       '<label class="field"><span class="field__label">Points for a win</span><input class="field__input" name="pointsPerWin" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerWin) + '" data-help="comps.pointsPerWin"></label>' +
       '<label class="field"><span class="field__label">Points per frame won</span><input class="field__input" name="pointsPerFrame" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerFrame) + '" data-help="comps.pointsPerFrame"></label>' +
@@ -140,7 +161,7 @@ var CompetitionsPage = (function () {
       leagueOptions(c ? c.compId : '', x.parentCompId || '') + '</select>' +
       '<span class="field__hint">A league this knockout follows on from. It then shows with the league on Home, Standings and Fixtures.</span></label>' +
       '<p class="field__hint js-scoring">2 and 0 scores wins only; 0 and 1 scores a point for every frame won. Ties are split by frame difference, then the results between the tied players.</p>' +
-      '<div class="field-row">' +
+      '<div class="field-row field-row--pair">' +
       '<label class="field"><span class="field__label">Starts</span><input class="field__input" type="date" name="startsOn" value="' + esc(x.startsOn) + '" data-help="comps.dates"></label>' +
       '<label class="field"><span class="field__label">Ends</span><input class="field__input" type="date" name="endsOn" value="' + esc(x.endsOn) + '" data-help="comps.dates"></label>' +
       '</div>' +
@@ -178,7 +199,6 @@ var CompetitionsPage = (function () {
       isCurrent: el.isCurrent.checked,
       useHandicaps: el.useHandicaps.checked,
       showSitOuts: el.showSitOuts.checked,
-      displayOrder: el.displayOrder.value || 0,
       notes: el.notes.value,
       entryFee: fee,
       minTopBreak: minBreak,
@@ -191,7 +211,7 @@ var CompetitionsPage = (function () {
     return {
       compId: c.compId, name: name, competitionType: c.competitionType, gameType: c.gameType, bestOf: c.bestOf,
       pointsPerWin: c.pointsPerWin, pointsPerFrame: c.pointsPerFrame, startsOn: c.startsOn, endsOn: c.endsOn,
-      isCurrent: c.isCurrent, useHandicaps: c.useHandicaps, showSitOuts: c.showSitOuts, displayOrder: c.displayOrder,
+      isCurrent: c.isCurrent, useHandicaps: c.useHandicaps, showSitOuts: c.showSitOuts,
       notes: c.notes   // entry fee, smallest break and league link are left out: the server keeps them
     };
   }
@@ -223,7 +243,7 @@ var CompetitionsPage = (function () {
     }
     var x = {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
-      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: '',
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, notes: '',
       parentCompId: '', minTopBreak: 0, entryFee: null
     };
     if (preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
@@ -986,6 +1006,8 @@ var CompetitionsPage = (function () {
           var c = find(btn.closest('[data-comp]').getAttribute('data-comp'));
           if (!c) return;
           if (btn.getAttribute('data-act') === 'manage') showManage(c.compId);
+          else if (btn.getAttribute('data-act') === 'move-up') moveComp(c, 'up', btn);
+          else if (btn.getAttribute('data-act') === 'move-down') moveComp(c, 'down', btn);
           else if (btn.getAttribute('data-act') === 'restore') setArchived(c, false);
         });
         var view = document.getElementById('comp-manage-view');
