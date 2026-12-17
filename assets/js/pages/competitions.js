@@ -728,7 +728,7 @@ var CompetitionsPage = (function () {
     view.innerHTML =
       '<p class="back-link"><a href="#" data-act="back" data-help="comps.back">&larr; All competitions</a></p>' +
       '<div class="page-head"><h1 class="js-comp-title">' + titleHtml(c) + '</h1>' +
-      '<div class="page-head__actions">' +
+      '<div class="page-head__actions page-head__actions--manage">' +
       '<button type="button" class="btn btn--small" data-act="edit" data-help="comps.edit">Edit</button>' +
       '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
       '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +

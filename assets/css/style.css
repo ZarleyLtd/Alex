@@ -463,6 +463,9 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 
 .is-full { color: var(--red); }
 .page-head__actions, .btn-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+/* A competition's manage view: Edit, Archive, Delete after the name; Save at the right edge of the page. */
+.page-head__actions--manage { flex: 1 1 auto; }
+.page-head__actions--manage .js-save-all { margin-left: auto; min-width: 5.5rem; }
 .btn-row { margin: 10px 0 0; }
 .back-link { margin: 0 0 10px; font-size: 0.92rem; }
 .comp-select { min-width: min(320px, 100%); }
