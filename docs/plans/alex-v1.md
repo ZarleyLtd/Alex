@@ -48,7 +48,7 @@ See `supabase/migrations/`. Every row has `club_id`; composite foreign keys keep
 ## After v1 (owner's requests, 2026-12-07)
 
 - Result dialog: score set with rack buttons (reds for snooker, pool balls for pool) instead of typing; slightly larger names.
-- Fixtures: tap the v (list) or a name (draw) to enter a result; the Result, Change and Edit buttons are gone. Adding, editing and deleting fixtures moved to a club-admin page, `manage-fixtures.html`.
+- Fixtures: tap the v (list) or a name (draw) to enter a result; the Result, Change and Edit buttons are gone. Adding, editing and deleting fixtures moved to a club-admin page, `manage-fixtures.html` (since feedback-2026-12-16 item 4, the competition's Fixtures tab on `competitions.html`).
 - Draw view: connector lines run from each match to the name it feeds in the next round (ierne-snooker style).
 - **Handicaps per game type** (2026-12-07): migration `alex_handicaps_per_game` adds `game_type`, `reason` and `set_by` to `alex.handicaps` (one per player, game type and date). A handicapped competition uses its own game's handicaps. The Handicaps page has a game picker and shows the history with reasons to everyone.
 - Double elimination: no bye matches on the losers side (a player without an opponent goes straight through). Fixtures list: no dates; byes keep an inactive v. Dates read like 7 Dec 2026 on every device. Clearing a result clears its date.

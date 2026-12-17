@@ -1,7 +1,7 @@
 // Service worker: precaches the app shell, then network-first for same-origin GETs with the
 // cache as the offline fallback. API calls (another origin) are never cached.
 // Bump CACHE whenever SHELL or a precached file changes.
-var CACHE = 'alex-shell-v48';
+var CACHE = 'alex-shell-v49';
 var SHELL = [
   './',
   './approvals.html',
@@ -62,7 +62,6 @@ var SHELL = [
   './assets/js/pages/fixtures.js',
   './assets/js/pages/handicaps.js',
   './assets/js/pages/home.js',
-  './assets/js/pages/manage-fixtures.js',
   './assets/js/pages/master-accounts.js',
   './assets/js/pages/master-clubs.js',
   './assets/js/pages/player.js',
@@ -81,6 +80,7 @@ var SHELL = [
   './assets/js/utils/hero-library.js',
   './assets/js/utils/image-compress.js',
   './assets/js/utils/league.js',
+  './assets/js/components/fixture-admin.js',
   './assets/js/utils/preserve-club-param.js',
   './assets/js/utils/require-club.js',
   './assets/js/utils/working-indicator.js'
