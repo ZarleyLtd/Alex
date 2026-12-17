@@ -3,7 +3,8 @@
  * (feedback-2026-12-16 item 4; this replaces the Manage fixtures page). Every match grouped by
  * round; tapping a match's v (or score) opens its edit dialog: date, time, best of, and for a
  * league the week and players; delete; Stop arranging for Find a time. Add a league fixture by
- * hand, and add or edit playoff matches (CP-n) in a knockout or double elimination. For a draw, a
+ * hand (players with no match that week first), put back a draw match the draw waits on (Add match,
+ * feedback-2026-12-16 item 6), and add or edit playoff matches (CP-n) in a knockout or double elimination. For a draw, a
  * notice says when it doesn't add up with the players ticked for it (drawProblems). Results are
  * entered on Fixtures, not here.
  *
@@ -70,12 +71,15 @@ var FixtureAdmin = (function () {
     var dismissedCheck = ''; // the draw-check text the admin dismissed; shown again when it changes
 
     root.innerHTML =
-      '<div class="fx-admin__bar"><button type="button" class="btn btn--small btn--primary js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
+      '<div class="fx-admin__bar">' +
+      '<button type="button" class="btn btn--small btn--primary js-fx-add-draw" hidden data-help="fixtures.addDraw">Add match</button>' +
+      '<button type="button" class="btn btn--small btn--primary js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
       '<div class="notice notice--warn draw-check js-draw-check" hidden data-help="fixtures.drawCheck">' +
       '<p class="draw-check__text"></p>' +
       '<button type="button" class="btn btn--small btn--quiet js-draw-dismiss" data-help="fixtures.drawCheckDismiss">Dismiss</button></div>' +
       '<div class="js-fx-list"><p class="muted">Loading&hellip;</p></div>';
     var addBtn = root.querySelector('.js-fx-add');
+    var addDrawBtn = root.querySelector('.js-fx-add-draw');
     var checkBox = root.querySelector('.js-draw-check');
     var list = root.querySelector('.js-fx-list');
 
@@ -93,6 +97,9 @@ var FixtureAdmin = (function () {
       addBtn.hidden = bracket && !all.length;
       addBtn.textContent = bracket ? 'Add playoff match' : 'Add fixture';
       addBtn.setAttribute('data-help', bracket ? 'fixtures.addPlayoff' : 'fixtures.add');
+      addBtn.classList.toggle('btn--primary', !bracket);
+      // A draw with empty places (a deleted match): put one back (feedback-2026-12-16 item 6).
+      addDrawBtn.hidden = !bracket || !emptyPlaces().length;
       if (!all.length) { list.innerHTML = ''; return; }
       var groupNames = {};
       (data.groups || []).forEach(function (g) { groupNames[g.groupId] = g.name; });
@@ -227,14 +234,38 @@ var FixtureAdmin = (function () {
         });
 
         if (!bracket) {
+          // Players with no match in the week typed in come first (feedback-2026-12-16 item 6). No byes in a league.
           var fillPlayers = function () {
             var gid = form.elements.groupId ? form.elements.groupId.value : x.groupId;
+            var week = form.elements.roundLabel.value.trim();
+            var selA = form.elements.playerAId.value || x.playerAId;
+            var selB = form.elements.playerBId.value || x.playerBId;
             var list = groupPlayers(gid);
-            form.elements.playerAId.innerHTML = playerOptions(list, x.playerAId);
-            form.elements.playerBId.innerHTML = playerOptions(list, x.playerBId);   // no byes in a league
+            var html;
+            if (week) {
+              var busy = {};
+              (data.fixtures || []).forEach(function (o) {
+                if (o.fixtureId === x.fixtureId || o.roundLabel !== week || o.groupId !== gid) return;
+                if (o.playerAId) busy[o.playerAId] = true;
+                if (o.playerBId) busy[o.playerBId] = true;
+              });
+              var free = list.filter(function (p) { return !busy[p.playerId]; });
+              var taken = list.filter(function (p) { return busy[p.playerId]; });
+              var label = /^\d+$/.test(week) ? 'week ' + week : week;
+              html = function (sel) {
+                return '<option value="">Choose…</option>' +
+                  (free.length ? '<optgroup label="' + esc('No match in ' + label) + '">' + playerOptions(free, sel).replace(/^<option value="">Choose…<\/option>/, '') + '</optgroup>' : '') +
+                  (taken.length ? '<optgroup label="' + esc('Already playing in ' + label) + '">' + playerOptions(taken, sel).replace(/^<option value="">Choose…<\/option>/, '') + '</optgroup>' : '');
+              };
+            } else {
+              html = function (sel) { return playerOptions(list, sel); };
+            }
+            form.elements.playerAId.innerHTML = html(selA);
+            form.elements.playerBId.innerHTML = html(selB);
           };
           fillPlayers();
           if (form.elements.groupId) form.elements.groupId.addEventListener('change', fillPlayers);
+          form.elements.roundLabel.addEventListener('change', fillPlayers);
         }
         var stop = form.querySelector('.js-find-cancel');
         if (stop) {
@@ -367,6 +398,116 @@ var FixtureAdmin = (function () {
       });
     }
 
+    /* ---------- a draw's empty places (feedback-2026-12-16 item 6) ---------- */
+
+    /**
+     * Matches the draw waits on that don't exist (a later match says "Winner of W1-2" or "Loser of
+     * W1-2" but there is no W1-2), in draw order: [{ code, feeds, loserFeeds: [labels], loserNeeded }].
+     */
+    function emptyPlaces() {
+      var all = data.fixtures || [];
+      var have = {};
+      all.forEach(function (f) { have[f.roundLabel] = true; });
+      var by = {};
+      all.forEach(function (f) {
+        [f.slotA, f.slotB].forEach(function (s) {
+          var m = String(s || '').match(/^(wo|lo):(.+)$/);
+          if (!m || have[m[2]]) return;
+          var p = by[m[2]] || (by[m[2]] = { code: m[2], feeds: [], loserFeeds: [], loserNeeded: false });
+          p.feeds.push(f.roundLabel);
+          if (m[1] === 'lo') { p.loserNeeded = true; p.loserFeeds.push(f.roundLabel); }
+        });
+      });
+      var type = data.competition.competitionType;
+      return Object.keys(by).map(function (k) { return by[k]; }).sort(function (a, b) {
+        var ra = League.roundOf({ roundLabel: a.code, stage: 'knockout' }, type);
+        var rb = League.roundOf({ roundLabel: b.code, stage: 'knockout' }, type);
+        return ra.order - rb.order || (a.code < b.code ? -1 : 1);
+      });
+    }
+
+    /** Players ticked for the draw who are in no match. */
+    function playersInNoMatch(players) {
+      var seen = {};
+      (data.fixtures || []).forEach(function (f) {
+        if (f.playerAId) seen[f.playerAId] = true;
+        if (f.playerBId) seen[f.playerBId] = true;
+      });
+      return players.filter(function (p) { return !seen[p.playerId]; });
+    }
+
+    function openDrawMatch() {
+      var comp = data.competition;
+      var type = comp.competitionType;
+      loadRoster().then(function (players) {
+        var places = emptyPlaces();
+        if (!places.length) { BriefMessage.show('The draw has no empty places.', addDrawBtn, { durationMs: 2000 }); return; }
+        var free = playersInNoMatch(players);
+        var freeIds = {};
+        free.forEach(function (p) { freeIds[p.playerId] = true; });
+        var placeText = function (p) {
+          return League.matchTitle({ roundLabel: p.code, stage: 'knockout', compId: comp.compId }, type) + ' (' + p.code + ')';
+        };
+        var sideSelect = function (name, withBye) {
+          var opts = sideOptions(players.filter(function (p) { return !freeIds[p.playerId]; }), '')
+            .replace('<option value="">Choose…</option>', '');
+          return '<select class="field__input" name="' + name + '" data-help="fixtures.dSide"><option value="">Choose…</option>' +
+            (free.length ? '<optgroup label="Not in a match yet">' + free.map(function (p) {
+              return '<option value="p:' + esc(p.playerId) + '">' + esc(p.playerName) + '</option>';
+            }).join('') + '</optgroup>' : '') +
+            (withBye ? '<option value="bye">Bye</option>' : '') + opts + '</select>';
+        };
+        var body =
+          '<p class="account-dialog__hint">A place in the draw that later matches wait on but which has no match, for example after one was deleted. Players ticked for the draw but in no match are listed first.</p>' +
+          '<label class="field"><span class="field__label">Place in the draw</span><select class="field__input" name="code" data-help="fixtures.dPlace">' +
+          places.map(function (p) { return '<option value="' + esc(p.code) + '">' + esc(placeText(p)) + '</option>'; }).join('') + '</select>' +
+          '<span class="field__hint js-place-hint"></span></label>' +
+          '<div class="field-row">' +
+          '<label class="field"><span class="field__label">Player</span>' + sideSelect('sideA', false) + '</label>' +
+          '<label class="field"><span class="field__label">Opponent</span>' + sideSelect('sideB', true) + '</label>' +
+          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(comp.bestOf) + '</select></label>' +
+          '</div>';
+        var form = AccountSession.openDialog({
+          title: 'Add match to the draw',
+          className: 'account-dialog__card--wide',
+          body: body,
+          submitLabel: 'Add',
+          onSubmit: function (fm) {
+            var el = fm.elements;
+            var place = places.filter(function (p) { return p.code === el.code.value; })[0];
+            var a = el.sideA.value;
+            var b = el.sideB.value;
+            if (!place) throw new Error('Choose a place in the draw.');
+            if (!a || !b) throw new Error('Choose both sides.');
+            if (a === b) throw new Error('Choose two different sides.');
+            if (b === 'bye' && place.loserNeeded) throw new Error(place.loserFeeds.join(', ') + (place.loserFeeds.length === 1 ? ' waits' : ' wait') + ' for the loser of ' + place.code + ', so it can\'t be a bye.');
+            var side = function (v) {
+              return v === 'bye' ? { id: '', slot: 'bye' } : v.indexOf('p:') === 0 ? { id: v.slice(2), slot: '' } : { id: '', slot: v.slice(2) };
+            };
+            var sa = side(a), sb = side(b);
+            return ApiClient.post('upsertFixture', {
+              compId: comp.compId, fixtureId: '', roundLabel: place.code, roundName: '',
+              playerAId: sa.id, slotA: sa.slot, playerBId: sb.id, slotB: sb.slot, bestOf: Number(el.bestOf.value), matchDate: '', matchTime: ''
+            }).then(function () {
+              AccountSession.closeDialog();
+              BriefMessage.show('Match added', document.body, { durationMs: 1200 });
+              return changed();
+            });
+          }
+        });
+        var hint = function () {
+          var p = places.filter(function (x) { return x.code === form.elements.code.value; })[0];
+          form.querySelector('.js-place-hint').textContent = p
+            ? 'Waited on by ' + p.feeds.join(', ') + '.' + (p.loserNeeded ? ' ' + p.loserFeeds.join(', ') + ' needs its loser, so it can\'t be a bye.' : ' With a bye, the player goes straight through.')
+            : '';
+        };
+        hint();
+        form.elements.code.addEventListener('change', hint);
+      }).catch(function (err) {
+        BriefMessage.show(err.message, document.body, { durationMs: 2400 });
+      });
+    }
+
     /* ---------- playoff matches (brackets) ---------- */
 
     /** Choices for a playoff side: the draw's players, then the winner or loser of each match. */
@@ -486,6 +627,7 @@ var FixtureAdmin = (function () {
       else if (/^CP-/i.test(f.roundLabel || '')) openPlayoff(f);
       else openFixtureDialog(f);
     });
+    addDrawBtn.addEventListener('click', openDrawMatch);
     addBtn.addEventListener('click', function () {
       if (data && League.isBracket(data.competition)) openPlayoff(null);
       else openFixtureDialog(null);

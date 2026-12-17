@@ -368,6 +368,21 @@ async function laterRoundLock(sql: Sql, fx: FixtureCore, nextA: number | null, n
  * Fill the wo:/lo: sides of an unplayed fixture whose feeding match already has a winner, so a
  * playoff added (or re-pointed) after that match was played still gets its players.
  */
+/**
+ * A bye's player goes straight through, as the draw generator does: the unplayed match waiting on
+ * "Winner of <code>" gets them as a placed player (feedback-2026-12-16 item 6, a draw match added by hand).
+ */
+async function carryBye(sql: Sql, compId: string, code: string, playerId: string) {
+  for (const side of ["a", "b"] as const) {
+    const player = sql(`player_${side}_id`);
+    const slot = sql(`slot_${side}`);
+    await sql`
+      update alex.fixtures set ${player} = ${playerId}, ${slot} = null, updated_at = now()
+       where competition_id = ${compId} and ${slot} = ${"wo:" + code} and score_a is null
+    `;
+  }
+}
+
 async function fillFromFeeders(sql: Sql, compId: string, fixtureId: string) {
   const rows = await sql<{ slot_a: string | null; slot_b: string | null; score_a: number | null }[]>`
     select slot_a, slot_b, score_a from alex.fixtures where fixture_id = ${fixtureId}
@@ -427,6 +442,18 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
   if (!bracket && b.slot === BYE_SLOT) {
     throw new ApiError("A league has no bye fixtures: whoever has no match that week sits out.");
   }
+  if (bracket && b.slot === BYE_SLOT) {
+    // A bye has no loser: refuse it where a losers-side match waits on this one's loser.
+    const waiting = await sql<{ round_label: string }[]>`
+      select round_label from alex.fixtures
+       where competition_id = ${comp.competition_id} and (slot_a = ${"lo:" + roundLabel} or slot_b = ${"lo:" + roundLabel})
+         and fixture_id <> ${fixtureId || "00000000-0000-0000-0000-000000000000"}
+       limit 1
+    `;
+    if (waiting[0]) {
+      throw new ApiError(`${waiting[0].round_label} waits for the loser of ${roundLabel}, so ${roundLabel} can't be a bye.`, 409);
+    }
+  }
   const bestOf = parseBestOf(data.bestOf, comp.best_of);
   if (bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
   const fields = {
@@ -457,6 +484,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
          where fixture_id = ${prior.fixture_id}
       `;
       if (bracket) await fillFromFeeders(sql, comp.competition_id, prior.fixture_id);
+      if (bracket && b.slot === BYE_SLOT && a.playerId) await carryBye(sql, comp.competition_id, roundLabel, a.playerId);
       return { success: true, fixtureId: prior.fixture_id };
     }
     const maxRows = await sql<{ m: number }[]>`
@@ -472,6 +500,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
       })} returning fixture_id
     `;
     if (bracket) await fillFromFeeders(sql, comp.competition_id, inserted[0]!.fixture_id);
+    if (bracket && b.slot === BYE_SLOT && a.playerId) await carryBye(sql, comp.competition_id, roundLabel, a.playerId);
     return { success: true, fixtureId: inserted[0]!.fixture_id, created: true };
   } catch (err) {
     if ((err as { code?: string }).code === "23505") {
