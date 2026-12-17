@@ -148,7 +148,7 @@ The two players of an unplayed match arrange its time in turns. Needs the club's
 | Action | Who | Data |
 |---|---|---|
 | `getSchedule` | the two players, approver, club admin | `fixtureId` → `fixture { fixtureId, playerAId, playerBId, playerAName, playerBName, compName, compType, roundLabel, roundName, matchDate, matchTime, hasResult }, me, calendar { title, location, details, date, time, minutes } or null (same text as `matchCalendar`, for the Google Calendar link), openingHours, window { today, hourNow, days }, schedule { status, turns[] { no, playerId, kind ('offer'|'narrow'), slots[], at }, agreedDate, agreedHour, agreedBy } or null, turnPlayerId` |
-| `offerTimes` | either player (the one whose turn it is, once started) | `fixtureId, slots[], turnNo`. Starts afresh when there is no open schedule; otherwise suggests other times instead of choosing |
+| `offerTimes` | either player (the one whose turn it is, once started) | `fixtureId, slots[], turnNo`. Starts afresh when there is no open schedule; otherwise suggests other times instead of choosing. Slots that have passed (a turn changed with `replace` later on) are left out quietly; if none are left, 400 "All of those times have passed" |
 | `narrowTimes` | the player whose turn it is | `fixtureId, keep[], turnNo`: at least 2 and fewer than the last turn's times, all from it |
 | `agreeTime` | the player whose turn it is | `fixtureId, slot, turnNo`: one of the last turn's times. Sets the fixture's `matchDate` and `matchTime` |
 | `cancelSchedule` | club admin | `fixtureId`: drops the times offered; the fixture keeps its date and time |
