@@ -169,6 +169,12 @@ var FixtureAdmin = (function () {
       if (!comp || !League.isBracket(comp) || !(data.fixtures || []).length) { checkBox.hidden = true; return; }
       loadRoster().then(function (players) {
         var problems = drawProblems(data.fixtures || [], players);
+        // A place later matches wait on but with no match, e.g. after one was deleted (feedback 2026-12-17).
+        var type = comp.competitionType;
+        emptyPlaces().forEach(function (p) {
+          problems.push(League.matchTitle({ roundLabel: p.code, stage: 'knockout', compId: comp.compId }, type) + ' (' + p.code + ') has no match, but ' +
+            p.feeds.join(', ') + (p.feeds.length === 1 ? ' waits' : ' wait') + ' for it: use Add match to put it back');
+        });
         var text = problems.length ? 'This draw doesn\'t add up: ' + problems.join('; ') + '.' : '';
         checkBox.querySelector('.draw-check__text').textContent = text;
         checkBox.hidden = !text || text === dismissedCheck;
@@ -512,6 +518,52 @@ var FixtureAdmin = (function () {
       return players.filter(function (p) { return !seen[p.playerId]; });
     }
 
+    /**
+     * Who most likely goes in an empty place (feedback 2026-12-17), as side values: players ticked for
+     * the draw but in no match (a first-round place); the winner of an earlier match whose winner goes
+     * nowhere now (in a double elimination: on the same side), or the player of such a bye; in a
+     * losers-side place, the loser of a winners-side match whose loser goes nowhere.
+     */
+    function likelySides(code, players, free) {
+      var type = data.competition.competitionType;
+      var all = data.fixtures || [];
+      var at = League.roundOf({ roundLabel: code, stage: 'knockout' }, type);
+      var refs = {};
+      all.forEach(function (f) { if (f.slotA) refs[f.slotA] = true; if (f.slotB) refs[f.slotB] = true; });
+      var names = {};
+      players.forEach(function (p) { names[p.playerId] = p.playerName; });
+      var out = [];
+      var firstRound = !all.some(function (f) {
+        var r = League.roundOf(f, type);
+        return f.roundLabel !== code && r.side !== 'playoff' && r.order < at.order && (at.side !== 'winners' || r.side === 'winners');
+      });
+      if (firstRound) free.forEach(function (p) { out.push({ value: 'p:' + p.playerId, label: p.playerName }); });
+      all.forEach(function (f) {
+        var r = League.roundOf(f, type);
+        if (r.side === 'playoff' || f.roundLabel === 'GF-R' || r.order >= at.order) return;
+        if (at.side === 'winners' && r.side !== 'winners') return;
+        // A losers-side place takes losers-side winners and winners-side losers.
+        var winnerFits = at.side !== 'losers' || r.side === 'losers';
+        var bye = f.isBye || f.slotA === 'bye' || f.slotB === 'bye';
+        if (bye) {
+          if (!winnerFits) return;
+          var pid = f.slotB === 'bye' ? f.playerAId : f.playerBId;
+          if (!pid) return;
+          // The bye's player has no place after it any more: their next match is the empty one.
+          var placed = all.some(function (o) {
+            return o !== f && !/^CP-/i.test(o.roundLabel || '') && ((o.playerAId === pid && !o.slotA) || (o.playerBId === pid && !o.slotB));
+          });
+          if (!placed) out.push({ value: 'p:' + pid, label: (names[pid] || f.playerAName || f.playerBName || 'Player') + ' (bye in ' + f.roundLabel + ')' });
+          return;
+        }
+        if (winnerFits && !refs['wo:' + f.roundLabel]) out.push({ value: 's:wo:' + f.roundLabel, label: 'Winner of ' + League.matchTitle(f, type) });
+        if (at.side === 'losers' && r.side === 'winners' && !refs['lo:' + f.roundLabel]) {
+          out.push({ value: 's:lo:' + f.roundLabel, label: 'Loser of ' + League.matchTitle(f, type) });
+        }
+      });
+      return out;
+    }
+
     function openDrawMatch() {
       var comp = data.competition;
       var type = comp.competitionType;
@@ -524,23 +576,27 @@ var FixtureAdmin = (function () {
         var placeText = function (p) {
           return League.matchTitle({ roundLabel: p.code, stage: 'knockout', compId: comp.compId }, type) + ' (' + p.code + ')';
         };
-        var sideSelect = function (name, withBye) {
-          var opts = sideOptions(players.filter(function (p) { return !freeIds[p.playerId]; }), '')
+        // The likely sides for the chosen place come first (and are filled in when there are just two).
+        var sideOptionsHtml = function (likely, withBye, selected) {
+          var opt = function (v, label) { return '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(label) + '</option>'; };
+          var opts = sideOptions(players.filter(function (p) { return !freeIds[p.playerId]; }), selected)
             .replace('<option value="">Choose…</option>', '');
-          return '<select class="field__input" name="' + name + '" data-help="fixtures.dSide"><option value="">Choose…</option>' +
-            (free.length ? '<optgroup label="Not in a match yet">' + free.map(function (p) {
-              return '<option value="p:' + esc(p.playerId) + '">' + esc(p.playerName) + '</option>';
-            }).join('') + '</optgroup>' : '') +
-            (withBye ? '<option value="bye">Bye</option>' : '') + opts + '</select>';
+          return '<option value="">Choose…</option>' +
+            (likely.length ? '<optgroup label="Likely for this place">' + likely.map(function (x) { return opt(x.value, x.label); }).join('') + '</optgroup>' : '') +
+            (free.length ? '<optgroup label="Not in a match yet">' + free.map(function (p) { return opt('p:' + p.playerId, p.playerName); }).join('') + '</optgroup>' : '') +
+            (withBye ? opt('bye', 'Bye') : '') + opts;
+        };
+        var sideSelect = function (name) {
+          return '<select class="field__input" name="' + name + '" data-help="fixtures.dSide"></select>';
         };
         var body =
-          '<p class="account-dialog__hint">A place in the draw that later matches wait on but which has no match, for example after one was deleted. Players ticked for the draw but in no match are listed first.</p>' +
+          '<p class="account-dialog__hint">A place in the draw that later matches wait on but which has no match, for example after one was deleted. The sides most likely to go in it are listed first.</p>' +
           '<label class="field"><span class="field__label">Place in the draw</span><select class="field__input" name="code" data-help="fixtures.dPlace">' +
           places.map(function (p) { return '<option value="' + esc(p.code) + '">' + esc(placeText(p)) + '</option>'; }).join('') + '</select>' +
           '<span class="field__hint js-place-hint"></span></label>' +
           '<div class="field-row">' +
-          '<label class="field"><span class="field__label">Player</span>' + sideSelect('sideA', false) + '</label>' +
-          '<label class="field"><span class="field__label">Opponent</span>' + sideSelect('sideB', true) + '</label>' +
+          '<label class="field"><span class="field__label">Player</span>' + sideSelect('sideA') + '</label>' +
+          '<label class="field"><span class="field__label">Opponent</span>' + sideSelect('sideB') + '</label>' +
           '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(comp.bestOf) + '</select></label>' +
           '</div>';
         var form = AccountSession.openDialog({
@@ -580,9 +636,16 @@ var FixtureAdmin = (function () {
         var placeBestOf = function () {
           form.elements.bestOf.value = String(roundDefault(keyOf({ roundLabel: form.elements.code.value, stage: 'knockout', compId: comp.compId })));
         };
+        var fillSides = function () {
+          var likely = likelySides(form.elements.code.value, players, free);
+          var two = likely.length === 2;
+          form.elements.sideA.innerHTML = sideOptionsHtml(likely, false, two ? likely[0].value : '');
+          form.elements.sideB.innerHTML = sideOptionsHtml(likely, true, two ? likely[1].value : '');
+        };
         hint();
         placeBestOf();
-        form.elements.code.addEventListener('change', function () { hint(); placeBestOf(); });
+        fillSides();
+        form.elements.code.addEventListener('change', function () { hint(); placeBestOf(); fillSides(); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });
