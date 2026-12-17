@@ -496,6 +496,122 @@ export async function deleteFixture(sql: Sql, actor: Actor | null, clubId: strin
   return { success: true };
 }
 
+/**
+ * Replace or swap a player in a fixture (feedback-2026-12-16 item 5), from the competition's Fixtures tab.
+ * data: { compId, fixtureId, side: 'a'|'b', playerId, withFixtureId? }
+ *
+ * Draw (knockout, double elimination): a player's direct placements (a first-round match, plus the
+ * next-round place a bye puts them in) move together. If playerId is placed in the draw, the two
+ * swap everywhere they are placed; otherwise playerId takes the side's player's places. Playoff
+ * matches (CP-n) are left alone. League: with withFixtureId, the side's player and playerId swap
+ * between the two matches; without, playerId takes the side in this match only (refused if they
+ * already have a match in that week and group).
+ * Sides filled from another match (wo:/lo:) or a bye can't be changed. A match with a result
+ * can't change. Open Find a time schedules on changed matches are stopped.
+ */
+export async function swapFixturePlayer(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const fx = await loadFixture(sql, clubId, data.fixtureId);
+  if (fx.competition_id !== comp.competition_id) throw new ApiError("Fixture not found", 404);
+  const side = str(data.side).toLowerCase();
+  if (side !== "a" && side !== "b") throw new ApiError("side must be a or b");
+  const slot = side === "a" ? fx.slot_a : fx.slot_b;
+  if (slot === BYE_SLOT) throw new ApiError("That side is a bye.");
+  if (slot) throw new ApiError("That side is filled from another match's result, so it can't be changed here.");
+  const from = (side === "a" ? fx.player_a_id : fx.player_b_id) || null;
+  const to = str(data.playerId);
+  if (!isUuid(to)) throw new ApiError("playerId is required");
+  if (from === to) return { success: true, changed: 0 };
+
+  const names = new Map<string, string>();
+  const people = await sql<{ player_id: string; player_name: string }[]>`
+    select player_id, player_name from alex.players where club_id = ${clubId}
+  `;
+  people.forEach((p) => names.set(String(p.player_id), p.player_name));
+  const nameOf = (id: string | null) => (id && names.get(id)) || "That player";
+  const inComp = await sql`
+    select 1 from alex.competition_players where competition_id = ${comp.competition_id} and player_id = ${to}
+  `;
+  if (!inComp.length) throw new ApiError(`${nameOf(to)} isn't playing in this competition: add them on the Players tab first.`);
+
+  type Row = Pick<FixtureCore, "fixture_id" | "group_id" | "round_label" | "player_a_id" | "player_b_id" | "slot_a" | "slot_b" | "score_a">;
+  const rows = await sql<Row[]>`
+    select fixture_id, group_id, round_label, player_a_id, player_b_id, slot_a, slot_b, score_a
+      from alex.fixtures where competition_id = ${comp.competition_id}
+  `;
+  const isPlayoff = (f: Row) => /^CP-/i.test(f.round_label || "");
+  // New sides, by fixture: { a?, b? } (undefined = unchanged).
+  const next = new Map<string, { a?: string | null; b?: string | null }>();
+  const set = (f: Row, s: "a" | "b", v: string | null) => {
+    const n = next.get(f.fixture_id) || {};
+    n[s] = v;
+    next.set(f.fixture_id, n);
+  };
+
+  if (isBracketType(comp.competition_type)) {
+    for (const f of rows) {
+      if (isPlayoff(f)) continue;
+      for (const s of ["a", "b"] as const) {
+        if (s === "a" ? f.slot_a : f.slot_b) continue;   // fed from a result, or a bye
+        const pid = (s === "a" ? f.player_a_id : f.player_b_id) || null;
+        if (from && pid === from) set(f, s, to);
+        else if (pid === to) set(f, s, from);
+      }
+    }
+    set(fx as unknown as Row, side, to);
+  } else {
+    const withId = str(data.withFixtureId);
+    if (withId) {
+      const other = rows.find((f) => f.fixture_id === withId);
+      if (!other) throw new ApiError("That match isn't in this competition.", 404);
+      if (other.round_label !== fx.round_label || other.group_id !== fx.group_id) {
+        throw new ApiError("Swap only with a match in the same week and group.", 409);
+      }
+      const s = !other.slot_a && other.player_a_id === to ? "a" : !other.slot_b && other.player_b_id === to ? "b" : "";
+      if (!s) throw new ApiError(`${nameOf(to)} isn't in that match.`);
+      if (!from) throw new ApiError("Choose a player for this side first.");
+      if (other.fixture_id === fx.fixture_id) {
+        set(other, "a", other.player_b_id); set(other, "b", other.player_a_id);
+      } else {
+        set(fx as unknown as Row, side, to);
+        set(other, s, from);
+      }
+    } else {
+      const busy = rows.find((f) => f.fixture_id !== fx.fixture_id && f.round_label === fx.round_label &&
+        f.group_id === fx.group_id && (f.player_a_id === to || f.player_b_id === to));
+      if (busy) throw new ApiError(`${nameOf(to)} already has a match that week: choose them under Swap with instead.`, 409);
+      set(fx as unknown as Row, side, to);
+    }
+  }
+
+  // Check every changed match before writing any.
+  const byId = new Map(rows.map((f) => [f.fixture_id, f]));
+  const writes: { id: string; a: string | null; b: string | null }[] = [];
+  for (const [id, n] of next) {
+    const f = byId.get(id)!;
+    const a = n.a !== undefined ? n.a : f.player_a_id;
+    const b = n.b !== undefined ? n.b : f.player_b_id;
+    if (a === f.player_a_id && b === f.player_b_id) continue;
+    if (f.score_a != null) {
+      const round = /^\d+$/.test(f.round_label) ? `Week ${f.round_label}` : f.round_label;
+      throw new ApiError(`${round} (${nameOf(f.player_a_id)} v ${nameOf(f.player_b_id)}) has a result, so its players can't change.`, 409);
+    }
+    if (a && a === b) throw new ApiError(`That would put ${nameOf(a)} against themselves.`, 409);
+    writes.push({ id, a, b });
+  }
+  await sql.begin(async (tx) => {
+    for (const w of writes) {
+      await tx`update alex.fixtures set player_a_id = ${w.a}, player_b_id = ${w.b}, updated_at = now() where fixture_id = ${w.id}`;
+      await tx`
+        update alex.fixture_schedules set status = 'cancelled', updated_at = now()
+         where fixture_id = ${w.id} and status = 'open'
+      `;
+    }
+  });
+  return { success: true, changed: writes.length };
+}
+
 async function hasPlayedFixture(sql: Sql, compId: string) {
   const rows = await sql`select 1 from alex.fixtures where competition_id = ${compId} and score_a is not null limit 1`;
   return rows.length > 0;

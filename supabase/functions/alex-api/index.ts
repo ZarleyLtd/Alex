@@ -102,6 +102,7 @@ const CLUB_POST: Record<string, ClubHandler> = {
   setGroupRoster: (c) => comps.setGroupRoster(c.sql, c.actor, c.clubId, c.data),
   upsertFixture: (c) => fixtures.upsertFixture(c.sql, c.actor, c.clubId, c.data),
   deleteFixture: (c) => fixtures.deleteFixture(c.sql, c.actor, c.clubId, c.data),
+  swapFixturePlayer: (c) => fixtures.swapFixturePlayer(c.sql, c.actor, c.clubId, c.data),
   generateFixtures: (c) => fixtures.generateFixtures(c.sql, c.actor, c.clubId, c.data),
   deleteAllFixtures: (c) => fixtures.deleteAllFixtures(c.sql, c.actor, c.clubId, c.data),
   bulkAddFixtures: (c) => fixtures.bulkAddFixtures(c.sql, c.actor, c.clubId, c.data),

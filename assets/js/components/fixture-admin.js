@@ -101,7 +101,7 @@ var FixtureAdmin = (function () {
         return '<section class="round">' +
           '<h3 class="round__title">' + esc(r.title) + ' <span class="round__count">' + r.fixtures.length + ' match' + (r.fixtures.length === 1 ? '' : 'es') + '</span></h3>' +
           '<ul class="fx-list">' + r.fixtures.map(function (f) {
-            return League.fixtureRow(f, { club: club, editTap: true, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
+            return League.fixtureRow(f, { club: club, editTap: true, swapTap: true, compType: comp.competitionType, handicaps: data.handicaps, groupName: manyGroups ? groupNames[f.groupId] : '' });
           }).join('') + '</ul></section>';
       }).join('');
     }
@@ -279,6 +279,94 @@ var FixtureAdmin = (function () {
       });
     }
 
+    /* ---------- replace or swap a player (feedback-2026-12-16 item 5) ---------- */
+
+    /**
+     * The choices for side `side` of fixture f: { free: players to put in, swap: players to swap with }.
+     * Draw: free = ticked players in no match; swap = players placed in other draw matches (first-round
+     * match shown; a bye's next-round place moves with them). League: the same week and group only.
+     */
+    function swapChoices(f, side, players) {
+      var comp = data.competition;
+      var type = comp.competitionType;
+      var bracket = League.isBracket(comp);
+      var from = side === 'a' ? f.playerAId : f.playerBId;
+      var all = League.visibleFixtures(data.fixtures || []);
+      var scope = bracket
+        ? all.filter(function (x) { return !/^CP-/i.test(x.roundLabel || ''); })
+        : all.filter(function (x) { return x.roundLabel === f.roundLabel && x.groupId === f.groupId; });
+      var where = {};   // playerId -> first match they are placed in directly
+      var busy = {};    // playerId -> placed in a match that has a result (can't move)
+      var seen = {};
+      League.byRound(scope, type).forEach(function (r) {
+        r.fixtures.forEach(function (x) {
+          [['a', x.playerAId, x.slotA], ['b', x.playerBId, x.slotB]].forEach(function (s) {
+            if (!s[1]) return;
+            seen[s[1]] = true;
+            if (s[2]) return;
+            if (League.hasResult(x)) busy[s[1]] = true;
+            if (!where[s[1]]) where[s[1]] = { f: x, side: s[0] };
+          });
+        });
+      });
+      var pool = bracket ? players : players.filter(function (p) { return p.groupId === f.groupId; });
+      var free = pool.filter(function (p) { return !seen[p.playerId]; });
+      var swap = pool.filter(function (p) {
+        var w = where[p.playerId];
+        return w && p.playerId !== from && !busy[p.playerId] && w.f.fixtureId !== f.fixtureId;
+      }).map(function (p) {
+        var w = where[p.playerId];
+        var opp = w.side === 'a' ? (w.f.isBye ? 'Bye' : (w.f.playerBName || 'TBC')) : (w.f.playerAName || 'TBC');
+        return { player: p, f: w.f, text: (bracket ? League.matchTitle(w.f, type) + ', ' : '') + 'v ' + opp };
+      });
+      return { free: free, swap: swap };
+    }
+
+    function openSwap(f, side) {
+      var comp = data.competition;
+      var bracket = League.isBracket(comp);
+      loadRoster().then(function (players) {
+        var name = side === 'a' ? f.playerAName : f.playerBName;
+        var opp = side === 'a' ? (f.isBye ? 'Bye' : (f.playerBName || 'TBC')) : (f.playerAName || 'TBC');
+        var c = swapChoices(f, side, players);
+        var pick = function (p, label, meta, withId) {
+          return '<li><button type="button" class="swap-pick" data-player="' + esc(p.playerId) + '"' + (withId ? ' data-with="' + esc(withId) + '"' : '') + '>' +
+            '<span class="swap-pick__name">' + esc(label) + '</span>' + (meta ? '<span class="swap-pick__meta">' + esc(meta) + '</span>' : '') + '</button></li>';
+        };
+        var body = '<p class="account-dialog__hint">' + esc(League.matchTitle(f, comp.competitionType)) + ': <strong>' + esc(name) + '</strong> v ' + esc(opp) + '. ' +
+          (bracket ? 'In a draw, a player\'s places move together, including the next-round place a bye gives them.'
+            : 'Only this week\'s matches in this group.') + '</p>';
+        body += '<h3 class="swap-head">' + (bracket ? 'Not in a match yet' : 'No match this week') + '</h3>' +
+          (c.free.length
+            ? '<ul class="swap-list" data-help="fixtures.swapFree">' + c.free.map(function (p) { return pick(p, p.playerName, 'takes ' + name + '\'s place'); }).join('') + '</ul>'
+            : '<p class="muted small">' + (bracket ? 'Every player ticked for the draw is in a match. Tick more on the Players tab.' : 'Everyone in this group has a match this week.') + '</p>');
+        body += '<h3 class="swap-head">Swap with</h3>' +
+          (c.swap.length
+            ? '<ul class="swap-list" data-help="fixtures.swapWith">' + c.swap.map(function (x) { return pick(x.player, x.player.playerName, x.text, bracket ? '' : x.f.fixtureId); }).join('') + '</ul>'
+            : '<p class="muted small">No other player can be swapped in: matches with a result can\'t change.</p>');
+        var form = AccountSession.openDialog({ title: 'Replace ' + name, className: 'account-dialog__card--wide', body: body });
+        form.addEventListener('click', function (ev) {
+          var b = ev.target.closest('.swap-pick');
+          if (!b) return;
+          var payload = { compId: comp.compId, fixtureId: f.fixtureId, side: side, playerId: b.getAttribute('data-player') };
+          if (b.getAttribute('data-with')) payload.withFixtureId = b.getAttribute('data-with');
+          Array.prototype.forEach.call(form.querySelectorAll('.swap-pick'), function (x) { x.disabled = true; });
+          WorkingIndicator.withWorking(ApiClient.post('swapFixturePlayer', payload), 'Saving…')
+            .then(function () {
+              AccountSession.closeDialog();
+              BriefMessage.show(b.closest('.swap-list').getAttribute('data-help') === 'fixtures.swapWith' ? 'Swapped' : 'Replaced', document.body, { durationMs: 1200 });
+              return changed();
+            })
+            .catch(function (err) {
+              Array.prototype.forEach.call(form.querySelectorAll('.swap-pick'), function (x) { x.disabled = false; });
+              AccountSession.showDialogError(err.message);
+            });
+        });
+      }).catch(function (err) {
+        BriefMessage.show(err.message, document.body, { durationMs: 2400 });
+      });
+    }
+
     /* ---------- playoff matches (brackets) ---------- */
 
     /** Choices for a playoff side: the draw's players, then the winner or loser of each match. */
@@ -389,12 +477,13 @@ var FixtureAdmin = (function () {
     /* ---------- wiring ---------- */
 
     list.addEventListener('click', function (ev) {
-      var btn = ev.target.closest('button[data-act="edit-fixture"]');
+      var btn = ev.target.closest('button[data-act="edit-fixture"], button[data-act="swap-player"]');
       if (!btn) return;
       var li = btn.closest('[data-fixture]');
       var f = li && find(li.getAttribute('data-fixture'));
       if (!f) return;
-      if (/^CP-/i.test(f.roundLabel || '')) openPlayoff(f);
+      if (btn.getAttribute('data-act') === 'swap-player') openSwap(f, btn.getAttribute('data-side'));
+      else if (/^CP-/i.test(f.roundLabel || '')) openPlayoff(f);
       else openFixtureDialog(f);
     });
     addBtn.addEventListener('click', function () {

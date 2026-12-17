@@ -743,6 +743,16 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .fx-admin__bar .btn[hidden] { display: none; }
 .fx-admin .draw-check { margin-top: 10px; }
 .fx-admin .round:first-of-type { margin-top: 12px; }
+/* Tap a player's name to replace or swap them (feedback-2026-12-16 item 5). */
+.fx__swap { font: inherit; color: inherit; background: none; border: 0; padding: 0 2px; cursor: pointer; text-align: inherit; text-decoration: underline dotted var(--brass-deep); text-underline-offset: 3px; overflow-wrap: anywhere; }
+.fx__swap:hover, .fx__swap:focus-visible { color: var(--baize); }
+.swap-head { margin: 14px 0 6px; font: 600 0.95rem var(--font-body); color: var(--ink-soft); }
+.swap-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 6px; }
+.swap-pick { display: flex; flex-direction: column; align-items: flex-start; width: 100%; padding: 8px 10px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; font: inherit; color: var(--ink); text-align: left; cursor: pointer; }
+.swap-pick:hover, .swap-pick:focus-visible { border-color: var(--baize); background: var(--ivory); }
+.swap-pick:disabled { opacity: 0.6; cursor: default; }
+.swap-pick__name { font-weight: 600; }
+.swap-pick__meta { font-size: 0.85rem; color: var(--ink-soft); }
 @media (prefers-reduced-motion: reduce) { .comp-tab { transition: none; } }
 
 .manage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }

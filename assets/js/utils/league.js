@@ -309,14 +309,23 @@ var League = (function () {
     var turn = findTimeBadge(f, me);
     if (turn) meta.push(turn);
 
+    // opts.swapTap (club admin, competition's Fixtures tab): a placed player's name is a button to replace or
+    // swap them (not a side filled from another match, not a bye, not once played).
+    var sideName = function (side, name) {
+      var pid = side === 'a' ? f.playerAId : f.playerBId;
+      var slot = side === 'a' ? f.slotA : f.slotB;
+      if (!opts.swapTap || played || !pid || slot) return esc(name);
+      return '<button type="button" class="fx__swap" data-act="swap-player" data-side="' + side + '" data-help="fixtures.swap"' +
+        ' aria-label="' + esc('Replace or swap ' + name) + '">' + esc(name) + '</button>';
+    };
     var actions = '';
     if (opts.admin) {
       actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
     }
     return '<li class="' + cls + '" data-fixture="' + esc(f.fixtureId) + '">' +
-      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + esc(nameA) + hcA + '</span>' +
+      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + sideName('a', nameA) + hcA + '</span>' +
       score +
-      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.isBye ? ' is-bye' : (f.playerBId ? '' : ' is-tbc')) + '">' + esc(nameB) + hcB + '</span>' +
+      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.isBye ? ' is-bye' : (f.playerBId ? '' : ' is-tbc')) + '">' + sideName('b', nameB) + hcB + '</span>' +
       (meta.length || opts.groupName
         ? '<span class="fx__info">' + (opts.groupName ? '<span class="fx__group">' + esc(opts.groupName) + '</span>' : '') +
           (meta.length ? '<span class="fx__meta">' + meta.join(' · ') + '</span>' : '') + '</span>'
