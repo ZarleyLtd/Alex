@@ -731,6 +731,14 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .card .admin-rows { border: 0; border-radius: 0; background: transparent; }
 .card .admin-row { padding-left: 0; padding-right: 0; }
 
+/* Competition manage view tabs (theGolfApp's tab bar, in Alex's colours; feedback-2026-12-16 item 3). */
+.comp-tabs { display: flex; gap: 6px; margin: 14px 0 16px; padding: 5px; background: var(--paper); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--shadow); }
+.comp-tab { flex: 1 1 0; min-width: 0; padding: 0.7em 0.5em; background: transparent; border: 2px solid transparent; border-radius: 8px; font: 600 1rem var(--font-body); color: var(--ink-soft); cursor: pointer; text-align: center; transition: background-color 0.2s, color 0.2s; }
+.comp-tab:hover { background: var(--ivory); color: var(--baize); }
+.comp-tab.is-active { background: var(--baize); border-color: var(--baize); color: #fff; box-shadow: 0 2px 6px rgba(15, 107, 58, 0.3); }
+.comp-panel > .section:first-child { margin-top: 0; }
+@media (prefers-reduced-motion: reduce) { .comp-tab { transition: none; } }
+
 .manage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .manage__head h2 { margin: 0; }
 .section.card > h2:first-child { margin-top: 0; }
