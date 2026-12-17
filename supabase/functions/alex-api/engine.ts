@@ -444,6 +444,35 @@ export function roundCodeLabel(code: string): string {
 }
 
 /** Text for a side that has no player yet: "Winner of QF1", "Loser of W2-1", "Bye". */
+const NAMED_ROUNDS = new Set(["F", "WF", "LF", "GF", "GF-R"]);
+
+/**
+ * The round a fixture is listed under, as the pages key it (League.roundOf in league.js; keep the
+ * two in step): league weeks "w3"; WF, LF, F, GF, GF-R; double-elimination losers rounds "LR2";
+ * knockout last-16 "L16"; "QF", "SF"; winners rounds "W1". Playoffs (CP-n) give "" (no round).
+ */
+export function roundKey(label: string, stage: string, type: string): string {
+  const code = String(label || "").trim();
+  const de = type === "double-eliminator";
+  let m: RegExpMatchArray | null;
+  if (stage === "group" || /^\d+$/.test(code)) return "w" + code;
+  if (NAMED_ROUNDS.has(code)) return code;
+  if (de && (m = code.match(/^L(\d+)-\d+$/i))) return "LR" + m[1];
+  if ((m = code.match(/^L(64|32|16)-\d+$/i))) return "L" + m[1];
+  if (/^QF\d+$/i.test(code)) return "QF";
+  if (/^SF\d+$/i.test(code)) return "SF";
+  if ((m = code.match(/^W(\d+)-\d+$/i))) return "W" + m[1];
+  if ((m = code.match(/^L(\d+)-\d+$/i))) return "LR" + m[1];
+  if (/^CP-\d+$/i.test(code)) return "";
+  return "x" + code;
+}
+
+/** The key a round's best of is kept under (feedback-2026-12-16 item 7): the grand final rematch follows the grand final. */
+export function bestOfKey(label: string, stage: string, type: string): string {
+  const k = roundKey(label, stage, type);
+  return k === "GF-R" ? "GF" : k;
+}
+
 export function slotLabel(slot: string | null): string {
   if (!slot) return "";
   if (slot === BYE_SLOT) return "Bye";

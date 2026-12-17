@@ -42,6 +42,7 @@ import {
 import {
   BYE_SLOT,
   type GeneratedFixture,
+  bestOfKey,
   generateDoubleElim,
   generateKnockout,
   generateRoundRobin,
@@ -454,7 +455,7 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
       throw new ApiError(`${waiting[0].round_label} waits for the loser of ${roundLabel}, so ${roundLabel} can't be a bye.`, 409);
     }
   }
-  const bestOf = parseBestOf(data.bestOf, comp.best_of);
+  const bestOf = parseBestOf(data.bestOf, roundBestOf(comp, roundLabel, stage));
   if (bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
   const fields = {
     group_id: groupId,
@@ -641,6 +642,42 @@ export async function swapFixturePlayer(sql: Sql, actor: Actor | null, clubId: s
   return { success: true, changed: writes.length };
 }
 
+/**
+ * A round's best of (feedback-2026-12-16 item 7), from the competition's Fixtures tab.
+ * data: { compId, roundKey, bestOf } (bestOf '' clears it: the round follows the competition's).
+ * Saved on the competition for generating; the round's unplayed matches that still had the round's
+ * previous best of take the new one, so a match given its own best of keeps it.
+ */
+export async function setRoundBestOf(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  const key = str(data.roundKey);
+  if (!/^[A-Za-z0-9 -]{1,24}$/.test(key)) throw new ApiError("roundKey is required");
+  const clear = data.bestOf === "" || data.bestOf == null;
+  const bestOf = clear ? null : parseBestOf(data.bestOf, comp.best_of);
+  if (!clear && bestOf === null) throw new ApiError("Best of must be an odd number from 1 to 25");
+  const map: Record<string, number> = { ...(comp.round_best_of || {}) };
+  const was = Number(map[key]) > 0 ? Number(map[key]) : comp.best_of;
+  if (clear) delete map[key];
+  else map[key] = bestOf!;
+  const now = Number(map[key]) > 0 ? Number(map[key]) : comp.best_of;
+  let changed = 0;
+  await sql.begin(async (tx) => {
+    await tx`update alex.competitions set round_best_of = ${tx.json(map as never)}, updated_at = now() where competition_id = ${comp.competition_id}`;
+    if (now === was) return;
+    const rows = await tx<{ fixture_id: string; round_label: string; stage: string }[]>`
+      select fixture_id, round_label, stage from alex.fixtures
+       where competition_id = ${comp.competition_id} and score_a is null and best_of = ${was}
+    `;
+    for (const r of rows) {
+      if (bestOfKey(r.round_label, r.stage, comp.competition_type) !== key) continue;
+      await tx`update alex.fixtures set best_of = ${now}, updated_at = now() where fixture_id = ${r.fixture_id}`;
+      changed++;
+    }
+  });
+  return { success: true, roundBestOf: map, changed };
+}
+
 async function hasPlayedFixture(sql: Sql, compId: string) {
   const rows = await sql`select 1 from alex.fixtures where competition_id = ${compId} and score_a is not null limit 1`;
   return rows.length > 0;
@@ -669,6 +706,13 @@ export async function deleteAllFixtures(sql: Sql, actor: Actor | null, clubId: s
   return { success: true, deleted };
 }
 
+/** A new match's best of: its round's (feedback-2026-12-16 item 7), else the competition's. */
+function roundBestOf(comp: CompRow, label: string, stage: string): number {
+  const key = bestOfKey(label, stage, comp.competition_type);
+  const v = key ? Number((comp.round_best_of || {})[key]) : 0;
+  return v > 0 ? v : comp.best_of;
+}
+
 function generatedRows(clubId: string, comp: CompRow, list: GeneratedFixture[]) {
   return list.map((f) => ({
     club_id: clubId,
@@ -681,7 +725,7 @@ function generatedRows(clubId: string, comp: CompRow, list: GeneratedFixture[]) 
     slot_a: f.a.slot,
     player_b_id: f.b.playerId,
     slot_b: f.b.slot,
-    best_of: comp.best_of,
+    best_of: roundBestOf(comp, f.roundLabel, f.stage),
     sort_order: f.sortOrder,
   }));
 }
@@ -794,7 +838,8 @@ export async function bulkAddFixtures(sql: Sql, actor: Actor | null, clubId: str
     } catch {
       errors.push(`${line}: date "${str(r.matchDate)}" is not YYYY-MM-DD`);
     }
-    const bestOf = parseBestOf(r.bestOf, comp.best_of);
+    const roundDefault = roundBestOf(comp, roundLabel, bracket ? "knockout" : "group");
+    const bestOf = parseBestOf(r.bestOf, roundDefault);
     if (bestOf === null) errors.push(`${line}: best of must be odd, 1 to 25`);
     return {
       club_id: clubId,
@@ -806,7 +851,7 @@ export async function bulkAddFixtures(sql: Sql, actor: Actor | null, clubId: str
       player_b_id: pb || null,
       slot_b: bye ? BYE_SLOT : null,
       match_date: matchDate,
-      best_of: bestOf || comp.best_of,
+      best_of: bestOf || roundDefault,
       sort_order: sortOrder++,
     };
   });
