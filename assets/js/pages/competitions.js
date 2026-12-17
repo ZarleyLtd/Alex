@@ -253,13 +253,12 @@ var CompetitionsPage = (function () {
     var c = current.comp;
     h1.innerHTML = '<span class="comp-rename"><label class="visually-hidden" for="comp-rename-input">Competition name</label>' +
       '<input id="comp-rename-input" class="field__input comp-rename__input" maxlength="120" value="' + esc(c.name) + '" data-help="comps.name">' +
-      '<button type="button" class="btn btn--small btn--primary" data-act="rename-save" data-help="comps.renameSave">Save</button>' +
       '<button type="button" class="btn btn--small btn--quiet" data-act="rename-cancel" data-help="comps.renameCancel">Cancel</button></span>';
     var input = h1.querySelector('input');
     input.focus();
     input.select();
     input.addEventListener('keydown', function (ev) {
-      if (ev.key === 'Enter') { ev.preventDefault(); saveRename(); }
+      if (ev.key === 'Enter') { ev.preventDefault(); saveAll(); }
       else if (ev.key === 'Escape') { ev.preventDefault(); cancelRename(); }
     });
   }
@@ -271,29 +270,18 @@ var CompetitionsPage = (function () {
   function cancelRename() {
     var h1 = document.querySelector('#comp-manage-view .js-comp-title');
     if (h1) h1.innerHTML = titleHtml(current.comp);
+    updateSave();
   }
 
-  function saveRename() {
-    var h1 = document.querySelector('#comp-manage-view .js-comp-title');
-    var input = h1 && h1.querySelector('input');
-    if (!input) return;
-    var name = input.value.trim();
-    var c = current.comp;
-    if (!name) { BriefMessage.show('Enter a name.', input, { durationMs: 1600 }); return; }
-    if (name === c.name) { cancelRename(); return; }
-    Array.prototype.forEach.call(h1.querySelectorAll('button, input'), function (n) { n.disabled = true; });
-    WorkingIndicator.withWorking(ApiClient.post('upsertCompetition', savedPayload(c, name)), 'Saving…')
-      .then(function () {
-        brief('Renamed');
-        return loadComps().then(function () {
-          current.comp = find(c.compId) || current.comp;
-          h1.innerHTML = titleHtml(current.comp);
-        });
-      })
-      .catch(function (err) {
-        Array.prototype.forEach.call(h1.querySelectorAll('button, input'), function (n) { n.disabled = false; });
-        BriefMessage.show(err.message, input, { durationMs: 2600 });
-      });
+  /** Back to the list; asks first when something isn't saved. */
+  function leaveManage() {
+    if (!anyUnsaved()) { showList(); return; }
+    ConfirmDialog.show({
+      title: 'Leave without saving?',
+      message: 'Your changes to ' + current.comp.name + ' aren\'t saved. Press Save to keep them.',
+      confirmLabel: 'Leave',
+      danger: true
+    }).then(function (yes) { if (yes) showList(); });
   }
 
   /* ---------- archive, restore, delete ---------- */
@@ -392,6 +380,7 @@ var CompetitionsPage = (function () {
 
   /** tabId: the tab to open ('general' when left out, e.g. moving between a league and its stage). */
   function showManage(compId, tabId) {
+    rosterOrder = null;
     return loadManage(compId).then(function () {
       League.setCompInQuery(compId);
       tab = tabId || 'general';
@@ -435,6 +424,16 @@ var CompetitionsPage = (function () {
     var byId = {};
     current.roster.forEach(function (r) { byId[r.playerId] = r; });
     var list = current.players.filter(function (p) { return p.active || byId[p.playerId]; });
+    // Players in the competition first, then the rest. The order is kept until the competition is
+    // opened again, so a tick or a save doesn't move rows about.
+    if (!rosterOrder || rosterOrder.compId !== c.compId) {
+      rosterOrder = { compId: c.compId, ids: list.filter(function (p) { return byId[p.playerId]; })
+        .concat(list.filter(function (p) { return !byId[p.playerId]; })).map(function (p) { return p.playerId; }) };
+    }
+    var at = {};
+    rosterOrder.ids.forEach(function (id, i) { at[id] = i; });
+    list = list.map(function (p, i) { return { p: p, k: at[p.playerId] != null ? at[p.playerId] : rosterOrder.ids.length + i }; })
+      .sort(function (a, b) { return a.k - b.k; }).map(function (x) { return x.p; });
     if (!list.length) {
       return '<p class="muted">The club has no players yet. Add them on the <a href="' + esc(AppConfig.pageUrl('players.html')) + '">Players</a> page.</p>';
     }
@@ -472,8 +471,7 @@ var CompetitionsPage = (function () {
       ? 'Tick who is in the draw. Seeds are optional: seeded players are kept apart and get any byes first.'
       : current.groups.length > 1 ? 'Choose each player\'s group.' : 'Tick who plays in this league.';
     return '<section class="section card manage__players">' +
-      '<div class="manage__head"><h2>Players <span class="muted small js-roster-count">' + current.roster.length + ' in</span></h2>' +
-      '<button type="button" class="btn btn--small btn--primary" data-act="roster-save" data-help="comps.rosterSave">Save players</button></div>' +
+      '<div class="manage__head"><h2>Players <span class="muted small js-roster-count">' + current.roster.length + ' in</span></h2></div>' +
       '<p class="muted small">' + esc(hint) + (c.fixtureCount ? ' Players who already have fixtures can\'t be taken out.' : '') + '</p>' +
       '<label class="filter-bar__item filter-bar__item--grow"><span>Find</span><input type="search" class="field__input js-roster-search" placeholder="Name" autocomplete="off" data-help="comps.rosterSearch"></label>' +
       rosterRows() + '</section>';
@@ -579,7 +577,8 @@ var CompetitionsPage = (function () {
     { id: 'fixtures', label: 'Fixtures' }
   ];
   var tab = 'general';      // the manage view's open tab, kept in the address as &tab= (not for General)
-  var rosterDirty = false;  // roster ticks, groups or seeds changed and not saved yet
+  var rosterDirty = false;
+  var rosterOrder = null;   // { compId, ids }: the Players tab's row order, set when the competition is opened  // roster ticks, groups or seeds changed and not saved yet
 
   function tabFromQuery() {
     var t = new URLSearchParams(window.location.search).get('tab') || '';
@@ -639,44 +638,66 @@ var CompetitionsPage = (function () {
   function generalSection() {
     var c = current.comp;
     return parentLine(c) +
-      '<section class="section card manage__general"><form class="comp-form js-general-form" novalidate>' + compFieldsHtml(c, c) +
-      '<p class="btn-row comp-form__actions"><button type="submit" class="btn btn--primary js-general-save" disabled data-help="comps.generalSave">Save changes</button>' +
-      '<button type="button" class="btn btn--quiet js-general-undo" hidden data-help="comps.generalUndo">Undo changes</button></p></form></section>' +
+      '<section class="section card manage__general"><form class="comp-form js-general-form" novalidate>' + compFieldsHtml(c, c) + '</form></section>' +
       stagesSection();
   }
 
   var generalDirty = false;
 
-  function setGeneralDirty(on) {
-    generalDirty = on;
-    var view = document.getElementById('comp-manage-view');
-    var save = view.querySelector('.js-general-save');
-    var undo = view.querySelector('.js-general-undo');
-    if (save) save.disabled = !on;
-    if (undo) undo.hidden = !on;
+  /** Is the name box open with a new name in it? */
+  function renamed() {
+    var input = document.querySelector('#comp-manage-view .js-comp-title input');
+    return !!input && input.value.trim() !== current.comp.name;
+  }
+
+  function anyUnsaved() { return generalDirty || rosterDirty || renamed(); }
+
+  /** The one Save button (beside Delete) lights up once any tab, or the name, has a change. */
+  function updateSave() {
+    var save = document.querySelector('#comp-manage-view .js-save-all');
+    if (save) save.disabled = !anyUnsaved();
   }
 
   function wireGeneral() {
     var form = document.querySelector('#comp-manage-view .js-general-form');
     if (!form) return;
     wireCompForm(form);
-    var mark = function () { setGeneralDirty(true); };
+    var mark = function () { generalDirty = true; updateSave(); };
     form.addEventListener('input', mark);
     form.addEventListener('change', mark);
-    form.querySelector('.js-general-undo').addEventListener('click', function () { renderManage(); });
-    form.addEventListener('submit', function (ev) {
-      ev.preventDefault();
-      var c = current.comp;
-      var payload;
-      try { payload = readCompPayload(form.elements, c.name); } catch (err) { fail(err); return; }
-      payload.compId = c.compId;
-      if (form.elements.competitionType.disabled) payload.competitionType = c.competitionType;
-      var save = form.querySelector('.js-general-save');
-      save.disabled = true;
-      WorkingIndicator.withWorking(ApiClient.post('upsertCompetition', payload), 'Saving…')
-        .then(function () { brief('Saved', save); return loadComps().then(function () { return showManage(c.compId, tab); }); })
-        .catch(function (err) { fail(err); save.disabled = false; });
-    });
+    form.addEventListener('submit', function (ev) { ev.preventDefault(); saveAll(); });
+  }
+
+  /**
+   * Save, beside Delete: saves every tab at once (feedback 2026-12-17): the name if it is being
+   * edited, the General settings, then the Players tab. The Fixtures tab saves each change as it is made.
+   */
+  function saveAll() {
+    var view = document.getElementById('comp-manage-view');
+    var save = view.querySelector('.js-save-all');
+    var c = current.comp;
+    var input = view.querySelector('.js-comp-title input');
+    var name = input ? input.value.trim() : c.name;
+    if (!name) { BriefMessage.show('Enter a name.', input, { durationMs: 1600 }); return; }
+    var work = Promise.resolve();
+    try {
+      if (generalDirty || name !== c.name) {
+        var form = view.querySelector('.js-general-form');
+        var payload = generalDirty ? readCompPayload(form.elements, name) : savedPayload(c, name);
+        payload.compId = c.compId;
+        if (generalDirty && form.elements.competitionType.disabled) payload.competitionType = c.competitionType;
+        work = work.then(function () { return ApiClient.post('upsertCompetition', payload); });
+      }
+      if (rosterDirty) {
+        var steps = rosterSteps(view);
+        work = work.then(steps);
+      }
+    } catch (err) { fail(err); return; }
+    if (save) save.disabled = true;
+    // On an error the changes stay on screen to fix and save again (saving one twice does no harm).
+    WorkingIndicator.withWorking(work, 'Saving…')
+      .then(function () { brief('Saved', save); return refreshManage(); },
+        function (err) { fail(err); updateSave(); });
   }
 
   function renderManage() {
@@ -691,6 +712,7 @@ var CompetitionsPage = (function () {
       '<button type="button" class="btn btn--small" data-act="edit" data-help="comps.edit">Edit</button>' +
       '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
       '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +
+      '<button type="button" class="btn btn--small btn--primary js-save-all" data-act="save-all" disabled data-help="comps.saveAll">Save</button>' +
       '</div></div>' +
       tabsBar() +
       panel('general', generalSection()) +
@@ -772,36 +794,34 @@ var CompetitionsPage = (function () {
     return { byGroup: byGroup, seeds: seeds };
   }
 
-  function saveRoster(btn, view) {
+  /** The Players tab's changes as a function that saves them (throws first if a seed is wrong). */
+  function rosterSteps(view) {
     var compId = current.comp.compId;
     var form = readRoster(view);
     var seedErr = Object.keys(form.seeds).some(function (id) {
       var v = form.seeds[id];
       return v !== '' && !(Number.isInteger(Number(v)) && Number(v) >= 1);
     });
-    if (seedErr) { fail(new Error('Seeds are whole numbers from 1.')); return; }
+    if (seedErr) throw new Error('Seeds are whole numbers from 1.');
     var before = {};
     current.roster.forEach(function (r) { before[r.playerId] = r; });
-    // One call per group; a player moved between groups is simply re-filed by the second call.
-    var gids = Object.keys(form.byGroup);
-    btn.disabled = true;
-    var work = gids.reduce(function (p, gid) {
-      return p.then(function () {
-        return ApiClient.post('setGroupRoster', { compId: compId, groupId: gid, playerIds: form.byGroup[gid] });
+    return function () {
+      // One call per group; a player moved between groups is simply re-filed by the second call.
+      var work = Object.keys(form.byGroup).reduce(function (p, gid) {
+        return p.then(function () {
+          return ApiClient.post('setGroupRoster', { compId: compId, groupId: gid, playerIds: form.byGroup[gid] });
+        });
+      }, Promise.resolve());
+      Object.keys(form.seeds).forEach(function (id) {
+        var now = form.seeds[id] === '' ? '' : Number(form.seeds[id]);
+        var was = before[id] && before[id].seed ? before[id].seed : '';
+        if (now === was) return;
+        work = work.then(function () {
+          return ApiClient.post('setCompetitionPlayer', { compId: compId, playerId: id, groupId: 'ko', seed: now });
+        });
       });
-    }, Promise.resolve());
-    Object.keys(form.seeds).forEach(function (id) {
-      var now = form.seeds[id] === '' ? '' : Number(form.seeds[id]);
-      var was = before[id] && before[id].seed ? before[id].seed : '';
-      if (now === was) return;
-      work = work.then(function () {
-        return ApiClient.post('setCompetitionPlayer', { compId: compId, playerId: id, groupId: 'ko', seed: now });
-      });
-    });
-    WorkingIndicator.withWorking(work, 'Saving players…')
-      .then(function () { brief('Players saved', btn); return refreshManage(); })
-      .catch(function (err) { fail(err); return refreshManage(); })
-      .then(function () { btn.disabled = false; });
+      return work;
+    };
   }
 
   function generate(btn, view) {
@@ -824,13 +844,13 @@ var CompetitionsPage = (function () {
       }).then(function (yes) { if (yes) run(); });
     };
     // The Players tab may have changes that aren't saved: the fixtures use the players as saved.
-    if (!rosterDirty && !generalDirty) return go();
+    if (!anyUnsaved()) return go();
     ConfirmDialog.show({
-      title: rosterDirty ? 'Players not saved' : 'General not saved',
+      title: rosterDirty ? 'Players not saved' : 'Changes not saved',
       message: (rosterDirty
         ? 'You changed who plays on the Players tab but didn\'t save it. The fixtures use the players as last saved'
-        : 'You changed the settings on the General tab but didn\'t save them. The fixtures use the settings as last saved') +
-        ', and making them reloads the page, so those changes are lost.',
+        : 'You have changes that aren\'t saved. The fixtures use the competition as last saved') +
+        ', and making them reloads the page, so those changes are lost. Press Save first to keep them.',
       confirmLabel: 'Make fixtures anyway'
     }).then(function (yes) { if (yes) go(); });
   }
@@ -909,16 +929,15 @@ var CompetitionsPage = (function () {
     var view = document.getElementById('comp-manage-view');
     var groupRow = btn.closest('[data-group]');
     var g = groupRow && current.groups.filter(function (x) { return x.groupId === groupRow.getAttribute('data-group'); })[0];
-    if (act === 'back') { ev.preventDefault(); showList(); }
+    if (act === 'back') { ev.preventDefault(); leaveManage(); }
+    else if (act === 'save-all') saveAll();
     else if (act === 'edit') startRename();
-    else if (act === 'rename-save') saveRename();
     else if (act === 'rename-cancel') cancelRename();
     else if (act === 'archive') confirmArchive(current.comp);
     else if (act === 'delete') confirmDelete(current.comp);
     else if (act === 'group-add') openGroup(null);
     else if (act === 'group-rename' && g) openGroup(g);
     else if (act === 'group-delete' && g) deleteGroup(g);
-    else if (act === 'roster-save') saveRoster(btn, view);
     else if (act === 'generate') generate(btn, view);
     else if (act === 'fixtures-delete') deleteFixtures(btn);
     else if (act === 'fixtures-paste') openPasteFixtures();
@@ -935,9 +954,11 @@ var CompetitionsPage = (function () {
       });
       return;
     }
-    if (ev.target.classList.contains('js-seed')) { rosterDirty = true; return; }
+    if (ev.target.classList.contains('comp-rename__input')) { updateSave(); return; }
+    if (ev.target.classList.contains('js-seed')) { rosterDirty = true; updateSave(); return; }
     if (ev.target.classList.contains('js-in') || ev.target.classList.contains('js-group')) {
       rosterDirty = true;
+      updateSave();
       var n = 0;
       Array.prototype.forEach.call(view.querySelectorAll('.roster__row'), function (row) {
         var t = row.querySelector('.js-in');

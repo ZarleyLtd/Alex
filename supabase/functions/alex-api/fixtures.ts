@@ -480,6 +480,13 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
       if (pairingChanged && prior.score_a != null) {
         throw new ApiError("Clear this fixture's result before changing its players or round.", 409);
       }
+      // A played match keeps the length it was played over (feedback 2026-12-17).
+      if (prior.score_a != null) {
+        if (data.bestOf != null && data.bestOf !== "" && fields.best_of !== prior.best_of) {
+          throw new ApiError("This match has a result, so its best of can't change. Clear the result first.", 409);
+        }
+        fields.best_of = prior.best_of;
+      }
       const sortOrder = intOr(data.sortOrder, prior.sort_order, -100000, 100000, "Order");
       await sql`
         update alex.fixtures set ${sql({ ...fields, sort_order: sortOrder })}, updated_at = now()

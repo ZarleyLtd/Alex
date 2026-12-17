@@ -252,9 +252,9 @@ var FixtureAdmin = (function () {
         var body = '';
         if (bracket) {
           body += '<p class="account-dialog__hint">' + esc(League.matchTitle(x, comp.competitionType)) + ': ' + esc(x.playerAName || 'TBC') + ' v ' + esc(x.isBye ? 'Bye' : (x.playerBName || 'TBC')) +
-            '. The draw sets who plays; here you can set the date and the length of the match.</p>';
+            '. The draw sets who plays; here you can set the date' + (locked ? ' (it has a result, so its best of can\'t change).' : ' and the length of the match.') + '</p>';
         } else {
-          if (locked) body += '<p class="account-dialog__hint">This match has a result, so its players and week can\'t change. Clear the result first to change them.</p>';
+          if (locked) body += '<p class="account-dialog__hint">This match has a result, so its players, week and best of can\'t change. Clear the result first to change them.</p>';
           body += '<div class="field-row">' +
             (groups.length > 1
               ? '<label class="field"><span class="field__label">Group</span><select class="field__input" name="groupId" data-help="fixtures.fGroup"' + (locked ? ' disabled' : '') + '>' +
@@ -269,7 +269,7 @@ var FixtureAdmin = (function () {
         body += '<div class="field-row">' +
           '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
           '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
-          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
+          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf"' + (locked ? ' disabled title="It has a result, so its length can\'t change"' : '') + '>' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
           '</div>';
         if (locked) body += '<p class="account-dialog__hint">To change the result, use the score on the Fixtures page.</p>';
 
@@ -295,7 +295,7 @@ var FixtureAdmin = (function () {
               fixtureId: isNew ? '' : x.fixtureId,
               matchDate: el.matchDate.value,
               matchTime: el.matchDate.value ? el.matchTime.value : '',
-              bestOf: Number(el.bestOf.value),
+              bestOf: locked ? x.bestOf : Number(el.bestOf.value),
               roundName: x.roundName || ''
             };
             if (bracket || locked) {
@@ -637,14 +637,14 @@ var FixtureAdmin = (function () {
         var locked = !isNew && League.hasResult(f);
         var body =
           '<p class="account-dialog__hint">A match outside the main draw, such as a third-place match. Each side is a player, or the winner or loser of a match in the draw, filled in when that match is played.</p>' +
-          (locked ? '<p class="account-dialog__hint">This match has a result, so its players can\'t change. Clear the result first.</p>' : '') +
+          (locked ? '<p class="account-dialog__hint">This match has a result, so its players and best of can\'t change. Clear the result first.</p>' : '') +
           '<label class="field"><span class="field__label">Name</span><input class="field__input" name="roundName" maxlength="60" value="' + esc(x.roundName || '') + '" placeholder="e.g. Third place" required data-help="fixtures.pName"></label>' +
           '<div class="field-row">' +
           '<label class="field"><span class="field__label">Side 1</span><select class="field__input" name="sideA" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotA, x.playerAId)) + '</select></label>' +
           '<label class="field"><span class="field__label">Side 2</span><select class="field__input" name="sideB" data-help="fixtures.pSide"' + (locked ? ' disabled' : '') + '>' + sideOptions(players, sideValue(x.slotB, x.playerBId)) + '</select></label>' +
           '<label class="field"><span class="field__label">Date</span><input class="field__input" type="date" name="matchDate" value="' + esc(x.matchDate || '') + '" data-help="fixtures.fDate"></label>' +
           '<label class="field"><span class="field__label">Time</span><select class="field__input" name="matchTime" data-help="fixtures.fTime">' + Formatters.hourOptions(x.matchTime || '') + '</select></label>' +
-          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf">' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
+          '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="fixtures.fBestOf"' + (locked ? ' disabled title="It has a result, so its length can\'t change"' : '') + '>' + bestOfOptions(x.bestOf || comp.bestOf) + '</select></label>' +
           '</div>';
         var form = AccountSession.openDialog({
           title: isNew ? 'Add playoff match' : 'Edit playoff match',
@@ -657,7 +657,7 @@ var FixtureAdmin = (function () {
             var name = el.roundName.value.trim();
             if (!name) throw new Error('Give the match a name, such as Third place.');
             var payload = { compId: comp.compId, fixtureId: isNew ? '' : x.fixtureId, roundLabel: x.roundLabel, roundName: name,
-              matchDate: el.matchDate.value, matchTime: el.matchDate.value ? el.matchTime.value : '', bestOf: Number(el.bestOf.value) };
+              matchDate: el.matchDate.value, matchTime: el.matchDate.value ? el.matchTime.value : '', bestOf: locked ? x.bestOf : Number(el.bestOf.value) };
             if (locked) {
               payload.playerAId = x.playerAId || ''; payload.slotA = x.slotA || '';
               payload.playerBId = x.playerBId || ''; payload.slotB = x.slotB || '';
