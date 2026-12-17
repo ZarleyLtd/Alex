@@ -47,6 +47,7 @@ import {
   generateKnockout,
   generateRoundRobin,
   loserOf,
+  roundKey,
   slotLabel,
   winnerOf,
 } from "./engine.ts";
@@ -514,10 +515,41 @@ export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: strin
 export async function deleteFixture(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const fx = await loadFixture(sql, clubId, data.fixtureId);
+  // A match with a result can't be deleted: clear the result first (feedback 2026-12-17).
+  if (fx.score_a != null) throw new ApiError("This match has a result, so it can't be deleted. Clear the result on the Fixtures page first.", 409);
   const locked = await laterRoundLock(sql, fx, null, null);
   if (locked) throw new ApiError(locked, 409);
-  if (fx.score_a != null) await syncBracket(sql, fx, null, null);
-  await sql`delete from alex.fixtures where fixture_id = ${fx.fixture_id}`;
+  // A bye in a draw put its player straight into a later match: that place goes back to
+  // "winner of <code>", so Add match can put the match back (feedback 2026-12-17).
+  const byePlayer = fx.slot_b === BYE_SLOT ? fx.player_a_id : fx.slot_a === BYE_SLOT ? fx.player_b_id : null;
+  const carried: { fixture_id: string; side: "a" | "b" }[] = [];
+  if (byePlayer && !/^CP-/i.test(fx.round_label || "")) {
+    const typeRows = await sql<{ competition_type: string }[]>`
+      select competition_type from alex.competitions where competition_id = ${fx.competition_id}
+    `;
+    const type = typeRows[0]?.competition_type || "";
+    const byeRound = roundKey(fx.round_label, fx.stage, type);
+    const later = await sql<{ fixture_id: string; round_label: string; stage: string; player_a_id: string | null; player_b_id: string | null; slot_a: string | null; slot_b: string | null; score_a: number | null }[]>`
+      select fixture_id, round_label, stage, player_a_id, player_b_id, slot_a, slot_b, score_a from alex.fixtures
+       where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
+         and round_label not ilike 'CP-%' and round_label <> ${fx.round_label}
+         and ((player_a_id = ${byePlayer} and slot_a is null) or (player_b_id = ${byePlayer} and slot_b is null))
+    `;
+    for (const f of later) {
+      if (roundKey(f.round_label, f.stage, type) === byeRound) continue;   // another first-round match, not the bye's carry
+      if (f.score_a != null) throw new ApiError(`${f.round_label} has been played with this bye's player in it, so the bye can't be deleted.`, 409);
+      carried.push({ fixture_id: f.fixture_id, side: f.player_a_id === byePlayer && !f.slot_a ? "a" : "b" });
+    }
+  }
+  await sql.begin(async (tx) => {
+    for (const c of carried) {
+      const player = tx(`player_${c.side}_id`);
+      const slot = tx(`slot_${c.side}`);
+      await tx`update alex.fixtures set ${player} = null, ${slot} = ${"wo:" + fx.round_label}, updated_at = now() where fixture_id = ${c.fixture_id}`;
+      await tx`update alex.fixture_schedules set status = 'cancelled', updated_at = now() where fixture_id = ${c.fixture_id} and status = 'open'`;
+    }
+    await tx`delete from alex.fixtures where fixture_id = ${fx.fixture_id}`;
+  });
   await remove(SLIP_BUCKET, [
     fx.result_slip_path,
     slipPendingPath(clubId, fx.fixture_id),

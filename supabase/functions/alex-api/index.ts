@@ -7,7 +7,7 @@
 //
 // Errors: { success: false, error, code } with an HTTP status. Codes include
 // AUTH_REQUIRED, FORBIDDEN, NOT_FOUND, CONFLICT, LIMIT_REACHED, CLUB_NOT_FOUND,
-// CLUB_SUSPENDED, CLUB_REQUIRED, CONFIRM_REQUIRED, RATE_LIMITED.
+// CLUB_SUSPENDED, CLUB_REQUIRED, NOT_EMPTY, RATE_LIMITED.
 
 import * as accounts from "./accounts.ts";
 import { type Actor, readActor } from "./accounts.ts";

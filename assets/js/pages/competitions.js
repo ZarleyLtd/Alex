@@ -115,34 +115,20 @@ var CompetitionsPage = (function () {
     return out;
   }
 
-  /** preset: fields for a new competition (e.g. a league's knockout stage). */
-  function openEdit(c, preset) {
-    var isNew = !c;
-    if (isNew && isFull()) {
-      ConfirmDialog.show({
-        title: 'Competition limit reached',
-        message: 'The club has ' + liveCount() + ' of ' + max() + ' competitions. Archive one, or ask the main admin to raise the limit.',
-        confirmLabel: 'OK',
-        cancelLabel: 'Close'
-      });
-      return;
-    }
-    var x = c || {
-      name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
-      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: '',
-      parentCompId: '', minTopBreak: 0, entryFee: null
-    };
-    if (isNew && preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
-    var hasFixtures = !isNew && c.fixtureCount > 0;
-    var body =
-      '<label class="field"><span class="field__label">Name</span><input class="field__input" name="name" maxlength="120" required value="' + esc(x.name) + '" placeholder="e.g. Winter League" data-help="comps.name"></label>' +
-      '<div class="field-row">' +
+  /**
+   * The competition's fields apart from its name: in the New competition dialog, and on an existing
+   * competition's General tab (feedback 2026-12-17: the Edit dialog's fields moved there; the name
+   * is edited in place).
+   */
+  function compFieldsHtml(x, c) {
+    var hasFixtures = !!c && c.fixtureCount > 0;
+    return '<div class="field-row">' +
       '<label class="field"><span class="field__label">Format</span><select class="field__input" name="competitionType" data-help="comps.type"' + (hasFixtures ? ' disabled' : '') + '>' +
       options({ league: 'League', knockout: 'Knockout', 'double-eliminator': 'Double elimination' }, x.competitionType) + '</select>' +
       (hasFixtures ? '<span class="field__hint">Delete the fixtures to change the format.</span>' : '') + '</label>' +
       '<label class="field"><span class="field__label">Game</span><select class="field__input" name="gameType" data-help="comps.game">' + options(Formatters.GAME_LABELS, x.gameType) + '</select></label>' +
       '<label class="field"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="comps.bestOf">' + bestOfOptions(x.bestOf) + '</select>' +
-      '<span class="field__hint">Frames (racks in pool) per match. Single matches can be changed later.</span></label>' +
+      '<span class="field__hint">Frames (racks in pool) per match. Rounds and single matches can differ on the Fixtures tab.</span></label>' +
       '<label class="field"><span class="field__label">Order on lists</span><input class="field__input" name="displayOrder" type="number" min="-1000" max="1000" step="1" value="' + esc(x.displayOrder) + '" data-help="comps.order">' +
       '<span class="field__hint">Lower numbers come first.</span></label>' +
       '</div>' +
@@ -151,7 +137,7 @@ var CompetitionsPage = (function () {
       '<label class="field"><span class="field__label">Points per frame won</span><input class="field__input" name="pointsPerFrame" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerFrame) + '" data-help="comps.pointsPerFrame"></label>' +
       '</div>' +
       '<label class="field js-stage"><span class="field__label">Knockout stage of</span><select class="field__input" name="parentCompId" data-help="comps.stageOf">' +
-      leagueOptions(isNew ? '' : c.compId, x.parentCompId || '') + '</select>' +
+      leagueOptions(c ? c.compId : '', x.parentCompId || '') + '</select>' +
       '<span class="field__hint">A league this knockout follows on from. It then shows with the league on Home, Standings and Fixtures.</span></label>' +
       '<p class="field__hint js-scoring">2 and 0 scores wins only; 0 and 1 scores a point for every frame won. Ties are split by frame difference, then the results between the tied players.</p>' +
       '<div class="field-row">' +
@@ -168,59 +154,146 @@ var CompetitionsPage = (function () {
       '<label class="check"><input type="checkbox" name="useHandicaps"' + (x.useHandicaps ? ' checked' : '') + ' data-help="comps.handicaps"> Handicapped: show each player\'s handicap beside their name</label>' +
       '<label class="check js-scoring"><input type="checkbox" name="showSitOuts"' + (x.showSitOuts !== false ? ' checked' : '') + ' data-help="comps.sitOuts"> Show who sits out each week (when a group has an odd number of players)</label>' +
       '<label class="field"><span class="field__label">Notes</span><textarea class="field__input" name="notes" rows="3" maxlength="4000" data-help="comps.notes">' + esc(x.notes) + '</textarea></label>';
+  }
 
-    var form = AccountSession.openDialog({
-      title: isNew ? 'New competition' : 'Edit competition',
-      className: 'account-dialog__card--wide',
-      body: body,
-      submitLabel: isNew ? 'Create' : 'Save',
-      onSubmit: function (fm) {
-        var el = fm.elements;
-        var name = el.name.value.trim();
-        if (!name) throw new Error('Enter a name.');
-        if (el.competitionType.value === 'league' && !Number(el.pointsPerWin.value) && !Number(el.pointsPerFrame.value)) {
-          throw new Error('A league needs points for a win or for each frame won.');
-        }
-        var fee = el.entryFee.value.trim().replace(',', '.');
-        if (fee && !/^\d{1,7}(\.\d{1,2})?$/.test(fee)) throw new Error('The entry fee is an amount such as 10 or 7.50.');
-        var minBreak = Number(el.minTopBreak.value || 0);
-        if (!Number.isInteger(minBreak) || minBreak < 0 || minBreak > 147) throw new Error('The smallest break is a whole number from 0 to 147.');
-        var payload = {
-          name: name,
-          competitionType: el.competitionType.value,
-          gameType: el.gameType.value,
-          bestOf: Number(el.bestOf.value),
-          pointsPerWin: el.pointsPerWin.value,
-          pointsPerFrame: el.pointsPerFrame.value,
-          startsOn: el.startsOn.value,
-          endsOn: el.endsOn.value,
-          isCurrent: el.isCurrent.checked,
-          useHandicaps: el.useHandicaps.checked,
-          showSitOuts: el.showSitOuts.checked,
-          displayOrder: el.displayOrder.value || 0,
-          notes: el.notes.value,
-          entryFee: fee,
-          minTopBreak: minBreak,
-          parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
-        };
-        if (!isNew) payload.compId = c.compId;
-        return ApiClient.post('upsertCompetition', payload).then(function (res) {
-          AccountSession.closeDialog();
-          brief(isNew ? 'Competition created' : 'Saved');
-          return loadComps().then(function () { var id = res.competition.compId; return showManage(id, current && current.comp.compId === id ? tab : ''); });
-        });
-      }
-    });
+  /** The fields as upsertCompetition takes them, checked; name given separately. */
+  function readCompPayload(el, name) {
+    if (!name) throw new Error('Enter a name.');
+    if (el.competitionType.value === 'league' && !Number(el.pointsPerWin.value) && !Number(el.pointsPerFrame.value)) {
+      throw new Error('A league needs points for a win or for each frame won.');
+    }
+    var fee = el.entryFee.value.trim().replace(',', '.');
+    if (fee && !/^\d{1,7}(\.\d{1,2})?$/.test(fee)) throw new Error('The entry fee is an amount such as 10 or 7.50.');
+    var minBreak = Number(el.minTopBreak.value || 0);
+    if (!Number.isInteger(minBreak) || minBreak < 0 || minBreak > 147) throw new Error('The smallest break is a whole number from 0 to 147.');
+    return {
+      name: name,
+      competitionType: el.competitionType.value,
+      gameType: el.gameType.value,
+      bestOf: Number(el.bestOf.value),
+      pointsPerWin: el.pointsPerWin.value,
+      pointsPerFrame: el.pointsPerFrame.value,
+      startsOn: el.startsOn.value,
+      endsOn: el.endsOn.value,
+      isCurrent: el.isCurrent.checked,
+      useHandicaps: el.useHandicaps.checked,
+      showSitOuts: el.showSitOuts.checked,
+      displayOrder: el.displayOrder.value || 0,
+      notes: el.notes.value,
+      entryFee: fee,
+      minTopBreak: minBreak,
+      parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
+    };
+  }
+
+  /** The competition as saved, as upsertCompetition takes it (for a rename that changes nothing else). */
+  function savedPayload(c, name) {
+    return {
+      compId: c.compId, name: name, competitionType: c.competitionType, gameType: c.gameType, bestOf: c.bestOf,
+      pointsPerWin: c.pointsPerWin, pointsPerFrame: c.pointsPerFrame, startsOn: c.startsOn, endsOn: c.endsOn,
+      isCurrent: c.isCurrent, useHandicaps: c.useHandicaps, showSitOuts: c.showSitOuts, displayOrder: c.displayOrder,
+      notes: c.notes   // entry fee, smallest break and league link are left out: the server keeps them
+    };
+  }
+
+  /** Shows the scoring fields for a league, the league link for a knockout, the smallest break for snooker. */
+  function wireCompForm(form) {
     var typeSel = form.elements.competitionType;
-    var syncScoring = function () {
+    var sync = function () {
       var league = typeSel.value === 'league';
       Array.prototype.forEach.call(form.querySelectorAll('.js-scoring'), function (n) { n.hidden = !league; });
       Array.prototype.forEach.call(form.querySelectorAll('.js-stage'), function (n) { n.hidden = league; });
       Array.prototype.forEach.call(form.querySelectorAll('.js-snooker'), function (n) { n.hidden = form.elements.gameType.value !== 'snooker'; });
     };
-    typeSel.addEventListener('change', syncScoring);
-    form.elements.gameType.addEventListener('change', syncScoring);
-    syncScoring();
+    typeSel.addEventListener('change', sync);
+    form.elements.gameType.addEventListener('change', sync);
+    sync();
+  }
+
+  /** New competition. preset: fields for it (e.g. a league's knockout stage). */
+  function openEdit(c, preset) {
+    if (isFull()) {
+      ConfirmDialog.show({
+        title: 'Competition limit reached',
+        message: 'The club has ' + liveCount() + ' of ' + max() + ' competitions. Archive one, or ask the main admin to raise the limit.',
+        confirmLabel: 'OK',
+        cancelLabel: 'Close'
+      });
+      return;
+    }
+    var x = {
+      name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
+      pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, displayOrder: 0, notes: '',
+      parentCompId: '', minTopBreak: 0, entryFee: null
+    };
+    if (preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
+    var form = AccountSession.openDialog({
+      title: 'New competition',
+      className: 'account-dialog__card--wide',
+      body: '<label class="field"><span class="field__label">Name</span><input class="field__input" name="name" maxlength="120" required value="' + esc(x.name) + '" placeholder="e.g. Winter League" data-help="comps.name"></label>' +
+        compFieldsHtml(x, null),
+      submitLabel: 'Create',
+      onSubmit: function (fm) {
+        var payload = readCompPayload(fm.elements, fm.elements.name.value.trim());
+        return ApiClient.post('upsertCompetition', payload).then(function (res) {
+          AccountSession.closeDialog();
+          brief('Competition created');
+          return loadComps().then(function () { return showManage(res.competition.compId); });
+        });
+      }
+    });
+    wireCompForm(form);
+  }
+
+  /* ---------- the name, edited in place (Edit) ---------- */
+
+  function startRename() {
+    var h1 = document.querySelector('#comp-manage-view .js-comp-title');
+    if (!h1 || h1.querySelector('input')) return;
+    var c = current.comp;
+    h1.innerHTML = '<span class="comp-rename"><label class="visually-hidden" for="comp-rename-input">Competition name</label>' +
+      '<input id="comp-rename-input" class="field__input comp-rename__input" maxlength="120" value="' + esc(c.name) + '" data-help="comps.name">' +
+      '<button type="button" class="btn btn--small btn--primary" data-act="rename-save" data-help="comps.renameSave">Save</button>' +
+      '<button type="button" class="btn btn--small btn--quiet" data-act="rename-cancel" data-help="comps.renameCancel">Cancel</button></span>';
+    var input = h1.querySelector('input');
+    input.focus();
+    input.select();
+    input.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Enter') { ev.preventDefault(); saveRename(); }
+      else if (ev.key === 'Escape') { ev.preventDefault(); cancelRename(); }
+    });
+  }
+
+  function titleHtml(c) {
+    return esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '');
+  }
+
+  function cancelRename() {
+    var h1 = document.querySelector('#comp-manage-view .js-comp-title');
+    if (h1) h1.innerHTML = titleHtml(current.comp);
+  }
+
+  function saveRename() {
+    var h1 = document.querySelector('#comp-manage-view .js-comp-title');
+    var input = h1 && h1.querySelector('input');
+    if (!input) return;
+    var name = input.value.trim();
+    var c = current.comp;
+    if (!name) { BriefMessage.show('Enter a name.', input, { durationMs: 1600 }); return; }
+    if (name === c.name) { cancelRename(); return; }
+    Array.prototype.forEach.call(h1.querySelectorAll('button, input'), function (n) { n.disabled = true; });
+    WorkingIndicator.withWorking(ApiClient.post('upsertCompetition', savedPayload(c, name)), 'Saving…')
+      .then(function () {
+        brief('Renamed');
+        return loadComps().then(function () {
+          current.comp = find(c.compId) || current.comp;
+          h1.innerHTML = titleHtml(current.comp);
+        });
+      })
+      .catch(function (err) {
+        Array.prototype.forEach.call(h1.querySelectorAll('button, input'), function (n) { n.disabled = false; });
+        BriefMessage.show(err.message, input, { durationMs: 2600 });
+      });
   }
 
   /* ---------- archive, restore, delete ---------- */
@@ -263,40 +336,38 @@ var CompetitionsPage = (function () {
     });
   }
 
-  function deleteComp(c, confirmName) {
-    var payload = { compId: c.compId };
-    if (confirmName) payload.confirm = confirmName;
-    return ApiClient.post('deleteCompetition', payload).then(function () {
-      AccountSession.closeDialog();
-      brief('Competition deleted');
-      return loadComps().then(showList);
-    });
-  }
-
+  /**
+   * Only an empty competition can be deleted (feedback 2026-12-17): its fixtures go first (and those
+   * with results can't), then its players. Otherwise the dialog says what is left, and suggests Archive.
+   */
   function confirmDelete(c) {
     var stages = liveStages(c);
+    if (c.fixtureCount || c.playerCount) {
+      var left = [c.fixtureCount ? c.fixtureCount + ' fixture' + (c.fixtureCount === 1 ? '' : 's') : '',
+        c.playerCount ? c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') : ''].filter(Boolean).join(' and ');
+      ConfirmDialog.show({
+        title: 'Not empty yet',
+        message: c.name + ' still has ' + left + '. Delete its fixtures on the Fixtures tab' + (c.playedCount ? ' (matches with a result can\'t be deleted)' : '') +
+          ', then take its players out on the Players tab. To keep it with its results, archive it instead.',
+        confirmLabel: 'OK',
+        cancelLabel: 'Close'
+      });
+      return;
+    }
     ConfirmDialog.show({
       title: 'Delete ' + c.name + '?',
-      message: 'Its groups, players list and fixtures are deleted. This can\'t be undone. To keep the results, archive it instead.' +
+      message: 'It has no players or fixtures. Its groups go too. This can\'t be undone.' +
         (stages.length ? ' Its knockout stage (' + stages.map(function (k) { return k.name; }).join(', ') + ') is kept, as a competition of its own.' : ''),
       confirmLabel: 'Delete',
       danger: true
     }).then(function (yes) {
       if (!yes) return;
-      WorkingIndicator.withWorking(deleteComp(c), 'Deleting…').catch(function (err) {
-        if (err.code !== 'CONFIRM_REQUIRED') return fail(err);
-        AccountSession.openDialog({
-          title: 'Delete a competition with results',
-          body: '<p>' + esc(c.name) + ' has results. Type its name to delete it with every result.</p>' +
-            '<label class="field"><span class="field__label">Competition name</span><input class="field__input" name="confirm" autocomplete="off" data-help="comps.deleteConfirm"></label>',
-          submitLabel: 'Delete everything',
-          onSubmit: function (fm) {
-            var typed = fm.elements.confirm.value.trim();
-            if (typed !== c.name) throw new Error('Type the name exactly: ' + c.name);
-            return deleteComp(c, typed);
-          }
-        });
-      });
+      WorkingIndicator.withWorking(ApiClient.post('deleteCompetition', { compId: c.compId }), 'Deleting…')
+        .then(function () {
+          brief('Competition deleted');
+          return loadComps().then(showList);
+        })
+        .catch(fail);
     });
   }
 
@@ -306,10 +377,16 @@ var CompetitionsPage = (function () {
     return Promise.all([
       ApiClient.get('getCompetitionGroups', { compId: compId }),
       ApiClient.get('getPlayers', { comp: compId }),
-      ApiClient.get('getPlayers')
+      ApiClient.get('getPlayers'),
+      ApiClient.get('getFixtures', { comp: compId })
     ]).then(function (r) {
       var c = find(compId) || r[0].competition;
-      current = { comp: c, groups: r[0].groups || [], roster: r[1].players || [], players: r[2].players || [] };
+      var onFixtures = {};
+      (r[3].fixtures || []).forEach(function (f) {
+        if (f.playerAId) onFixtures[f.playerAId] = true;
+        if (f.playerBId) onFixtures[f.playerBId] = true;
+      });
+      current = { comp: c, groups: r[0].groups || [], roster: r[1].players || [], players: r[2].players || [], onFixtures: onFixtures };
     });
   }
 
@@ -361,27 +438,30 @@ var CompetitionsPage = (function () {
     if (!list.length) {
       return '<p class="muted">The club has no players yet. Add them on the <a href="' + esc(AppConfig.pageUrl('players.html')) + '">Players</a> page.</p>';
     }
-    var groupOpts = function (sel) {
-      return '<option value="">Not playing</option>' + current.groups.map(function (g) {
+    var groupOpts = function (sel, fixed) {
+      return '<option value=""' + (fixed ? ' disabled' : '') + '>Not playing</option>' + current.groups.map(function (g) {
         return '<option value="' + esc(g.groupId) + '"' + (g.groupId === sel ? ' selected' : '') + '>' + esc(g.name) + '</option>';
       }).join('');
     };
     return '<ul class="roster">' + list.map(function (p) {
       var r = byId[p.playerId];
-      var label = '<span class="roster__name">' + esc(p.playerName) + (p.active ? '' : ' <span class="badge badge--suspended">Retired</span>') + '</span>';
+      var fixed = !!(r && current.onFixtures[p.playerId]);   // on fixtures: can't be taken out
+      var lock = fixed ? ' disabled title="On fixtures: delete their fixtures first to take them out"' : '';
+      var label = '<span class="roster__name">' + esc(p.playerName) + (p.active ? '' : ' <span class="badge badge--suspended">Retired</span>') +
+        (fixed ? ' <span class="roster__lock" title="On fixtures">on fixtures</span>' : '') + '</span>';
       if (bracket) {
         return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' +
-          '<label class="roster__tick"><input type="checkbox" class="js-in"' + (r ? ' checked' : '') + ' data-help="comps.rosterTick"> ' + label + '</label>' +
+          '<label class="roster__tick"><input type="checkbox" class="js-in"' + (r ? ' checked' : '') + lock + ' data-help="comps.rosterTick"> ' + label + '</label>' +
           '<label class="roster__seed"><span class="visually-hidden">Seed for ' + esc(p.playerName) + '</span>' +
           '<input type="number" class="field__input js-seed" min="1" max="1024" step="1" placeholder="Seed" value="' + (r && r.seed ? r.seed : '') + '" data-help="comps.seed"></label></li>';
       }
       if (current.groups.length === 1) {
         return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' +
-          '<label class="roster__tick"><input type="checkbox" class="js-in" value="' + esc(current.groups[0].groupId) + '"' + (r ? ' checked' : '') + ' data-help="comps.rosterTick"> ' + label + '</label></li>';
+          '<label class="roster__tick"><input type="checkbox" class="js-in" value="' + esc(current.groups[0].groupId) + '"' + (r ? ' checked' : '') + lock + ' data-help="comps.rosterTick"> ' + label + '</label></li>';
       }
       return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' + label +
         '<label class="roster__group"><span class="visually-hidden">Group for ' + esc(p.playerName) + '</span>' +
-        '<select class="field__input js-group" data-help="comps.rosterGroup">' + groupOpts(r ? r.groupId : '') + '</select></label></li>';
+        '<select class="field__input js-group" data-help="comps.rosterGroup">' + groupOpts(r ? r.groupId : '', fixed) + '</select></label></li>';
     }).join('') + '</ul>';
   }
 
@@ -555,21 +635,58 @@ var CompetitionsPage = (function () {
     showTab(TABS[(next + TABS.length) % TABS.length].id, true);
   }
 
+  /** General: the competition's settings (everything the Edit dialog had apart from the name), then a league's knockout stage. */
   function generalSection() {
     var c = current.comp;
-    return '<p class="muted">' + esc(metaText(c)) + (c.startsOn ? ' · from ' + esc(Formatters.formatDate(c.startsOn)) : '') + (c.endsOn ? ' to ' + esc(Formatters.formatDate(c.endsOn)) : '') + '</p>' +
-      parentLine(c) +
-      (c.notes ? '<div class="small">' + Formatters.paragraphs(c.notes) + '</div>' : '') +
+    return parentLine(c) +
+      '<section class="section card manage__general"><form class="comp-form js-general-form" novalidate>' + compFieldsHtml(c, c) +
+      '<p class="btn-row comp-form__actions"><button type="submit" class="btn btn--primary js-general-save" disabled data-help="comps.generalSave">Save changes</button>' +
+      '<button type="button" class="btn btn--quiet js-general-undo" hidden data-help="comps.generalUndo">Undo changes</button></p></form></section>' +
       stagesSection();
+  }
+
+  var generalDirty = false;
+
+  function setGeneralDirty(on) {
+    generalDirty = on;
+    var view = document.getElementById('comp-manage-view');
+    var save = view.querySelector('.js-general-save');
+    var undo = view.querySelector('.js-general-undo');
+    if (save) save.disabled = !on;
+    if (undo) undo.hidden = !on;
+  }
+
+  function wireGeneral() {
+    var form = document.querySelector('#comp-manage-view .js-general-form');
+    if (!form) return;
+    wireCompForm(form);
+    var mark = function () { setGeneralDirty(true); };
+    form.addEventListener('input', mark);
+    form.addEventListener('change', mark);
+    form.querySelector('.js-general-undo').addEventListener('click', function () { renderManage(); });
+    form.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      var c = current.comp;
+      var payload;
+      try { payload = readCompPayload(form.elements, c.name); } catch (err) { fail(err); return; }
+      payload.compId = c.compId;
+      if (form.elements.competitionType.disabled) payload.competitionType = c.competitionType;
+      var save = form.querySelector('.js-general-save');
+      save.disabled = true;
+      WorkingIndicator.withWorking(ApiClient.post('upsertCompetition', payload), 'Saving…')
+        .then(function () { brief('Saved', save); return loadComps().then(function () { return showManage(c.compId, tab); }); })
+        .catch(function (err) { fail(err); save.disabled = false; });
+    });
   }
 
   function renderManage() {
     var c = current.comp;
     var view = document.getElementById('comp-manage-view');
     rosterDirty = false;
+    generalDirty = false;
     view.innerHTML =
       '<p class="back-link"><a href="#" data-act="back" data-help="comps.back">&larr; All competitions</a></p>' +
-      '<div class="page-head"><h1>' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h1>' +
+      '<div class="page-head"><h1 class="js-comp-title">' + titleHtml(c) + '</h1>' +
       '<div class="page-head__actions">' +
       '<button type="button" class="btn btn--small" data-act="edit" data-help="comps.edit">Edit</button>' +
       '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
@@ -579,6 +696,7 @@ var CompetitionsPage = (function () {
       panel('general', generalSection()) +
       panel('players', groupsSection() + playersSection()) +
       panel('fixtures', fixturesSection());
+    wireGeneral();
     mountFixtureAdmin();
   }
 
@@ -706,10 +824,13 @@ var CompetitionsPage = (function () {
       }).then(function (yes) { if (yes) run(); });
     };
     // The Players tab may have changes that aren't saved: the fixtures use the players as saved.
-    if (!rosterDirty) return go();
+    if (!rosterDirty && !generalDirty) return go();
     ConfirmDialog.show({
-      title: 'Players not saved',
-      message: 'You changed who plays on the Players tab but didn\'t save it. The fixtures use the players as last saved, and making them reloads the page, so those changes are lost.',
+      title: rosterDirty ? 'Players not saved' : 'General not saved',
+      message: (rosterDirty
+        ? 'You changed who plays on the Players tab but didn\'t save it. The fixtures use the players as last saved'
+        : 'You changed the settings on the General tab but didn\'t save them. The fixtures use the settings as last saved') +
+        ', and making them reloads the page, so those changes are lost.',
       confirmLabel: 'Make fixtures anyway'
     }).then(function (yes) { if (yes) go(); });
   }
@@ -789,7 +910,9 @@ var CompetitionsPage = (function () {
     var groupRow = btn.closest('[data-group]');
     var g = groupRow && current.groups.filter(function (x) { return x.groupId === groupRow.getAttribute('data-group'); })[0];
     if (act === 'back') { ev.preventDefault(); showList(); }
-    else if (act === 'edit') openEdit(current.comp);
+    else if (act === 'edit') startRename();
+    else if (act === 'rename-save') saveRename();
+    else if (act === 'rename-cancel') cancelRename();
     else if (act === 'archive') confirmArchive(current.comp);
     else if (act === 'delete') confirmDelete(current.comp);
     else if (act === 'group-add') openGroup(null);

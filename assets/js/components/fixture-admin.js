@@ -139,11 +139,12 @@ var FixtureAdmin = (function () {
       var cur = roundDefault(key);
       var out = '';
       for (var n = 1; n <= 25; n += 2) {
-        out += '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + esc(League.bestOfText(n, comp.gameType)) +
-          (n === comp.bestOf ? ' (as the competition)' : '') + '</option>';
+        out += '<option value="' + n + '"' + (n === cur ? ' selected' : '') + '>' + n + '</option>';
       }
-      return '<label class="round__bestof' + (own ? ' is-own' : '') + '" data-help="fixtures.roundBestOf"><span class="visually-hidden">Best of for ' + esc(title) + '</span>' +
-        '<select class="field__input field__input--small js-round-bestof">' + out + '</select></label>';
+      return '<label class="round__bestof' + (own ? ' is-own' : '') + '" data-help="fixtures.roundBestOf"' +
+        ' title="' + esc(own ? 'Set for this round' : 'As the competition (best of ' + comp.bestOf + ')') + '">' +
+        '<span class="round__bestof-label" aria-hidden="true">Best of</span>' +
+        '<select class="round__bestof-select js-round-bestof" aria-label="' + esc('Best of for ' + title) + '">' + out + '</select></label>';
     }
 
     function setRoundBestOf(sel) {
@@ -202,9 +203,46 @@ var FixtureAdmin = (function () {
 
     /* ---------- add, edit, delete a fixture ---------- */
 
+    /** Delete a fixture after a danger confirm; shared by the dialogs. */
+    function confirmDeleteFixture(x, title, done) {
+      ConfirmDialog.show({ title: title, message: 'This can\'t be undone.', confirmLabel: 'Delete', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
+            .then(function () {
+              AccountSession.closeDialog();
+              BriefMessage.show(done, document.body, { durationMs: 1200 });
+              return changed();
+            })
+            .catch(function (err) { AccountSession.showDialogError(err.message); });
+        });
+    }
+
+    /** The Delete button for a fixture's dialog, or why there is none (feedback 2026-12-17). */
+    function deleteFooter(x, label) {
+      if (League.hasResult(x)) return '<p class="account-dialog__hint">It has a result, so it can\'t be deleted. Clear the result on the Fixtures page first.</p>';
+      return '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">' + esc(label) + '</button>';
+    }
+
+    /** A bye has nothing to edit: its dialog only deletes it (feedback 2026-12-17). */
+    function openByeDialog(f) {
+      var comp = data.competition;
+      var who = f.playerAName || f.playerBName || 'TBC';
+      var form = AccountSession.openDialog({
+        title: 'Bye',
+        body: '<p class="account-dialog__hint">' + esc(League.matchTitle(f, comp.competitionType)) + ': ' + esc(who) + ' has a bye and goes straight through.</p>' +
+          '<p class="account-dialog__hint">Deleting the bye takes ' + esc(who) + ' out of the place it gave them in the next round. Add match puts a match back in its place.</p>',
+        footer: '<button type="button" class="btn btn--small btn--danger js-fixture-delete" data-help="fixtures.deleteBye">Delete this bye</button>'
+      });
+      form.querySelector('.js-fixture-delete').addEventListener('click', function () {
+        confirmDeleteFixture(f, 'Delete this bye?', 'Bye deleted');
+      });
+    }
+
     function openFixtureDialog(f) {
       var comp = data.competition;
       var bracket = League.isBracket(comp);
+      if (f && (f.isBye || f.slotA === 'bye' || f.slotB === 'bye')) { openByeDialog(f); return; }
       loadRoster().then(function (players) {
         var isNew = !f;
         var groups = data.groups || [];
@@ -244,7 +282,7 @@ var FixtureAdmin = (function () {
         } else if (sched && sched.status === 'agreed') {
           body += '<p class="account-dialog__hint">The players agreed this date and time with Find a time.</p>';
         }
-        var footer = isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">Delete this fixture</button>';
+        var footer = isNew ? '' : deleteFooter(x, 'Delete this fixture');
         var form = AccountSession.openDialog({
           title: isNew ? 'Add fixture' : 'Edit fixture',
           body: body,
@@ -342,25 +380,7 @@ var FixtureAdmin = (function () {
           });
         }
         var del = form.querySelector('.js-fixture-delete');
-        if (del) {
-          del.addEventListener('click', function () {
-            ConfirmDialog.show({
-              title: 'Delete this fixture?',
-              message: (League.hasResult(x) ? 'Its result goes too. ' : '') + 'This can\'t be undone.',
-              confirmLabel: 'Delete',
-              danger: true
-            }).then(function (yes) {
-              if (!yes) return;
-              WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
-                .then(function () {
-                  AccountSession.closeDialog();
-                  BriefMessage.show('Fixture deleted', document.body, { durationMs: 1200 });
-                  return changed();
-                })
-                .catch(function (err) { AccountSession.showDialogError(err.message); });
-            });
-          });
-        }
+        if (del) del.addEventListener('click', function () { confirmDeleteFixture(x, 'Delete this fixture?', 'Fixture deleted'); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });
@@ -631,7 +651,7 @@ var FixtureAdmin = (function () {
           className: 'account-dialog__card--wide',
           body: body,
           submitLabel: isNew ? 'Add' : 'Save',
-          footer: isNew ? '' : '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">Delete this match</button>',
+          footer: isNew ? '' : deleteFooter(x, 'Delete this match'),
           onSubmit: function (fm) {
             var el = fm.elements;
             var name = el.roundName.value.trim();
@@ -659,17 +679,7 @@ var FixtureAdmin = (function () {
           }
         });
         var del = form.querySelector('.js-fixture-delete');
-        if (del) {
-          del.addEventListener('click', function () {
-            ConfirmDialog.show({ title: 'Delete this playoff?', message: (League.hasResult(x) ? 'Its result goes too. ' : '') + 'This can\'t be undone.', confirmLabel: 'Delete', danger: true })
-              .then(function (yes) {
-                if (!yes) return;
-                WorkingIndicator.withWorking(ApiClient.post('deleteFixture', { fixtureId: x.fixtureId }), 'Deleting…')
-                  .then(function () { AccountSession.closeDialog(); BriefMessage.show('Playoff deleted', document.body, { durationMs: 1200 }); return changed(); })
-                  .catch(function (err) { AccountSession.showDialogError(err.message); });
-              });
-          });
-        }
+        if (del) del.addEventListener('click', function () { confirmDeleteFixture(x, 'Delete this playoff?', 'Playoff deleted'); });
       }).catch(function (err) {
         BriefMessage.show(err.message, document.body, { durationMs: 2400 });
       });

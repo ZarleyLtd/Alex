@@ -754,11 +754,17 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .swap-pick__name { font-weight: 600; }
 .swap-pick__meta { font-size: 0.85rem; color: var(--ink-soft); }
 /* A round's best of on the Fixtures tab (feedback-2026-12-16 item 7): the select sits on the heading's line. */
-.round__head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 4px 10px; margin: 0 0 8px; border-bottom: 2px solid var(--brass); }
-.round__head .round__title { flex: 1 1 auto; margin: 0; border-bottom: 0; }
-.round__bestof { margin-bottom: 4px; }
-.round__bestof select { width: auto; padding: 3px 8px; font-size: 0.85rem; }
-.round__bestof.is-own select { border-color: var(--brass); background: #fbf4dc; font-weight: 600; }
+.round__head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 8px; border-bottom: 2px solid var(--brass); }
+.round__head .round__title { flex: 1 1 auto; min-width: 0; margin: 0; border-bottom: 0; }
+.round__bestof { flex: 0 0 auto; display: inline-flex; align-items: center; gap: 5px; margin: 0 0 2px auto; }
+.round__bestof-label { font-size: 0.75rem; color: var(--ink-soft); white-space: nowrap; }
+.round__bestof-select { width: 3.4em; padding: 2px 4px; font: inherit; font-size: 0.85rem; text-align: right; border: 1px solid #c9c2b0; border-radius: 6px; background: #fff; }
+.round__bestof.is-own .round__bestof-select { border-color: var(--brass); background: #fbf4dc; font-weight: 600; }
+.fx__score--bye { opacity: 0.6; }
+.comp-rename { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 0 0 8px; }
+.comp-rename__input { flex: 1 1 14em; min-width: 0; font-size: 1.3rem; font-weight: 700; padding: 4px 8px; }
+.roster__lock { font-size: 0.75rem; color: var(--ink-soft); margin-left: 6px; }
+.manage__general .comp-form { margin: 0; }
 @media (prefers-reduced-motion: reduce) { .comp-tab { transition: none; } }
 
 .manage__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
