@@ -526,6 +526,24 @@ export async function deleteFixture(sql: Sql, actor: Actor | null, clubId: strin
   if (fx.score_a != null) throw new ApiError("This match has a result, so it can't be deleted. Clear the result on the Fixtures page first.", 409);
   const locked = await laterRoundLock(sql, fx, null, null);
   if (locked) throw new ApiError(locked, 409);
+  const isBye = fx.slot_a === BYE_SLOT || fx.slot_b === BYE_SLOT;
+  // A match a later match waits on ("Winner of" / "Loser of" it) can't be deleted; byes still can
+  // (feedback-2026-12-19 item 4).
+  if (!isBye && fx.round_label) {
+    const wo = winnerOf(fx.round_label);
+    const lo = loserOf(fx.round_label);
+    const fed = await sql<{ round_label: string; slot_a: string | null; slot_b: string | null }[]>`
+      select round_label, slot_a, slot_b from alex.fixtures
+       where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
+         and (slot_a in (${wo}, ${lo}) or slot_b in (${wo}, ${lo}))
+       order by sort_order limit 1
+    `;
+    if (fed.length) {
+      const f = fed[0]!;
+      const what = f.slot_a === wo || f.slot_b === wo ? "winner" : "loser";
+      throw new ApiError(`${f.round_label} waits for the ${what} of this match, so it can't be deleted.`, 409);
+    }
+  }
   // A bye in a draw put its player straight into a later match: that place goes back to
   // "winner of <code>", so Add match can put the match back (feedback 2026-12-17).
   const byePlayer = fx.slot_b === BYE_SLOT ? fx.player_a_id : fx.slot_a === BYE_SLOT ? fx.player_b_id : null;

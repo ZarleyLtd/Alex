@@ -225,8 +225,25 @@ var FixtureAdmin = (function () {
     }
 
     /** The Delete button for a fixture's dialog, or why there is none (feedback 2026-12-17). */
+    /** A later match waiting for this one's winner or loser (feedback-2026-12-19 item 4): { code, what } or null. */
+    function feedsLater(x) {
+      if (!x.roundLabel) return null;
+      var wo = 'wo:' + x.roundLabel;
+      var lo = 'lo:' + x.roundLabel;
+      var hit = null;
+      (data.fixtures || []).some(function (o) {
+        if (o.fixtureId === x.fixtureId) return false;
+        if (o.slotA === wo || o.slotB === wo) hit = { code: o.roundLabel, what: 'winner' };
+        else if (o.slotA === lo || o.slotB === lo) hit = { code: o.roundLabel, what: 'loser' };
+        return !!hit;
+      });
+      return hit;
+    }
+
     function deleteFooter(x, label) {
       if (League.hasResult(x)) return '<p class="account-dialog__hint">It has a result, so it can\'t be deleted. Clear the result on the Fixtures page first.</p>';
+      var fed = feedsLater(x);
+      if (fed) return '<p class="account-dialog__hint">' + esc(fed.code) + ' waits for the ' + fed.what + ' of this match, so it can\'t be deleted.</p>';
       return '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">' + esc(label) + '</button>';
     }
 
