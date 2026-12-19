@@ -5,7 +5,8 @@
 //
 // Round codes
 //   Knockout:  L32-n, L16-n, QF1-4, SF1-2, F
-//   Double-eliminator: W{r}-{m}, WF, L{r}-{m}, LF, GF, GF-R
+//   Double-eliminator: winners side as a knockout (L64-n, L32-n, L16-n, QF1-4, SF1-2), then WF;
+//     losers side L{r}-{m}, LF; GF, GF-R (feedback-2026-12-19 item 6; earlier draws used W{r}-{m})
 //   Custom playoff (any bracket comp): CP-n with an optional round name
 //   League: week numbers '1', '2', ...
 // Byes: shuffle, pad to the next power of two, and put byes on the highest
@@ -217,7 +218,7 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
   let sortOrder = 1;
   const history = new DrawHistory();
 
-  // Winners bracket: W1-*, W2-*, ... WF
+  // Winners bracket, named like a knockout by its number of matches: L16-*, QF*, SF*, ... WF
   type WbMatch = { code: string; played: boolean };
   const wbByRound: WbMatch[][] = [];
   let current: (Side | null)[] = slots.map((id) => (id ? real(id) : null));
@@ -228,7 +229,7 @@ export function generateDoubleElim(players: { id: string; seed: number | null }[
     for (let m = 0; m < current.length / 2; m++) {
       const a = current[m * 2] ?? null;
       const b = current[m * 2 + 1] ?? null;
-      const code = isFinal ? "WF" : `W${r}-${m + 1}`;
+      const code = isFinal ? "WF" : winnersCode(current.length / 2, m + 1);
       if (a && b) {
         out.push(ko(code, a, b, sortOrder++));
         history.addWinnersMatch(code, r, m + 1);
@@ -424,6 +425,14 @@ const ROUND_LABELS: Record<string, string> = {
   "GF-R": "Grand Final Rematch",
 };
 
+/** A double elimination's winners-side match code, by how many matches its round has (feedback-2026-12-19 item 6). */
+export function winnersCode(matches: number, m: number): string {
+  if (matches === 2) return `SF${m}`;
+  if (matches === 4) return `QF${m}`;
+  if (matches === 8 || matches === 16 || matches === 32) return `L${matches * 2}-${m}`;
+  return `W${Math.log2(matches)}-${m}`;   // not reached: a draw has at most 64 places
+}
+
 /** Friendly name for a bracket round code (used for placeholder names). */
 export function roundCodeLabel(code: string): string {
   const c = code.trim();
@@ -449,7 +458,8 @@ const NAMED_ROUNDS = new Set(["F", "WF", "LF", "GF", "GF-R"]);
 /**
  * The round a fixture is listed under, as the pages key it (League.roundOf in league.js; keep the
  * two in step): league weeks "w3"; WF, LF, F, GF, GF-R; double-elimination losers rounds "LR2";
- * knockout last-16 "L16"; "QF", "SF"; winners rounds "W1". Playoffs (CP-n) give "" (no round).
+ * last-16 "L16"; "QF", "SF" (a knockout's, or a double elimination's winners side); earlier
+ * winners rounds "W1". Playoffs (CP-n) give "" (no round).
  */
 export function roundKey(label: string, stage: string, type: string): string {
   const code = String(label || "").trim();
@@ -457,8 +467,10 @@ export function roundKey(label: string, stage: string, type: string): string {
   let m: RegExpMatchArray | null;
   if (stage === "group" || /^\d+$/.test(code)) return "w" + code;
   if (NAMED_ROUNDS.has(code)) return code;
-  if (de && (m = code.match(/^L(\d+)-\d+$/i))) return "LR" + m[1];
+  // Last 64/32/16: a knockout's early rounds, and a double elimination's winners side. A losers
+  // round 16 or more can't happen (64 places make 10 losers rounds).
   if ((m = code.match(/^L(64|32|16)-\d+$/i))) return "L" + m[1];
+  if (de && (m = code.match(/^L(\d+)-\d+$/i))) return "LR" + m[1];
   if (/^QF\d+$/i.test(code)) return "QF";
   if (/^SF\d+$/i.test(code)) return "SF";
   if ((m = code.match(/^W(\d+)-\d+$/i))) return "W" + m[1];

@@ -115,7 +115,8 @@ var League = (function () {
   /**
    * The round a fixture belongs to, as { key, title, order, side } for grouping rows under headings.
    * side: 'winners' | 'losers' | 'final' | 'playoff' | '' (leagues and knockouts). compType tells a
-   * double elimination's losers rounds (L1-2) from a knockout's last-16 matches (L16-2).
+   * double elimination's losers rounds (L1-2) from last-16 matches (L16-2: a knockout's, or a double
+   * elimination's winners side, named like a knockout since feedback-2026-12-19 item 6).
    */
   function roundOf(f, compType) {
     var code = String(f.roundLabel || '').trim();
@@ -128,6 +129,14 @@ var League = (function () {
     if (NAMED[code]) {
       var side = code === 'WF' ? 'winners' : code === 'LF' ? 'losers' : de ? 'final' : '';
       return { key: code, title: f.roundName || NAMED[code], order: { WF: 800, LF: 850, F: 900, GF: 900, 'GF-R': 950 }[code], side: side };
+    }
+    // A double elimination's winners side is named like a knockout (feedback-2026-12-19 item 6):
+    // L64/L32/L16-n, QF, SF, placed by winners round so the losers rounds fall in between.
+    if (de && (m = code.match(/^(?:L(64|32|16)-\d+|(QF|SF)\d+)$/i))) {
+      var size = m[1] ? Number(m[1]) / 2 : (m[2].toUpperCase() === 'QF' ? 4 : 2);
+      var r = winnersRoundNo(f, size);
+      var title = m[1] ? 'Winners last ' + m[1] : m[2].toUpperCase() === 'QF' ? 'Winners quarter-finals' : 'Winners semi-finals';
+      return { key: m[1] ? 'L' + m[1] : m[2].toUpperCase(), title: title, order: 100 + r * 2, side: 'winners' };
     }
     if (de && (m = code.match(/^L(\d+)-\d+$/i))) return { key: 'LR' + m[1], title: 'Losers round ' + m[1], order: 101 + Number(m[1]) * 2, side: 'losers' };
     if ((m = code.match(/^L(64|32|16)-\d+$/i))) return { key: 'L' + m[1], title: 'Last ' + m[1], order: 100 - Number(m[1]), side: '' };
@@ -145,12 +154,29 @@ var League = (function () {
    * semi-finals (the winners final, WF, follows it) and the one before it the quarter-finals.
    */
   var topWinnersRound = {};
+  // The biggest named winners round per competition, in matches (L16 = 8, QF = 4, SF = 2), and the
+  // last one noted (for a code looked up without its competition, e.g. an empty place).
+  var widestRound = {};
+  var lastWidest = 0;
 
   function noteDraw(fixtures) {
     (fixtures || []).forEach(function (f) {
-      var m = String(f.roundLabel || '').match(/^W(\d+)-\d+$/i);
+      var code = String(f.roundLabel || '');
+      var m = code.match(/^W(\d+)-\d+$/i);
       if (m && f.compId) topWinnersRound[f.compId] = Math.max(topWinnersRound[f.compId] || 0, Number(m[1]));
+      m = code.match(/^(?:L(64|32|16)-\d+|(QF|SF)\d+)$/i);
+      if (m && f.compId) {
+        var size = m[1] ? Number(m[1]) / 2 : (m[2].toUpperCase() === 'QF' ? 4 : 2);
+        widestRound[f.compId] = Math.max(widestRound[f.compId] || 0, size);
+        lastWidest = widestRound[f.compId];
+      }
     });
+  }
+
+  /** Winners round number of a named round with `size` matches: the widest round is round 1. */
+  function winnersRoundNo(f, size) {
+    var widest = Math.max(size, (f.compId && widestRound[f.compId]) || lastWidest || size);
+    return Math.round(Math.log(widest / size) / Math.LN2) + 1;
   }
 
   function winnersRoundTitle(f, n) {
@@ -166,7 +192,7 @@ var League = (function () {
     var r = roundOf(f, compType);
     var m;
     if (r.side === 'playoff' || NAMED[code] || r.key.charAt(0) === 'w') return r.title;
-    if ((m = code.match(/^(QF|SF)(\d+)$/i))) return (m[1].toUpperCase() === 'QF' ? 'Quarter-final ' : 'Semi-final ') + m[2];
+    if ((m = code.match(/^(QF|SF)(\d+)$/i))) return (r.side === 'winners' ? 'Winners ' : '') + (m[1].toUpperCase() === 'QF' ? (r.side === 'winners' ? 'quarter-final ' : 'Quarter-final ') : (r.side === 'winners' ? 'semi-final ' : 'Semi-final ')) + m[2];
     if ((m = code.match(/-(\d+)$/)) && /-finals$/.test(r.title)) return r.title.replace(/s$/, '') + ' ' + m[1];
     if ((m = code.match(/-(\d+)$/))) return r.title + ', match ' + m[1];
     return r.title;

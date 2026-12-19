@@ -415,7 +415,7 @@ function parseSide(data: Data, side: "A" | "B", clubPlayers: Set<string>) {
   const slot = str(data[`slot${side}`]) || null;
   if (playerId && !clubPlayers.has(playerId)) throw new ApiError(`Player ${side} is not in this club`);
   if (slot && !(SLOT_RE.test(slot) || (side === "B" && slot === BYE_SLOT))) {
-    throw new ApiError(`Side ${side} placeholder must look like wo:QF1 or lo:W1-2${side === "B" ? ", or bye" : ""}`);
+    throw new ApiError(`Side ${side} placeholder must look like wo:QF1 or lo:L16-2${side === "B" ? ", or bye" : ""}`);
   }
   if (slot === BYE_SLOT && playerId) throw new ApiError("A bye side can't have a player");
   if (!playerId && !slot) throw new ApiError(`Choose player ${side}`);

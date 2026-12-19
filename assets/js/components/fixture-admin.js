@@ -555,8 +555,8 @@ var FixtureAdmin = (function () {
     /* ---------- a draw's empty places (feedback-2026-12-16 item 6) ---------- */
 
     /**
-     * Matches the draw waits on that don't exist (a later match says "Winner of W1-2" or "Loser of
-     * W1-2" but there is no W1-2), in draw order: [{ code, feeds, loserFeeds: [labels], loserNeeded }].
+     * Matches the draw waits on that don't exist (a later match says "Winner of L16-2" or "Loser of
+     * L16-2" but there is no L16-2), in draw order: [{ code, feeds, loserFeeds: [labels], loserNeeded }].
      */
     function emptyPlaces() {
       var all = data.fixtures || [];
