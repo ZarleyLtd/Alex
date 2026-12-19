@@ -497,7 +497,8 @@ var FindTime = (function () {
         (navigator.share ? '<button type="button" class="btn btn--primary" data-ft="native-share">Share…</button>' : '') +
         '<a class="btn ft-btn-wa" href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener">WhatsApp</a>' +
         '<button type="button" class="btn" data-ft="copy">Copy</button></div>';
-      setPrimary('Done', true);
+      // Close is the only button (feedback-2026-12-19 item 1): opening Find a time again shows the sent times to change.
+      setPrimary('', false);
     }
 
     function share(text) {
@@ -552,7 +553,6 @@ var FindTime = (function () {
         });
       }
       if (mode === 'agreed') { share(shareText); return Promise.resolve(); }
-      if (mode === 'share') { pickMode(); render(); return Promise.resolve(); }
       return Promise.resolve();
     }
 
