@@ -8,7 +8,19 @@ var FeesPage = (function () {
   'use strict';
 
   var esc = Formatters.escapeHtml;
+  // Labels for the stored codes; a competition's own methods are stored and shown as typed.
   var METHODS = { cash: 'Cash', bank_transfer: 'Bank transfer', card: 'Card', online: 'Online', other: 'Other' };
+
+  /** How (feedback-2026-12-19 item 7): Cash, the competition's methods A to Z, the entry's own if it is neither, then Other. */
+  function methodOptions(selected) {
+    var list = (data.competition.paymentMethods || []).slice().sort(function (a, b) { return a.localeCompare(b, undefined, { sensitivity: 'base' }); });
+    var values = ['cash'].concat(list);
+    if (selected && selected !== 'other' && values.indexOf(selected) === -1) values.push(selected);
+    values.push('other');
+    return values.map(function (v) {
+      return '<option value="' + esc(v) + '"' + (v === selected ? ' selected' : '') + '>' + esc(METHODS[v] || v) + '</option>';
+    }).join('');
+  }
   var club = null;
   var comps = [];
   var players = [];
@@ -119,7 +131,7 @@ var FeesPage = (function () {
       '<label class="field"><span class="field__label">Amount (' + esc(data.currency) + ')</span><input class="field__input" name="amount" inputmode="decimal" maxlength="10" value="' +
         esc(f.paid && f.amount != null ? Formatters.amount(f.amount) : (fee != null ? Formatters.amount(fee) : '')) + '" data-help="fees.amount"></label>' +
       '<label class="field"><span class="field__label">Date paid</span><input class="field__input" type="date" name="paidOn" value="' + esc(f.paidOn || today()) + '" data-help="fees.paidOn"></label>' +
-      '<label class="field"><span class="field__label">How</span><select class="field__input" name="method" data-help="fees.method"><option value="">Not said</option>' + options(METHODS, f.method) + '</select></label>' +
+      '<label class="field"><span class="field__label">How</span><select class="field__input" name="method" data-help="fees.method"><option value="">Not said</option>' + methodOptions(f.method) + '</select></label>' +
       '</div>' +
       '<label class="field"><span class="field__label">Paid by</span><select class="field__input" name="paidBy" data-help="fees.paidBy">' + options(who, whoSel) + '</select></label>' +
       '<label class="field js-paid-name"><span class="field__label">Name of who paid</span><input class="field__input" name="paidByName" maxlength="80" value="' + esc(f.paidByName) + '" data-help="fees.paidBy"></label>' +

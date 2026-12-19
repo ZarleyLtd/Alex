@@ -165,9 +165,12 @@ var CompetitionsPage = (function () {
       '<label class="field"><span class="field__label">Starts</span><input class="field__input" type="date" name="startsOn" value="' + esc(x.startsOn) + '" data-help="comps.dates"></label>' +
       '<label class="field"><span class="field__label">Ends</span><input class="field__input" type="date" name="endsOn" value="' + esc(x.endsOn) + '" data-help="comps.dates"></label>' +
       '</div>' +
+      '<div class="field-row field-row--pair">' +
+      '<label class="field"><span class="field__label">Entry fee (' + esc(club.currency || '€') + ')</span><input class="field__input" name="entryFee" inputmode="decimal" maxlength="10" placeholder="None" value="' + esc(x.entryFee == null ? '' : Formatters.amount(x.entryFee)) + '" data-help="comps.entryFee"></label>' +
+      '<label class="field"><span class="field__label">Payment methods</span><input class="field__input" name="paymentMethods" maxlength="340" placeholder="e.g. Revolut, Bank transfer" value="' + esc((x.paymentMethods || []).join(', ')) + '" data-help="comps.paymentMethods"></label>' +
+      '</div>' +
+      '<p class="field__hint field-row__hint">Optional. Club admins track who has paid on Entry fees. Cash and Other are always offered; add other ways to pay, separated by commas.</p>' +
       '<div class="field-row">' +
-      '<label class="field"><span class="field__label">Entry fee (' + esc(club.currency || '€') + ')</span><input class="field__input" name="entryFee" inputmode="decimal" maxlength="10" placeholder="None" value="' + esc(x.entryFee == null ? '' : Formatters.amount(x.entryFee)) + '" data-help="comps.entryFee">' +
-      '<span class="field__hint">Optional. Club admins track who has paid on Entry fees.</span></label>' +
       '<label class="field js-snooker"><span class="field__label">Smallest break to list</span><input class="field__input" name="minTopBreak" type="number" min="0" max="147" step="1" inputmode="numeric" value="' + esc(x.minTopBreak || 0) + '" data-help="comps.minTopBreak">' +
       '<span class="field__hint">Top Breaks lists this competition\'s breaks of at least this. 0 lists every break.</span></label>' +
       '</div>' +
@@ -201,6 +204,7 @@ var CompetitionsPage = (function () {
       showSitOuts: el.showSitOuts.checked,
       notes: el.notes.value,
       entryFee: fee,
+      paymentMethods: el.paymentMethods.value,
       minTopBreak: minBreak,
       parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
     };
@@ -244,7 +248,7 @@ var CompetitionsPage = (function () {
     var x = {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
       pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, notes: '',
-      parentCompId: '', minTopBreak: 0, entryFee: null
+      parentCompId: '', minTopBreak: 0, entryFee: null, paymentMethods: []
     };
     if (preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
     var form = AccountSession.openDialog({
