@@ -211,6 +211,7 @@ window.AlexHelpCatalog = {
     'result.approve': { title: 'Approve', body: 'Approvers: accept the posted result as it is, so it counts in the tables.' },
     'result.findTime': { title: 'Find a time', body: 'Arrange when to play this match with your opponent. Offer the hours you could play, share the link, and take turns ticking times until one of you ticks a single time: that becomes the match\'s date and time. Shows only while the match has no result.' },
     'findTime.grid': { title: 'Your times', body: 'Tap an hour once for free (green), again for maybe (orange), a third time to clear. Drag along a day to fill several hours. Striped hours are when the club is closed, or already past.' },
+    'findTime.hours': { title: 'Hours', body: 'The grid opens on the latest hours. Drag the hour numbers left or right to see earlier or later times.' },
     'findTime.choose': { title: 'Choosing', body: 'Tick one of the offered times to agree it, or several (fewer than were offered) to send them back to narrow down. Only times still in the list can be ticked.' },
     'findTime.suggest': { title: 'Suggest other times', body: 'None of the times suit you: offer your own instead. Your opponent then chooses from those.' },
     'findTime.change': { title: 'Change my times', body: 'Until your opponent answers, the times you sent stay changeable: tap them as before, then send again. Dimmed times are ones you were offered but didn\'t keep; tap one to keep it after all. With nothing changed, the button shares the same times again.' },

@@ -951,6 +951,9 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .ft-grid-wrap.is-drag { touch-action: pan-y; }   /* a sideways drag paints along a day */
 .ft-grid { display: grid; gap: 3px; width: max-content; user-select: none; -webkit-user-select: none; }
 .ft-grid__col { font-size: 0.66rem; font-weight: 700; color: var(--ink-soft); text-align: center; align-self: end; line-height: 1; padding-bottom: 3px; }
+/* Dragging the hour numbers scrolls the grid sideways (feedback-2026-12-19 item 2). */
+.ft-grid__col, .ft-grid__corner { touch-action: none; cursor: grab; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 1.4rem; }
+.ft-grid-wrap.is-scrolling .ft-grid__col, .ft-grid-wrap.is-scrolling .ft-grid__corner { cursor: grabbing; }
 .ft-grid__day { position: sticky; left: 0; z-index: 1; background: var(--paper); font-size: 0.78rem; line-height: 1.1; padding: 2px 6px 2px 0; display: flex; flex-direction: column; justify-content: center; }
 .ft-grid__day b { font-size: 0.82rem; }
 .ft-grid__day.is-weekend b { color: var(--baize); }

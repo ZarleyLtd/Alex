@@ -129,8 +129,8 @@ var FindTime = (function () {
     var fr = frame(st);
     if (!fr.cols.length) return '<p class="muted">The club has no opening hours in the next ' + st.window.days + ' days.</p>';
     var html = '<div class="ft-grid-wrap' + (drag ? ' is-drag' : '') + '"><div class="ft-grid" style="grid-template-columns: 4.4rem repeat(' + fr.cols.length + ', var(--ft-cell-w))">';
-    html += '<div></div>';
-    fr.cols.forEach(function (h) { html += '<div class="ft-grid__col">' + h + '</div>'; });
+    html += '<div class="ft-grid__corner" aria-hidden="true"></div>';
+    fr.cols.forEach(function (h) { html += '<div class="ft-grid__col" data-help="findTime.hours">' + h + '</div>'; });
     fr.days.forEach(function (d) {
       var p = dayParts(d);
       html += '<div class="ft-grid__day' + (p.dow === 0 || p.dow === 6 ? ' is-weekend' : '') + '"><b>' + DOW[p.dow] + '</b>' + p.date + ' ' + MON[p.month] + '</div>';
@@ -248,6 +248,40 @@ var FindTime = (function () {
       else if (mode === 'agreed') renderAgreed();
       else if (mode === 'share') renderShare();
       else renderView();
+      showLatest();
+    }
+
+    /**
+     * The grid opens scrolled right, with the latest hours in view; dragging the hour numbers
+     * scrolls it sideways (feedback-2026-12-19 item 2). Dragging along a day still paints.
+     */
+    function showLatest() {
+      var wrap = body.querySelector('.ft-grid-wrap');
+      if (!wrap) return;
+      wrap.scrollLeft = wrap.scrollWidth;
+      wireHourDrag(wrap);
+    }
+
+    function wireHourDrag(wrap) {
+      var drag = null;
+      wrap.addEventListener('pointerdown', function (ev) {
+        if (!ev.target.closest('.ft-grid__col, .ft-grid__corner')) return;
+        ev.preventDefault();
+        drag = { id: ev.pointerId, x: ev.clientX, left: wrap.scrollLeft };
+        try { wrap.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
+        wrap.classList.add('is-scrolling');
+      });
+      wrap.addEventListener('pointermove', function (ev) {
+        if (!drag || ev.pointerId !== drag.id) return;
+        wrap.scrollLeft = drag.left - (ev.clientX - drag.x);
+      });
+      var stop = function (ev) {
+        if (!drag || ev.pointerId !== drag.id) return;
+        drag = null;
+        wrap.classList.remove('is-scrolling');
+      };
+      wrap.addEventListener('pointerup', stop);
+      wrap.addEventListener('pointercancel', stop);
     }
 
     /* ----- offer / suggest ----- */
