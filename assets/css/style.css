@@ -102,6 +102,8 @@ code { font-size: 0.92em; background: rgba(74, 31, 18, 0.08); padding: 0.05em 0.
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn--primary { background: var(--baize); border-color: var(--baize); color: #fff; }
 .btn--primary:hover { background: var(--baize-light); border-color: var(--baize-light); color: #fff; }
+.btn--save { background: var(--brass); border-color: var(--brass); color: var(--mahogany-deep); }
+.btn--save:hover { background: #d9b440; border-color: #d9b440; color: var(--mahogany-deep); }
 .btn--danger { background: var(--red); border-color: var(--red); color: #fff; }
 .btn--danger:hover { background: var(--red-deep); border-color: var(--red-deep); color: #fff; }
 .btn--quiet { background: transparent; border-color: transparent; color: var(--baize); }

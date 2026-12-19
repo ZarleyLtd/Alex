@@ -256,6 +256,7 @@
 
   /**
    * Open a modal card. opts: { title, headerAside (html), body (html), submitLabel, cancelLabel,
+   *   submitKind ('save' default: a gold button, as it changes data; 'go': green, for one that doesn't),
    *   onSubmit(form, btn) -> Promise (reject to show the error), footer (html), className,
    *   onClose() called once when the dialog goes, however it is closed }
    * Returns the form element.
@@ -280,7 +281,7 @@
       '<div class="account-dialog__actions">' +
       '<button type="button" class="btn btn--quiet account-dialog__cancel">' +
       esc(opts.cancelLabel || (opts.submitLabel ? 'Cancel' : 'Close')) + '</button>' +
-      (opts.submitLabel ? '<button type="submit" class="btn btn--primary account-dialog__submit">' + esc(opts.submitLabel) + '</button>' : '') +
+      (opts.submitLabel ? '<button type="submit" class="btn ' + (opts.submitKind === 'go' ? 'btn--primary' : 'btn--save') + ' account-dialog__submit">' + esc(opts.submitLabel) + '</button>' : '') +
       '</div>' +
       (opts.footer ? '<div class="account-dialog__footer">' + opts.footer + '</div>' : '') +
       '</form>';
@@ -354,6 +355,7 @@
         field('password', 'Password', 'password', 'current-password', ' maxlength="72" data-help="account.password"'),
       headerAside: '<a href="#" data-account-open="register" data-help="account.registerLink">Register with an invite code</a>',
       submitLabel: 'Connect',
+      submitKind: 'go',
       footer: '<a href="#" data-account-open="reset" data-help="account.resetLink">Forgot password?</a>',
       onSubmit: function (f) {
         return post('connect', { handle: val(f, 'handle'), password: f.elements.password.value })

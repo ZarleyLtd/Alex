@@ -89,7 +89,7 @@ var ClubAccountsPage = (function () {
         '<span class="admin-row__name">' + esc(p.playerName) + '</span>' +
         (inv ? '<span class="admin-row__meta">Code made, unused until ' + esc(when(inv.expiresAt)) + '</span>' : '') +
         '</div><div class="admin-row__actions">' +
-        '<button type="button" class="btn btn--small' + (inv ? '' : ' btn--primary') + '" data-act="invite-player" data-help="accounts.invitePlayer">' + (inv ? 'New code' : 'Invite') + '</button>' +
+        '<button type="button" class="btn btn--small' + (inv ? '' : ' btn--save') + '" data-act="invite-player" data-help="accounts.invitePlayer">' + (inv ? 'New code' : 'Invite') + '</button>' +
         '</div></li>';
     }).join('') + '</ul>';
   }

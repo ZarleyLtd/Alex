@@ -64,6 +64,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 - Relative paths only. UTF-8 without BOM (`.ps1` with BOM).
 - Brief message, confirm dialog, working indicator and the JP logo are synced from `cursor-sites-shared` by `scripts/sync-ui.ps1` there. Never edit the synced copies here.
+- Button colours: a button that changes data (Save, Create, Add, Approve, Send, Generate) is gold `.btn--save`; green `.btn--primary` is for buttons that open, go or share, and green also marks the current tab and pressed toggles. `AccountSession.openDialog`'s submit is gold unless `submitKind: 'go'`.
 - New user-facing controls get a `data-help` key and an entry in the help catalog (`assets/js/utils/help-catalog.js`; each page's `body[data-page]` gets a page entry too).
 - Hero library images are original illustrations in `assets/images/heroes/`, listed in `utils/hero-library.js`.
 - In `sw.js`, update the shell list and bump the cache name (`alex-shell-vN`) when shell assets change.

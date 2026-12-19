@@ -34,7 +34,7 @@ var FeedbackReportConfig = {
     label: 'field__label',
     input: 'field__input',
     button: 'btn',
-    primary: 'btn--primary',
+    primary: 'btn--save',   // Send report changes data: gold (feedback-2026-12-19 item 9)
     quiet: 'btn--quiet',
     small: 'btn--small'
   }

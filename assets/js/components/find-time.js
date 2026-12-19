@@ -194,6 +194,7 @@ var FindTime = (function () {
       className: 'account-dialog__card--wide ft-dialog',
       body: '<p class="muted">Loading&hellip;</p>',
       submitLabel: 'OK',
+      submitKind: 'go',
       cancelLabel: 'Close',
       onSubmit: function () { return primary(); },
       onClose: function () {
@@ -205,10 +206,14 @@ var FindTime = (function () {
     var body = form.querySelector('.account-dialog__body');
     var submit = form.querySelector('.account-dialog__submit');
 
+    /** Gold when the button sends or agrees times (it changes data), green when it only shares (feedback-2026-12-19 item 9). */
     function setPrimary(label, enabled) {
       submit.hidden = !label;
       submit.textContent = label || 'OK';
       submit.disabled = !enabled;
+      var saves = /^(Send|Agree|Pick)/.test(label || '');
+      submit.classList.toggle('btn--save', saves);
+      submit.classList.toggle('btn--primary', !saves);
     }
 
     function load() {

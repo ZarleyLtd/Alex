@@ -511,7 +511,7 @@ var CompetitionsPage = (function () {
           ? (c.competitionType === 'knockout' ? 'a knockout draw' : 'a double-elimination draw (winners and losers sides)') + ', with byes if the numbers aren\'t a power of two.'
           : 'every player in a group meets every other, week by week (one player rests each week when a group has an odd number).') + '</p>' +
         (League.isBracket(c) ? '' : '<label class="check"><input type="checkbox" class="js-double" data-help="comps.doubleRoundRobin"> Each pair plays twice</label>') +
-        '<p><button type="button" class="btn btn--primary" data-act="generate" data-help="comps.generate">Generate fixtures</button></p>';
+        '<p><button type="button" class="btn btn--save" data-act="generate" data-help="comps.generate">Generate fixtures</button></p>';
     } else if (!c.playedCount) {
       body = '<p>' + c.fixtureCount + ' fixtures, none played yet. If the players have changed, generate them again.</p>' +
         (League.isBracket(c) ? '' : '<label class="check"><input type="checkbox" class="js-double" data-help="comps.doubleRoundRobin"> Each pair plays twice</label>') +
@@ -736,7 +736,7 @@ var CompetitionsPage = (function () {
       '<button type="button" class="btn btn--small" data-act="edit" data-help="comps.edit">Edit</button>' +
       '<button type="button" class="btn btn--small" data-act="archive" data-help="comps.archive">Archive</button>' +
       '<button type="button" class="btn btn--small btn--quiet" data-act="delete" data-help="comps.delete">Delete</button>' +
-      '<button type="button" class="btn btn--small btn--primary js-save-all" data-act="save-all" disabled data-help="comps.saveAll">Save</button>' +
+      '<button type="button" class="btn btn--small btn--save js-save-all" data-act="save-all" disabled data-help="comps.saveAll">Save</button>' +
       '</div></div>' +
       tabsBar() +
       panel('general', generalSection()) +

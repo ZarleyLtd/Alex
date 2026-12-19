@@ -72,8 +72,8 @@ var FixtureAdmin = (function () {
 
     root.innerHTML =
       '<div class="fx-admin__bar">' +
-      '<button type="button" class="btn btn--small btn--primary js-fx-add-draw" hidden data-help="fixtures.addDraw">Add match</button>' +
-      '<button type="button" class="btn btn--small btn--primary js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
+      '<button type="button" class="btn btn--small btn--save js-fx-add-draw" hidden data-help="fixtures.addDraw">Add match</button>' +
+      '<button type="button" class="btn btn--small btn--save js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
       '<div class="notice notice--warn draw-check js-draw-check" hidden data-help="fixtures.drawCheck">' +
       '<p class="draw-check__text"></p>' +
       '<button type="button" class="btn btn--small btn--quiet js-draw-dismiss" data-help="fixtures.drawCheckDismiss">Dismiss</button></div>' +
@@ -97,7 +97,7 @@ var FixtureAdmin = (function () {
       addBtn.hidden = bracket && !all.length;
       addBtn.textContent = bracket ? 'Add playoff match' : 'Add fixture';
       addBtn.setAttribute('data-help', bracket ? 'fixtures.addPlayoff' : 'fixtures.add');
-      addBtn.classList.toggle('btn--primary', !bracket);
+      addBtn.classList.toggle('btn--save', !bracket);
       // A draw with empty places (a deleted match): put one back (feedback-2026-12-16 item 6).
       addDrawBtn.hidden = !bracket || !emptyPlaces().length;
       if (!all.length) { list.innerHTML = ''; return; }

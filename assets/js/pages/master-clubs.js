@@ -272,7 +272,7 @@ var MasterClubsPage = (function () {
       }
     });
     var submit = document.querySelector('.account-dialog__submit');
-    if (submit) submit.classList.replace('btn--primary', 'btn--danger');
+    if (submit) submit.classList.replace('btn--save', 'btn--danger');
   }
 
   /* ---------- init ---------- */
