@@ -606,16 +606,19 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bx.is-bye { opacity: 0.6; border-left-color: var(--line); box-shadow: none; }
 .bx.is-pending { border-left-color: var(--brass); }
 .bx.is-mine { background: #fff8e0; }
-.bx__head { display: flex; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
-.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; }
+.bx__head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
+/* Date and the Find a time badge share the header's right end (feedback-2026-12-19 item 3). */
+.bx__head-end { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.bx__head .badge { font-size: 0.66rem; padding: 0 6px; line-height: 1.5; white-space: nowrap; }
+.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 10px; }
 .bx__side + .bx__side { border-top: 1px dashed var(--line); }
 /* A name row as the result button. */
 .bx__side--btn { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .bx__side--btn + .bx__side--btn { border-top: 1px dashed var(--line); }
 .bx__side--btn:hover { background: rgba(201, 162, 39, 0.16); }
 .bx__side--btn:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
-.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.05rem; }
-.bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.05rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
+.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.15rem; }
+.bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.15rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
 .bx__side.is-winner .bx__name { color: var(--baize-deep); }
 .bx__side.is-winner .bx__score { background: var(--baize-deep); color: var(--ivory); }
 .bx__side.is-loser .bx__name { font-weight: 400; color: var(--ink-soft); }
