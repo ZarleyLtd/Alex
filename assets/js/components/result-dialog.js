@@ -19,10 +19,6 @@ var ResultDialog = (function () {
   var POOL = { 1: '#f2c014', 2: '#1f4fb4', 3: '#d22b2b', 4: '#5b2a86', 5: '#f07c1b', 6: '#1f7a3a', 7: '#7a1f1f', 8: '#111111' };
   var POOL_RACK = [1, 9, 2, 10, 8, 3, 11, 7, 14, 4, 5, 13, 15, 6, 12];
   var RED = '#c42032';
-  var YELLOW = '#f2c014';
-  var BLACK = '#111111';
-  // Blackball (UK eight-ball): seven reds, seven yellows and the black in the middle.
-  var BLACKBALL_RACK = [RED, YELLOW, RED, RED, BLACK, YELLOW, YELLOW, RED, YELLOW, RED, YELLOW, RED, YELLOW, RED, YELLOW];
 
   function ballSvg(x, y, r, fill, striped) {
     var stroke = 'rgba(0,0,0,0.45)';
@@ -49,9 +45,7 @@ var ResultDialog = (function () {
         var y = +(9 + row * 7.15).toFixed(2);
         var fill = RED;
         var striped = false;
-        if (gameType === 'blackball') {
-          fill = BLACKBALL_RACK[i];
-        } else if (gameType !== 'snooker') {
+        if (gameType !== 'snooker') {
           var n = POOL_RACK[i];
           fill = POOL[n > 8 ? n - 8 : n];
           striped = n > 8;

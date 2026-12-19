@@ -8,8 +8,7 @@ var Formatters = (function () {
     snooker: 'Snooker',
     'pool-8': '8-ball pool',
     'pool-9': '9-ball pool',
-    'pool-10': '10-ball pool',
-    blackball: 'Blackball'
+    'pool-10': '10-ball pool'
   };
 
   var COMP_TYPE_LABELS = {
