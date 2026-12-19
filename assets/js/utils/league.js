@@ -315,10 +315,15 @@ var League = (function () {
     if (turn) meta.push(turn);
 
     // opts.swapTap (club admin, competition's Fixtures tab): a placed player's name is a button to replace or
-    // swap them (not a side filled from another match, not a bye, not once played).
+    // swap them (not a bye, not once played). A place filled from another match ("Winner of", "Loser of")
+    // is a button to swap it with another such place in its round (feedback-2026-12-19 item 5).
     var sideName = function (side, name) {
       var pid = side === 'a' ? f.playerAId : f.playerBId;
       var slot = side === 'a' ? f.slotA : f.slotB;
+      if (opts.swapTap && !played && slot && /^(wo|lo):/.test(slot)) {
+        return '<button type="button" class="fx__swap" data-act="swap-place" data-side="' + side + '" data-help="fixtures.swapPlace"' +
+          ' aria-label="' + esc('Swap the place ' + name) + '">' + esc(name) + '</button>';
+      }
       if (!opts.swapTap || played || !pid || slot) return esc(name);
       return '<button type="button" class="fx__swap" data-act="swap-player" data-side="' + side + '" data-help="fixtures.swap"' +
         ' aria-label="' + esc('Replace or swap ' + name) + '">' + esc(name) + '</button>';
