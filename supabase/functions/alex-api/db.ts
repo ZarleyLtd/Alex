@@ -147,7 +147,7 @@ export function parseBestOf(v: unknown, fallback: number): number | null {
   return n;
 }
 
-export const GAME_TYPES = ["snooker", "pool-8", "pool-9", "pool-10", "blackball"] as const;
+export const GAME_TYPES = ["snooker", "pool-8", "pool-9", "pool-10"] as const;   // Blackball went into 8-ball (feedback-2026-12-19 item 8)
 export type GameType = typeof GAME_TYPES[number];
 
 export function gameType(v: unknown, fallback: GameType = "snooker"): GameType {

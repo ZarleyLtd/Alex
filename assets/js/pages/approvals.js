@@ -42,7 +42,7 @@ var ApprovalsPage = (function () {
         (posted ? '<span class="fx__meta">' + esc(posted) + '</span>' : '') +
         '<span class="fx__meta">' + (f.hasSlip ? 'Photo attached' : 'No photo') + (f.breakCount ? ' · ' + f.breakCount + ' break' + (f.breakCount === 1 ? '' : 's') : '') + '</span></span>' +
         '<span class="fx__actions">' +
-        '<button type="button" class="btn btn--small btn--primary" data-act="approve" data-help="approvals.approve">Approve</button>' +
+        '<button type="button" class="btn btn--small btn--save" data-act="approve" data-help="approvals.approve">Approve</button>' +
         '<button type="button" class="btn btn--small" data-act="open" data-help="approvals.open">Check</button>' +
         '</span></li>';
     }).join('') + '</ul>';

@@ -42,6 +42,7 @@ export type CompRow = {
   show_sit_outs: boolean;
   min_top_break: number;
   entry_fee_cents: number | null;
+  payment_methods: string[] | null;
   starts_on: string | null;
   ends_on: string | null;
   is_current: boolean;
@@ -50,10 +51,29 @@ export type CompRow = {
   notes: string | null;
 };
 
+/**
+ * The payment methods Entry fees offers besides Cash and Other (feedback-2026-12-19 item 7): a
+ * comma-separated text or a list; trimmed, Cash and Other (any case) and repeats dropped.
+ */
+export function paymentMethods(v: unknown): string[] {
+  const parts = Array.isArray(v) ? v.map((x) => String(x ?? "")) : String(v ?? "").split(",");
+  const out: string[] = [];
+  const seen = new Set<string>(["cash", "other"]);
+  for (const p of parts) {
+    const name = p.replace(/\s+/g, " ").trim();
+    if (!name || seen.has(name.toLowerCase())) continue;
+    if (name.length > 30) throw new ApiError(`Payment method "${name.slice(0, 30)}…" is too long (30 characters at most).`);
+    seen.add(name.toLowerCase());
+    out.push(name);
+  }
+  if (out.length > 10) throw new ApiError("At most 10 payment methods besides Cash and Other.");
+  return out;
+}
+
 /** Competition columns as a nested sql fragment (dates as YYYY-MM-DD text). */
 function compCols(sql: Sql) {
   return sql`competition_id, club_id, name, competition_type, game_type, parent_competition_id,
-    best_of, round_best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs, min_top_break, entry_fee_cents,
+    best_of, round_best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs, min_top_break, entry_fee_cents, payment_methods,
     to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(ends_on, 'YYYY-MM-DD') as ends_on,
     is_current, archived_at, display_order, notes`;
 }
@@ -73,6 +93,7 @@ export function compOut(r: CompRow) {
     showSitOuts: r.show_sit_outs,
     minTopBreak: r.min_top_break,
     entryFee: amountOut(r.entry_fee_cents),
+    paymentMethods: r.payment_methods || [],
     startsOn: r.starts_on || "",
     endsOn: r.ends_on || "",
     isCurrent: r.is_current,
@@ -249,6 +270,8 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
       : intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
     notes: optText(data.notes, 4000),
   };
+  // Saved on its own with a text[] cast (an empty list has no type to infer).
+  const methods = data.paymentMethods === undefined ? prior?.payment_methods ?? [] : paymentMethods(data.paymentMethods);
   if (type === "league" && fields.points_per_win === 0 && fields.points_per_frame === 0) {
     throw new ApiError("A league needs points for a win or for each frame won");
   }
@@ -260,7 +283,7 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
         throw new ApiError("Delete this competition's fixtures before changing its type.", 409);
       }
     }
-    await sql`update alex.competitions set ${sql(fields)}, updated_at = now() where competition_id = ${compId}`;
+    await sql`update alex.competitions set ${sql(fields)}, payment_methods = ${methods}::text[], updated_at = now() where competition_id = ${compId}`;
     const comp = (await loadComp(sql, clubId, compId))!;
     if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
     return { success: true, competition: compOut(comp) };
@@ -270,6 +293,9 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
   const inserted = await sql<{ competition_id: string }[]>`
     insert into alex.competitions ${sql({ club_id: clubId, ...fields })} returning competition_id
   `;
+  if (methods.length) {
+    await sql`update alex.competitions set payment_methods = ${methods}::text[] where competition_id = ${inserted[0]!.competition_id}`;
+  }
   const comp = (await loadComp(sql, clubId, inserted[0]!.competition_id))!;
   if (isBracketType(comp.competition_type)) {
     await ensureKnockoutGroup(sql, comp);

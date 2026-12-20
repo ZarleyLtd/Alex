@@ -129,8 +129,8 @@ var FindTime = (function () {
     var fr = frame(st);
     if (!fr.cols.length) return '<p class="muted">The club has no opening hours in the next ' + st.window.days + ' days.</p>';
     var html = '<div class="ft-grid-wrap' + (drag ? ' is-drag' : '') + '"><div class="ft-grid" style="grid-template-columns: 4.4rem repeat(' + fr.cols.length + ', var(--ft-cell-w))">';
-    html += '<div></div>';
-    fr.cols.forEach(function (h) { html += '<div class="ft-grid__col">' + h + '</div>'; });
+    html += '<div class="ft-grid__corner" aria-hidden="true"></div>';
+    fr.cols.forEach(function (h) { html += '<div class="ft-grid__col" data-help="findTime.hours">' + h + '</div>'; });
     fr.days.forEach(function (d) {
       var p = dayParts(d);
       html += '<div class="ft-grid__day' + (p.dow === 0 || p.dow === 6 ? ' is-weekend' : '') + '"><b>' + DOW[p.dow] + '</b>' + p.date + ' ' + MON[p.month] + '</div>';
@@ -194,6 +194,7 @@ var FindTime = (function () {
       className: 'account-dialog__card--wide ft-dialog',
       body: '<p class="muted">Loading&hellip;</p>',
       submitLabel: 'OK',
+      submitKind: 'go',
       cancelLabel: 'Close',
       onSubmit: function () { return primary(); },
       onClose: function () {
@@ -205,10 +206,14 @@ var FindTime = (function () {
     var body = form.querySelector('.account-dialog__body');
     var submit = form.querySelector('.account-dialog__submit');
 
+    /** Gold when the button sends or agrees times (it changes data), green when it only shares (feedback-2026-12-19 item 9). */
     function setPrimary(label, enabled) {
       submit.hidden = !label;
       submit.textContent = label || 'OK';
       submit.disabled = !enabled;
+      var saves = /^(Send|Agree|Pick)/.test(label || '');
+      submit.classList.toggle('btn--save', saves);
+      submit.classList.toggle('btn--primary', !saves);
     }
 
     function load() {
@@ -248,6 +253,40 @@ var FindTime = (function () {
       else if (mode === 'agreed') renderAgreed();
       else if (mode === 'share') renderShare();
       else renderView();
+      showLatest();
+    }
+
+    /**
+     * The grid opens scrolled right, with the latest hours in view; dragging the hour numbers
+     * scrolls it sideways (feedback-2026-12-19 item 2). Dragging along a day still paints.
+     */
+    function showLatest() {
+      var wrap = body.querySelector('.ft-grid-wrap');
+      if (!wrap) return;
+      wrap.scrollLeft = wrap.scrollWidth;
+      wireHourDrag(wrap);
+    }
+
+    function wireHourDrag(wrap) {
+      var drag = null;
+      wrap.addEventListener('pointerdown', function (ev) {
+        if (!ev.target.closest('.ft-grid__col, .ft-grid__corner')) return;
+        ev.preventDefault();
+        drag = { id: ev.pointerId, x: ev.clientX, left: wrap.scrollLeft };
+        try { wrap.setPointerCapture(ev.pointerId); } catch (e) { /* not capturable */ }
+        wrap.classList.add('is-scrolling');
+      });
+      wrap.addEventListener('pointermove', function (ev) {
+        if (!drag || ev.pointerId !== drag.id) return;
+        wrap.scrollLeft = drag.left - (ev.clientX - drag.x);
+      });
+      var stop = function (ev) {
+        if (!drag || ev.pointerId !== drag.id) return;
+        drag = null;
+        wrap.classList.remove('is-scrolling');
+      };
+      wrap.addEventListener('pointerup', stop);
+      wrap.addEventListener('pointercancel', stop);
     }
 
     /* ----- offer / suggest ----- */
@@ -497,7 +536,8 @@ var FindTime = (function () {
         (navigator.share ? '<button type="button" class="btn btn--primary" data-ft="native-share">Share…</button>' : '') +
         '<a class="btn ft-btn-wa" href="https://wa.me/?text=' + encodeURIComponent(shareText) + '" target="_blank" rel="noopener">WhatsApp</a>' +
         '<button type="button" class="btn" data-ft="copy">Copy</button></div>';
-      setPrimary('Done', true);
+      // Close is the only button (feedback-2026-12-19 item 1): opening Find a time again shows the sent times to change.
+      setPrimary('', false);
     }
 
     function share(text) {
@@ -552,7 +592,6 @@ var FindTime = (function () {
         });
       }
       if (mode === 'agreed') { share(shareText); return Promise.resolve(); }
-      if (mode === 'share') { pickMode(); render(); return Promise.resolve(); }
       return Promise.resolve();
     }
 

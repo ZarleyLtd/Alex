@@ -415,7 +415,7 @@ function parseSide(data: Data, side: "A" | "B", clubPlayers: Set<string>) {
   const slot = str(data[`slot${side}`]) || null;
   if (playerId && !clubPlayers.has(playerId)) throw new ApiError(`Player ${side} is not in this club`);
   if (slot && !(SLOT_RE.test(slot) || (side === "B" && slot === BYE_SLOT))) {
-    throw new ApiError(`Side ${side} placeholder must look like wo:QF1 or lo:W1-2${side === "B" ? ", or bye" : ""}`);
+    throw new ApiError(`Side ${side} placeholder must look like wo:QF1 or lo:L16-2${side === "B" ? ", or bye" : ""}`);
   }
   if (slot === BYE_SLOT && playerId) throw new ApiError("A bye side can't have a player");
   if (!playerId && !slot) throw new ApiError(`Choose player ${side}`);
@@ -526,6 +526,24 @@ export async function deleteFixture(sql: Sql, actor: Actor | null, clubId: strin
   if (fx.score_a != null) throw new ApiError("This match has a result, so it can't be deleted. Clear the result on the Fixtures page first.", 409);
   const locked = await laterRoundLock(sql, fx, null, null);
   if (locked) throw new ApiError(locked, 409);
+  const isBye = fx.slot_a === BYE_SLOT || fx.slot_b === BYE_SLOT;
+  // A match a later match waits on ("Winner of" / "Loser of" it) can't be deleted; byes still can
+  // (feedback-2026-12-19 item 4).
+  if (!isBye && fx.round_label) {
+    const wo = winnerOf(fx.round_label);
+    const lo = loserOf(fx.round_label);
+    const fed = await sql<{ round_label: string; slot_a: string | null; slot_b: string | null }[]>`
+      select round_label, slot_a, slot_b from alex.fixtures
+       where competition_id = ${fx.competition_id} and fixture_id <> ${fx.fixture_id}
+         and (slot_a in (${wo}, ${lo}) or slot_b in (${wo}, ${lo}))
+       order by sort_order limit 1
+    `;
+    if (fed.length) {
+      const f = fed[0]!;
+      const what = f.slot_a === wo || f.slot_b === wo ? "winner" : "loser";
+      throw new ApiError(`${f.round_label} waits for the ${what} of this match, so it can't be deleted.`, 409);
+    }
+  }
   // A bye in a draw put its player straight into a later match: that place goes back to
   // "winner of <code>", so Add match can put the match back (feedback 2026-12-17).
   const byePlayer = fx.slot_b === BYE_SLOT ? fx.player_a_id : fx.slot_a === BYE_SLOT ? fx.player_b_id : null;
@@ -679,6 +697,66 @@ export async function swapFixturePlayer(sql: Sql, actor: Actor | null, clubId: s
     }
   });
   return { success: true, changed: writes.length };
+}
+
+/**
+ * Swap two places of a draw round (feedback-2026-12-19 item 5), from the competition's Fixtures tab.
+ * data: { compId, fixtureId, side: 'a'|'b', withFixtureId, withSide: 'a'|'b' }
+ * Both sides must be filled from another match ("Winner of" / "Loser of": a wo:/lo: slot), in
+ * matches of the same round (roundKey) with no result, neither a playoff. Each place moves whole:
+ * its slot and whoever is already in it. Open Find a time schedules on both matches are stopped.
+ */
+export async function swapFixturePlace(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
+  requireClubAdmin(actor, clubId);
+  const comp = await requireComp(sql, clubId, data.compId);
+  if (!isBracketType(comp.competition_type)) throw new ApiError("Places can only be swapped in a draw.");
+  const sideOf = (v: unknown) => {
+    const s = str(v).toLowerCase();
+    if (s !== "a" && s !== "b") throw new ApiError("side must be a or b");
+    return s as "a" | "b";
+  };
+  const side = sideOf(data.side);
+  const withSide = sideOf(data.withSide);
+  const fx = await loadFixture(sql, clubId, data.fixtureId);
+  const other = await loadFixture(sql, clubId, data.withFixtureId);
+  if (fx.competition_id !== comp.competition_id || other.competition_id !== comp.competition_id) {
+    throw new ApiError("Fixture not found", 404);
+  }
+  if (fx.fixture_id === other.fixture_id && side === withSide) return { success: true, changed: 0 };
+  for (const f of [fx, other]) {
+    if (/^CP-/i.test(f.round_label || "")) throw new ApiError("Playoff matches can't swap places.", 409);
+    if (f.score_a != null) throw new ApiError(`${f.round_label} has a result, so its places can't change.`, 409);
+  }
+  const type = comp.competition_type;
+  if (roundKey(fx.round_label, fx.stage, type) !== roundKey(other.round_label, other.stage, type)) {
+    throw new ApiError("Swap only with a place in the same round.", 409);
+  }
+  const slotA = side === "a" ? fx.slot_a : fx.slot_b;
+  const slotB = withSide === "a" ? other.slot_a : other.slot_b;
+  const fed = (s: string | null) => !!s && (s.startsWith("wo:") || s.startsWith("lo:"));
+  if (!fed(slotA) || !fed(slotB)) {
+    throw new ApiError("Only places filled from another match (Winner of / Loser of) can be swapped here.");
+  }
+  const playerA = (side === "a" ? fx.player_a_id : fx.player_b_id) || null;
+  const playerB = (withSide === "a" ? other.player_a_id : other.player_b_id) || null;
+  await sql.begin(async (tx) => {
+    if (fx.fixture_id === other.fixture_id) {
+      await tx`update alex.fixtures set slot_a = slot_b, slot_b = slot_a, player_a_id = player_b_id, player_b_id = player_a_id, updated_at = now() where fixture_id = ${fx.fixture_id}`;
+    } else {
+      const put = async (id: string, s: "a" | "b", slot: string | null, player: string | null) => {
+        const slotCol = tx(`slot_${s}`);
+        const playerCol = tx(`player_${s}_id`);
+        await tx`update alex.fixtures set ${slotCol} = ${slot}, ${playerCol} = ${player}, updated_at = now() where fixture_id = ${id}`;
+      };
+      await put(fx.fixture_id, side, slotB, playerB);
+      await put(other.fixture_id, withSide, slotA, playerA);
+    }
+    await tx`
+      update alex.fixture_schedules set status = 'cancelled', updated_at = now()
+       where fixture_id in (${fx.fixture_id}, ${other.fixture_id}) and status = 'open'
+    `;
+  });
+  return { success: true, changed: fx.fixture_id === other.fixture_id ? 1 : 2 };
 }
 
 /**

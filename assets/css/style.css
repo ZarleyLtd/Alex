@@ -102,6 +102,8 @@ code { font-size: 0.92em; background: rgba(74, 31, 18, 0.08); padding: 0.05em 0.
 .btn:disabled { opacity: 0.55; cursor: default; }
 .btn--primary { background: var(--baize); border-color: var(--baize); color: #fff; }
 .btn--primary:hover { background: var(--baize-light); border-color: var(--baize-light); color: #fff; }
+.btn--save { background: var(--brass); border-color: var(--brass); color: var(--mahogany-deep); }
+.btn--save:hover { background: #d9b440; border-color: #d9b440; color: var(--mahogany-deep); }
 .btn--danger { background: var(--red); border-color: var(--red); color: #fff; }
 .btn--danger:hover { background: var(--red-deep); border-color: var(--red-deep); color: #fff; }
 .btn--quiet { background: transparent; border-color: transparent; color: var(--baize); }
@@ -606,16 +608,19 @@ a.comp-card:hover { border-color: var(--brass); color: inherit; }
 .bx.is-bye { opacity: 0.6; border-left-color: var(--line); box-shadow: none; }
 .bx.is-pending { border-left-color: var(--brass); }
 .bx.is-mine { background: #fff8e0; }
-.bx__head { display: flex; justify-content: space-between; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
-.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 6px 10px; }
+.bx__head { display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 3px 8px; font-size: 0.72rem; font-weight: 700; color: var(--ink-soft); border-bottom: 1px solid var(--line); }
+/* Date and the Find a time badge share the header's right end (feedback-2026-12-19 item 3). */
+.bx__head-end { display: inline-flex; align-items: center; gap: 6px; min-width: 0; }
+.bx__head .badge { font-size: 0.66rem; padding: 0 6px; line-height: 1.5; white-space: nowrap; }
+.bx__side { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 10px; }
 .bx__side + .bx__side { border-top: 1px dashed var(--line); }
 /* A name row as the result button. */
 .bx__side--btn { width: 100%; border: 0; background: transparent; font: inherit; color: inherit; text-align: left; cursor: pointer; }
 .bx__side--btn + .bx__side--btn { border-top: 1px dashed var(--line); }
 .bx__side--btn:hover { background: rgba(201, 162, 39, 0.16); }
 .bx__side--btn:focus-visible { outline: 2px solid var(--brass); outline-offset: -2px; }
-.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.05rem; }
-.bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.05rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
+.bx__name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; font-size: 1.15rem; }
+.bx__score { flex: 0 0 auto; min-width: 1.6rem; font-size: 1.15rem; text-align: center; font-weight: 800; font-variant-numeric: tabular-nums; border-radius: 4px; }
 .bx__side.is-winner .bx__name { color: var(--baize-deep); }
 .bx__side.is-winner .bx__score { background: var(--baize-deep); color: var(--ivory); }
 .bx__side.is-loser .bx__name { font-weight: 400; color: var(--ink-soft); }
@@ -951,6 +956,9 @@ textarea.field__input.hc-reason { min-height: 3.6rem; }
 .ft-grid-wrap.is-drag { touch-action: pan-y; }   /* a sideways drag paints along a day */
 .ft-grid { display: grid; gap: 3px; width: max-content; user-select: none; -webkit-user-select: none; }
 .ft-grid__col { font-size: 0.66rem; font-weight: 700; color: var(--ink-soft); text-align: center; align-self: end; line-height: 1; padding-bottom: 3px; }
+/* Dragging the hour numbers scrolls the grid sideways (feedback-2026-12-19 item 2). */
+.ft-grid__col, .ft-grid__corner { touch-action: none; cursor: grab; align-self: stretch; display: flex; align-items: flex-end; justify-content: center; min-height: 1.4rem; }
+.ft-grid-wrap.is-scrolling .ft-grid__col, .ft-grid-wrap.is-scrolling .ft-grid__corner { cursor: grabbing; }
 .ft-grid__day { position: sticky; left: 0; z-index: 1; background: var(--paper); font-size: 0.78rem; line-height: 1.1; padding: 2px 6px 2px 0; display: flex; flex-direction: column; justify-content: center; }
 .ft-grid__day b { font-size: 0.82rem; }
 .ft-grid__day.is-weekend b { color: var(--baize); }

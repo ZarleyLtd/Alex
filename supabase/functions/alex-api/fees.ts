@@ -6,7 +6,9 @@ import { type Actor, requireClubAdmin } from "./accounts.ts";
 import { requireComp } from "./competitions.ts";
 import { ApiError, type Data, type Sql, amountOut, bool, optCents, optDate, optText, optUuid, str, uuidField } from "./db.ts";
 
-const METHODS = ["cash", "bank_transfer", "card", "online", "other"];
+// Always offered; a competition adds its own (payment_methods). Earlier entries may hold
+// bank_transfer, card or online, which stay allowed on the entry that has them.
+const ALWAYS = ["cash", "other"];
 
 type FeeRow = {
   player_id: string;
@@ -80,7 +82,7 @@ export async function listEntryFees(sql: Sql, actor: Actor | null, clubId: strin
   const unpaid = entrants.filter((r) => !r.paid).length;
   return {
     success: true,
-    competition: { compId: comp.competition_id, name: comp.name, entryFee: amountOut(comp.entry_fee_cents) },
+    competition: { compId: comp.competition_id, name: comp.name, entryFee: amountOut(comp.entry_fee_cents), paymentMethods: comp.payment_methods || [] },
     currency: clubRows[0]?.currency || "€",
     fees: rows.map(feeOut),
     totals: {
@@ -106,7 +108,9 @@ export async function saveEntryFee(sql: Sql, actor: Actor | null, clubId: string
 
   const paid = bool(data.paid);
   const method = str(data.method) || null;
-  if (method && !METHODS.includes(method)) throw new ApiError("Unknown payment method");
+  if (method && !ALWAYS.includes(method) && !(comp.payment_methods || []).includes(method) && method !== known[0]!.method) {
+    throw new ApiError("Unknown payment method: add it to the competition's payment methods first.");
+  }
   const paidByPlayerId = optUuid(data.paidByPlayerId);
   const paidByName = paidByPlayerId ? null : optText(data.paidByName, 80);
   if (paidByPlayerId) {

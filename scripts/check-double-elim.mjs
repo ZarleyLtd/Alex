@@ -39,7 +39,7 @@ function playOut(fixtures) {
       if (f.b.slot !== "bye") throw new Error(`${f.roundLabel} has an empty side`);
       continue;
     }
-    if (/^L/.test(f.roundLabel) && met.has(key(a, b))) rematches++;
+    if (/^(L\d+-|LF$)/.test(f.roundLabel) && !/^L(64|32|16)-/.test(f.roundLabel) && met.has(key(a, b))) rematches++;   // losers side only: L16-n etc. are the winners side
     met.add(key(a, b));
     const aWins = Math.random() < 0.5;
     result[f.roundLabel] = { winner: aWins ? a : b, loser: aWins ? b : a };

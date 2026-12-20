@@ -58,12 +58,13 @@ var Bracket = (function () {
     var date = shortDate(f.matchDate) + (f.matchDate && f.matchTime ? ' ' + f.matchTime : '');
     var canEnter = !!(opts.club && League.canEnterResult(f, opts.club));
     var mine = me && (f.playerAId === me || f.playerBId === me);
+    var badge = League.findTimeBadge(f, me);
+    var end = (date ? '<span>' + esc(date) + '</span>' : '') + badge;
     return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +
       (played && !f.resultApproved ? ' is-pending' : '') + '" data-fixture="' + esc(f.fixtureId) + '" data-code="' + esc(f.roundLabel || '') + '" title="' + esc(League.matchTitle(f, opts.competition.competitionType)) + '">' +
-      '<div class="bx__head"><span>' + esc(head) + '</span>' + (date ? '<span>' + esc(date) + '</span>' : '') + '</div>' +
+      '<div class="bx__head"><span>' + esc(head) + '</span>' + (end ? '<span class="bx__head-end">' + end + '</span>' : '') + '</div>' +
       side(f, 'a', me, opts.handicaps, canEnter) + side(f, 'b', me, opts.handicaps, canEnter) +
       (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
-      (League.findTimeBadge(f, me) ? '<div class="bx__note">' + League.findTimeBadge(f, me) + '</div>' : '') +
       '</div>';
   }
 

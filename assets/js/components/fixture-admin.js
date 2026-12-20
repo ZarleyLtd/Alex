@@ -72,8 +72,8 @@ var FixtureAdmin = (function () {
 
     root.innerHTML =
       '<div class="fx-admin__bar">' +
-      '<button type="button" class="btn btn--small btn--primary js-fx-add-draw" hidden data-help="fixtures.addDraw">Add match</button>' +
-      '<button type="button" class="btn btn--small btn--primary js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
+      '<button type="button" class="btn btn--small btn--save js-fx-add-draw" hidden data-help="fixtures.addDraw">Add match</button>' +
+      '<button type="button" class="btn btn--small btn--save js-fx-add" hidden data-help="fixtures.add">Add fixture</button></div>' +
       '<div class="notice notice--warn draw-check js-draw-check" hidden data-help="fixtures.drawCheck">' +
       '<p class="draw-check__text"></p>' +
       '<button type="button" class="btn btn--small btn--quiet js-draw-dismiss" data-help="fixtures.drawCheckDismiss">Dismiss</button></div>' +
@@ -97,7 +97,7 @@ var FixtureAdmin = (function () {
       addBtn.hidden = bracket && !all.length;
       addBtn.textContent = bracket ? 'Add playoff match' : 'Add fixture';
       addBtn.setAttribute('data-help', bracket ? 'fixtures.addPlayoff' : 'fixtures.add');
-      addBtn.classList.toggle('btn--primary', !bracket);
+      addBtn.classList.toggle('btn--save', !bracket);
       // A draw with empty places (a deleted match): put one back (feedback-2026-12-16 item 6).
       addDrawBtn.hidden = !bracket || !emptyPlaces().length;
       if (!all.length) { list.innerHTML = ''; return; }
@@ -225,8 +225,25 @@ var FixtureAdmin = (function () {
     }
 
     /** The Delete button for a fixture's dialog, or why there is none (feedback 2026-12-17). */
+    /** A later match waiting for this one's winner or loser (feedback-2026-12-19 item 4): { code, what } or null. */
+    function feedsLater(x) {
+      if (!x.roundLabel) return null;
+      var wo = 'wo:' + x.roundLabel;
+      var lo = 'lo:' + x.roundLabel;
+      var hit = null;
+      (data.fixtures || []).some(function (o) {
+        if (o.fixtureId === x.fixtureId) return false;
+        if (o.slotA === wo || o.slotB === wo) hit = { code: o.roundLabel, what: 'winner' };
+        else if (o.slotA === lo || o.slotB === lo) hit = { code: o.roundLabel, what: 'loser' };
+        return !!hit;
+      });
+      return hit;
+    }
+
     function deleteFooter(x, label) {
       if (League.hasResult(x)) return '<p class="account-dialog__hint">It has a result, so it can\'t be deleted. Clear the result on the Fixtures page first.</p>';
+      var fed = feedsLater(x);
+      if (fed) return '<p class="account-dialog__hint">' + esc(fed.code) + ' waits for the ' + fed.what + ' of this match, so it can\'t be deleted.</p>';
       return '<button type="button" class="btn btn--small btn--quiet js-fixture-delete" data-help="fixtures.delete">' + esc(label) + '</button>';
     }
 
@@ -480,11 +497,66 @@ var FixtureAdmin = (function () {
       });
     }
 
+    /* ---------- swap places in a round (feedback-2026-12-19 item 5) ---------- */
+
+    function placeText(x, s) {
+      var slot = s === 'a' ? x.slotA : x.slotB;
+      var pid = s === 'a' ? x.playerAId : x.playerBId;
+      var name = s === 'a' ? x.playerAName : x.playerBName;
+      var label = (slot.indexOf('wo:') === 0 ? 'Winner of ' : 'Loser of ') + slot.slice(3);
+      return pid ? name + ' (' + label + ')' : label;
+    }
+
+    /** A place fed from another match: swap it with another such place in the same round. */
+    function openPlaceSwap(f, side) {
+      var comp = data.competition;
+      var type = comp.competitionType;
+      var key = League.roundOf(f, type).key;
+      var fed = function (slot) { return !!slot && /^(wo|lo):/.test(slot); };
+      var choices = [];
+      League.visibleFixtures(data.fixtures || []).forEach(function (x) {
+        if (League.hasResult(x) || /^CP-/i.test(x.roundLabel || '') || League.roundOf(x, type).key !== key) return;
+        ['a', 'b'].forEach(function (s) {
+          if (x.fixtureId === f.fixtureId && s === side) return;
+          if (fed(s === 'a' ? x.slotA : x.slotB)) choices.push({ f: x, side: s });
+        });
+      });
+      var other = side === 'a' ? 'b' : 'a';
+      var opp = (other === 'a' ? f.slotA : f.slotB) ? placeText(f, other) : ((other === 'a' ? f.playerAName : f.playerBName) || 'TBC');
+      var body = '<p class="account-dialog__hint">' + esc(League.matchTitle(f, type)) + ': <strong>' + esc(placeText(f, side)) + '</strong> v ' + esc(opp) +
+        '. A place filled from another match can swap with another such place in this round; whoever is already in it moves too.</p>' +
+        '<h3 class="swap-head">Swap with a place in this round</h3>' +
+        (choices.length
+          ? '<ul class="swap-list" data-help="fixtures.swapPlaceWith">' + choices.map(function (c) {
+            return '<li><button type="button" class="swap-pick" data-with="' + esc(c.f.fixtureId) + '" data-with-side="' + c.side + '">' +
+              '<span class="swap-pick__name">' + esc(placeText(c.f, c.side)) + '</span>' +
+              '<span class="swap-pick__meta">' + esc(League.matchTitle(c.f, type) + (c.f.roundLabel ? ' (' + c.f.roundLabel + ')' : '')) + '</span></button></li>';
+          }).join('') + '</ul>'
+          : '<p class="muted small">No other place in this round can be swapped: matches with a result can\'t change.</p>');
+      var form = AccountSession.openDialog({ title: 'Swap ' + placeText(f, side), className: 'account-dialog__card--wide', body: body });
+      form.addEventListener('click', function (ev) {
+        var b = ev.target.closest('.swap-pick');
+        if (!b) return;
+        var payload = { compId: comp.compId, fixtureId: f.fixtureId, side: side, withFixtureId: b.getAttribute('data-with'), withSide: b.getAttribute('data-with-side') };
+        Array.prototype.forEach.call(form.querySelectorAll('.swap-pick'), function (x) { x.disabled = true; });
+        WorkingIndicator.withWorking(ApiClient.post('swapFixturePlace', payload), 'Saving…')
+          .then(function () {
+            AccountSession.closeDialog();
+            BriefMessage.show('Swapped', document.body, { durationMs: 1200 });
+            return changed();
+          })
+          .catch(function (err) {
+            Array.prototype.forEach.call(form.querySelectorAll('.swap-pick'), function (x) { x.disabled = false; });
+            AccountSession.showDialogError(err.message);
+          });
+      });
+    }
+
     /* ---------- a draw's empty places (feedback-2026-12-16 item 6) ---------- */
 
     /**
-     * Matches the draw waits on that don't exist (a later match says "Winner of W1-2" or "Loser of
-     * W1-2" but there is no W1-2), in draw order: [{ code, feeds, loserFeeds: [labels], loserNeeded }].
+     * Matches the draw waits on that don't exist (a later match says "Winner of L16-2" or "Loser of
+     * L16-2" but there is no L16-2), in draw order: [{ code, feeds, loserFeeds: [labels], loserNeeded }].
      */
     function emptyPlaces() {
       var all = data.fixtures || [];
@@ -751,12 +823,13 @@ var FixtureAdmin = (function () {
     /* ---------- wiring ---------- */
 
     list.addEventListener('click', function (ev) {
-      var btn = ev.target.closest('button[data-act="edit-fixture"], button[data-act="swap-player"]');
+      var btn = ev.target.closest('button[data-act="edit-fixture"], button[data-act="swap-player"], button[data-act="swap-place"]');
       if (!btn) return;
       var li = btn.closest('[data-fixture]');
       var f = li && find(li.getAttribute('data-fixture'));
       if (!f) return;
       if (btn.getAttribute('data-act') === 'swap-player') openSwap(f, btn.getAttribute('data-side'));
+      else if (btn.getAttribute('data-act') === 'swap-place') openPlaceSwap(f, btn.getAttribute('data-side'));
       else if (/^CP-/i.test(f.roundLabel || '')) openPlayoff(f);
       else openFixtureDialog(f);
     });
