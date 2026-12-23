@@ -83,6 +83,7 @@ var ResultDialog = (function () {
       throw new Error('That is ' + (sa + sb) + ' ' + Formatters.frameWord(comp.gameType, true) + ', more than the best of ' + bestOf + '.');
     }
     if (League.isBracket(comp) && sa === sb) throw new Error('A knockout match needs a winner.');
+    if (League.isLadder(comp) && sa === sb) throw new Error('A ladder match needs a winner.');
     return { scoreA: sa, scoreB: sb };
   }
 

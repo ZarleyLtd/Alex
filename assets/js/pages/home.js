@@ -101,7 +101,7 @@ var HomePage = (function () {
     var meta = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), 'best of ' + c.bestOf + ' ' + frames];
     var total = matchTotal(c);
     var progress = total ? Math.min(100, Math.round((c.playedCount / total) * 100)) : 0;
-    var page = c.competitionType === 'league' ? 'standings.html' : 'fixtures.html';
+    var page = c.competitionType === 'league' || c.competitionType === 'ladder' ? 'standings.html' : 'fixtures.html';
     var inner =
       '<h3 class="comp-card__name">' + esc(c.name) + (c.isCurrent ? ' <span class="badge">Current</span>' : '') + '</h3>' +
       '<p class="comp-card__meta">' + esc(meta.join(' · ')) + '</p>' +

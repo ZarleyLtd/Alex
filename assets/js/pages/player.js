@@ -45,8 +45,12 @@ var PlayerPage = (function () {
       ' · ' + fw + ' ' + r.framesFor + '–' + r.framesAgainst;
   }
 
-  /** "Group A · 2nd of 6" or "Joint 2nd of 6" from the league table, or '' when not in it. */
+  /** "Group A · 2nd of 6" or "Joint 2nd of 6" from the league table ("5th of 12 on the ladder" from a ladder), or '' when not in it. */
   function placeText(standings) {
+    if (standings && standings.players) {
+      var at = standings.players.filter(function (p) { return p.playerId === playerId; })[0];
+      return at ? ordinal(at.position) + ' of ' + standings.players.length + ' on the ladder' : '';
+    }
     var groups = (standings && standings.groups) || [];
     for (var i = 0; i < groups.length; i++) {
       var rows = groups[i].rows || [];
@@ -64,7 +68,7 @@ var PlayerPage = (function () {
     return '<section class="section card player__comps" data-help="player.comps"><h2>Competitions</h2><ul class="admin-rows">' +
       comps.map(function (c) {
         var mine = fixtures.filter(function (f) { return f.compId === c.compId; });
-        var league = c.competitionType === 'league';
+        var league = League.hasStandings(c);
         var place = league ? placeText(standingsById[c.compId]) : '';
         var page = league ? 'standings.html' : 'fixtures.html';
         return '<li class="admin-row"><div class="admin-row__main">' +
@@ -157,9 +161,9 @@ var PlayerPage = (function () {
         (me ? ' <span class="badge">You</span>' : '') +
         (player.active ? '' : ' <span class="badge badge--suspended">Retired</span>');
       document.title = player.playerName + ' · Alex';
-      var leagues = comps.filter(function (c) { return c.competitionType === 'league'; });
+      var leagues = comps.filter(League.hasStandings);
       return Promise.all(leagues.map(function (c) {
-        return ApiClient.get('getStandings', { comp: c.compId }).catch(function () { return null; });
+        return ApiClient.get(League.isLadder(c) ? 'getLadder' : 'getStandings', { comp: c.compId }).catch(function () { return null; });
       })).then(function (tables) {
         var standingsById = {};
         leagues.forEach(function (c, i) { standingsById[c.compId] = tables[i]; });

@@ -5,6 +5,8 @@
  * per player, or tick and seed for a knockout), Fixtures (generate or delete them). Edit, Archive and
  * Delete stay above the tabs. A league can have knockout stages: knockouts linked to it
  * (parentCompId), added from its manage view or linked in a knockout's edit dialog.
+ * A ladder (docs/plans/ladder.md) has its rules on General and its players with their starting
+ * order on Players; it has no Fixtures tab (its matches are the challenges players make).
  */
 var CompetitionsPage = (function () {
   'use strict';
@@ -38,9 +40,16 @@ var CompetitionsPage = (function () {
     return max() > 0 && liveCount() >= max();
   }
 
+  /** A new ladder's rules (the server's DEFAULT_RULES, ladder.ts). */
+  var LADDER_DEFAULTS = {
+    range: 3, playDays: 14, maxOpen: 1, move: 'leapfrog', protectDays: 7, againDays: 28,
+    prizes: [], mostDays: true, climber: false, mostPlayed: false
+  };
+
   function metaText(c) {
     var bits = [Formatters.compTypeLabel(c.competitionType), Formatters.gameLabel(c.gameType), League.bestOfText(c.bestOf, c.gameType)];
     if (c.competitionType === 'league') bits.push(League.scoringText(c));
+    if (League.isLadder(c) && c.ladderRules) bits.push('challenge up to ' + c.ladderRules.range + ' above');
     var parent = c.parentCompId && find(c.parentCompId);
     if (parent) bits.push('Knockout of ' + parent.name);
     if (c.entryFee != null) bits.push('Entry ' + Formatters.money(c.entryFee, club.currency));
@@ -76,7 +85,9 @@ var CompetitionsPage = (function () {
       var canUp = !c.archived && i > 0 && block(list[i - 1]) === block(c);
       var canDown = !c.archived && i < list.length - 1 && block(list[i + 1]) === block(c);
       var total = c.matchCount != null ? c.matchCount : c.fixtureCount;
-      var progress = c.fixtureCount ? c.playedCount + ' of ' + total + ' matches played' : 'no fixtures yet';
+      var progress = League.isLadder(c)
+        ? (c.fixtureCount ? c.playedCount + ' challenge' + (c.playedCount === 1 ? '' : 's') + ' played, ' + (c.fixtureCount - c.playedCount) + ' open' : 'no challenges yet')
+        : c.fixtureCount ? c.playedCount + ' of ' + total + ' matches played' : 'no fixtures yet';
       return '<li class="admin-row' + (c.archived ? ' is-retired' : '') + '" data-comp="' + esc(c.compId) + '">' +
         '<div class="admin-row__main"><span class="admin-row__name">' + esc(c.name) + '</span>' +
         (c.archived ? ' <span class="badge badge--suspended">Archived</span>' : c.isCurrent ? ' <span class="badge">Current</span>' : '') +
@@ -142,17 +153,75 @@ var CompetitionsPage = (function () {
    * competition's General tab (feedback 2026-12-17: the Edit dialog's fields moved there; the name
    * is edited in place).
    */
+  /** One prize date's row in the ladder rules: name, date, remove. */
+  function prizeRowHtml(p) {
+    return '<div class="ladder-prize-row">' +
+      '<label class="field"><span class="visually-hidden">Prize name</span><input class="field__input js-prize-name" maxlength="60" placeholder="e.g. Top at Christmas" value="' + esc(p.name || '') + '" data-help="comps.ladderPrizeName"></label>' +
+      '<label class="field"><span class="visually-hidden">Prize date</span><input class="field__input js-prize-date" type="date" value="' + esc(p.date || '') + '" data-help="comps.ladderPrizeDate"></label>' +
+      '<button type="button" class="btn btn--small btn--quiet" data-ladder-prize="remove" aria-label="Remove this prize date" data-help="comps.ladderPrizeRemove">&times;</button></div>';
+  }
+
+  /** A ladder's rules, on General and in New competition (shown when the format is Ladder). */
+  function ladderFieldsHtml(x) {
+    var r = {};
+    Object.keys(LADDER_DEFAULTS).forEach(function (k) { r[k] = x.ladderRules && x.ladderRules[k] !== undefined ? x.ladderRules[k] : LADDER_DEFAULTS[k]; });
+    var num = function (name, label, v, min, max, help) {
+      return '<label class="field"><span class="field__label">' + esc(label) + '</span><input class="field__input" name="' + name + '" type="number" min="' + min + '" max="' + max +
+        '" step="1" inputmode="numeric" value="' + esc(v) + '" data-help="' + help + '"></label>';
+    };
+    var check = function (name, on, label, help) {
+      return '<label class="check"><input type="checkbox" name="' + name + '"' + (on ? ' checked' : '') + ' data-help="' + help + '"> ' + label + '</label>';
+    };
+    return '<fieldset class="ladder-fields js-ladder"><legend>Ladder rules</legend>' +
+      '<div class="field-row">' + num('ladderRange', 'Challenge up to (places above)', r.range, 1, 20, 'comps.ladderRange') +
+      num('ladderPlayDays', 'Play within (days)', r.playDays, 1, 90, 'comps.ladderPlayDays') + '</div>' +
+      '<div class="field-row">' + num('ladderMaxOpen', 'Open challenges per player', r.maxOpen, 1, 5, 'comps.ladderMaxOpen') +
+      '<label class="field"><span class="field__label">When the challenger wins</span><select class="field__input" name="ladderMove" data-help="comps.ladderMove">' +
+      options({ leapfrog: 'Jumps above (others drop one)', swap: 'Swap places' }, r.move) + '</select></label></div>' +
+      '<div class="field-row">' + num('ladderProtect', 'Protected after defending (days)', r.protectDays, 0, 90, 'comps.ladderProtect') +
+      num('ladderAgain', 'Same two players again after (days)', r.againDays, 0, 365, 'comps.ladderAgain') + '</div>' +
+      '<p class="field__hint">Overdue challenges wait for a club admin to award or call off. 0 turns the last two off. A change applies to challenges made after it.</p>' +
+      '<p class="field__label ladder-fields__sub">Prizes</p>' +
+      '<p class="field__hint">Top of the ladder on a date, for example Christmas or the season\'s end.</p>' +
+      '<div class="js-prizes">' + (r.prizes || []).map(prizeRowHtml).join('') + '</div>' +
+      '<p><button type="button" class="btn btn--small" data-ladder-prize="add" data-help="comps.ladderPrizeAdd">Add prize date</button></p>' +
+      check('ladderMostDays', r.mostDays, 'Most days at the top', 'comps.ladderMostDays') +
+      check('ladderClimber', r.climber, 'Biggest climber (most places gained)', 'comps.ladderClimber') +
+      check('ladderMostPlayed', r.mostPlayed, 'Most challenges played', 'comps.ladderMostPlayed') +
+      '</fieldset>';
+  }
+
+  /** The ladder rules as upsertCompetition takes them. */
+  function readLadderRules(form) {
+    var el = form.elements;
+    var prizes = [];
+    Array.prototype.forEach.call(form.querySelectorAll('.ladder-prize-row'), function (row) {
+      var name = row.querySelector('.js-prize-name').value.trim();
+      var date = row.querySelector('.js-prize-date').value;
+      if (!name && !date) return;
+      if (!name) throw new Error('Give each prize date a name.');
+      if (!date) throw new Error(name + ': choose a date.');
+      prizes.push({ name: name, date: date });
+    });
+    return {
+      range: el.ladderRange.value, playDays: el.ladderPlayDays.value, maxOpen: el.ladderMaxOpen.value,
+      move: el.ladderMove.value, protectDays: el.ladderProtect.value, againDays: el.ladderAgain.value,
+      prizes: prizes, mostDays: el.ladderMostDays.checked, climber: el.ladderClimber.checked, mostPlayed: el.ladderMostPlayed.checked
+    };
+  }
+
   function compFieldsHtml(x, c) {
     var hasFixtures = !!c && c.fixtureCount > 0;
     return '<label class="field"><span class="field__label">Format</span><select class="field__input" name="competitionType" data-help="comps.type"' + (hasFixtures ? ' disabled' : '') + '>' +
-      options({ league: 'League', knockout: 'Knockout', 'double-eliminator': 'Double elimination' }, x.competitionType) + '</select>' +
-      (hasFixtures ? '<span class="field__hint">Delete the fixtures to change the format.</span>' : '') + '</label>' +
+      options({ league: 'League', knockout: 'Knockout', 'double-eliminator': 'Double elimination', ladder: 'Ladder' }, x.competitionType) + '</select>' +
+      (hasFixtures ? '<span class="field__hint">' + (League.isLadder(c) ? 'A ladder with challenges stays a ladder.' : 'Delete the fixtures to change the format.') + '</span>' : '') + '</label>' +
       // Game and Best of share a row; Best of is only as wide as its label (feedback 2026-12-17).
       '<div class="field-row field-row--game">' +
       '<label class="field"><span class="field__label">Game</span><select class="field__input" name="gameType" data-help="comps.game">' + options(Formatters.GAME_LABELS, x.gameType) + '</select></label>' +
       '<label class="field field--bestof"><span class="field__label">Best of</span><select class="field__input" name="bestOf" data-help="comps.bestOf">' + bestOfOptions(x.bestOf) + '</select></label>' +
       '</div>' +
-      '<p class="field__hint field-row__hint">Best of: frames (racks in pool) per match. Rounds and single matches can differ on the Fixtures tab.</p>' +
+      '<p class="field__hint field-row__hint">Best of: frames (racks in pool) per match.<span class="js-not-ladder"> Rounds and single matches can differ on the Fixtures tab.</span></p>' +
+      ladderFieldsHtml(x) +
       '<div class="field-row js-scoring">' +
       '<label class="field"><span class="field__label">Points for a win</span><input class="field__input" name="pointsPerWin" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerWin) + '" data-help="comps.pointsPerWin"></label>' +
       '<label class="field"><span class="field__label">Points per frame won</span><input class="field__input" name="pointsPerFrame" type="number" min="0" max="10" step="1" value="' + esc(x.pointsPerFrame) + '" data-help="comps.pointsPerFrame"></label>' +
@@ -206,7 +275,8 @@ var CompetitionsPage = (function () {
       entryFee: fee,
       paymentMethods: el.paymentMethods.value,
       minTopBreak: minBreak,
-      parentCompId: el.competitionType.value === 'league' ? '' : el.parentCompId.value
+      parentCompId: el.competitionType.value === 'league' || el.competitionType.value === 'ladder' ? '' : el.parentCompId.value,
+      ladderRules: el.competitionType.value === 'ladder' ? readLadderRules(el.competitionType.form) : undefined
     };
   }
 
@@ -220,17 +290,35 @@ var CompetitionsPage = (function () {
     };
   }
 
-  /** Shows the scoring fields for a league, the league link for a knockout, the smallest break for snooker. */
+  /**
+   * Shows the scoring fields for a league, the league link for a knockout, the ladder rules for a
+   * ladder, the smallest break for snooker. Adds and removes a ladder's prize dates.
+   */
   function wireCompForm(form) {
     var typeSel = form.elements.competitionType;
+    var each = function (sel, fn) { Array.prototype.forEach.call(form.querySelectorAll(sel), fn); };
     var sync = function () {
-      var league = typeSel.value === 'league';
-      Array.prototype.forEach.call(form.querySelectorAll('.js-scoring'), function (n) { n.hidden = !league; });
-      Array.prototype.forEach.call(form.querySelectorAll('.js-stage'), function (n) { n.hidden = league; });
-      Array.prototype.forEach.call(form.querySelectorAll('.js-snooker'), function (n) { n.hidden = form.elements.gameType.value !== 'snooker'; });
+      var t = typeSel.value;
+      each('.js-scoring', function (n) { n.hidden = t !== 'league'; });
+      each('.js-stage', function (n) { n.hidden = t === 'league' || t === 'ladder'; });
+      each('.js-ladder', function (n) { n.hidden = t !== 'ladder'; });
+      each('.js-not-ladder', function (n) { n.hidden = t === 'ladder'; });
+      each('.js-snooker', function (n) { n.hidden = form.elements.gameType.value !== 'snooker'; });
     };
     typeSel.addEventListener('change', sync);
     form.elements.gameType.addEventListener('change', sync);
+    form.addEventListener('click', function (ev) {
+      var b = ev.target.closest('[data-ladder-prize]');
+      if (!b) return;
+      var box = form.querySelector('.js-prizes');
+      if (b.getAttribute('data-ladder-prize') === 'add') {
+        box.insertAdjacentHTML('beforeend', prizeRowHtml({}));
+        box.lastElementChild.querySelector('input').focus();
+      } else {
+        b.closest('.ladder-prize-row').remove();
+      }
+      form.dispatchEvent(new Event('change', { bubbles: true }));   // marks General as changed
+    });
     sync();
   }
 
@@ -248,7 +336,7 @@ var CompetitionsPage = (function () {
     var x = {
       name: '', competitionType: 'league', gameType: club.defaultGame || 'snooker', bestOf: 3,
       pointsPerWin: 2, pointsPerFrame: 0, startsOn: '', endsOn: '', isCurrent: true, useHandicaps: false, showSitOuts: true, notes: '',
-      parentCompId: '', minTopBreak: 0, entryFee: null, paymentMethods: []
+      parentCompId: '', minTopBreak: 0, entryFee: null, paymentMethods: [], ladderRules: null
     };
     if (preset) Object.keys(preset).forEach(function (k) { x[k] = preset[k]; });
     var form = AccountSession.openDialog({
@@ -354,6 +442,16 @@ var CompetitionsPage = (function () {
    */
   function confirmDelete(c) {
     var stages = liveStages(c);
+    if (League.isLadder(c) && (c.fixtureCount || c.playerCount)) {
+      ConfirmDialog.show({
+        title: 'Not empty yet',
+        message: c.name + ' still has ' + (c.fixtureCount ? c.fixtureCount + ' challenge' + (c.fixtureCount === 1 ? '' : 's') : c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's')) +
+          '. Open challenges can be called off on Fixtures; played ones stay. To keep it with its results, archive it instead.',
+        confirmLabel: 'OK',
+        cancelLabel: 'Close'
+      });
+      return;
+    }
     if (c.fixtureCount || c.playerCount) {
       var left = [c.fixtureCount ? c.fixtureCount + ' fixture' + (c.fixtureCount === 1 ? '' : 's') : '',
         c.playerCount ? c.playerCount + ' player' + (c.playerCount === 1 ? '' : 's') : ''].filter(Boolean).join(' and ');
@@ -386,11 +484,15 @@ var CompetitionsPage = (function () {
   /* ---------- manage view ---------- */
 
   function loadManage(compId) {
+    var ladder = League.isLadder(find(compId));
     return Promise.all([
       ApiClient.get('getCompetitionGroups', { compId: compId }),
       ApiClient.get('getPlayers', { comp: compId }),
       ApiClient.get('getPlayers'),
-      ApiClient.get('getFixtures', { comp: compId })
+      ApiClient.get('getFixtures', { comp: compId }),
+      // A ladder: its order now and whether it has started; handicaps for "By handicap".
+      ladder ? ApiClient.get('getLadder', { comp: compId }) : null,
+      ladder ? ApiClient.get('getHandicaps') : null
     ]).then(function (r) {
       var c = find(compId) || r[0].competition;
       var onFixtures = {};
@@ -398,16 +500,21 @@ var CompetitionsPage = (function () {
         if (f.playerAId) onFixtures[f.playerAId] = true;
         if (f.playerBId) onFixtures[f.playerBId] = true;
       });
-      current = { comp: c, groups: r[0].groups || [], roster: r[1].players || [], players: r[2].players || [], onFixtures: onFixtures };
+      var hc = {};
+      ((r[5] && r[5].latest) || []).forEach(function (h) { if (h.gameType === c.gameType) hc[h.playerId] = h.handicap; });
+      current = { comp: c, groups: r[0].groups || [], roster: r[1].players || [], players: r[2].players || [], onFixtures: onFixtures,
+        ladder: r[4], handicaps: hc };
     });
   }
 
   /** tabId: the tab to open ('general' when left out, e.g. moving between a league and its stage). */
   function showManage(compId, tabId) {
     rosterOrder = null;
+    ladderDraft = null;
     return loadManage(compId).then(function () {
       League.setCompInQuery(compId);
       tab = tabId || 'general';
+      if (!tabsOf(current.comp).some(function (t) { return t.id === tab; })) tab = 'general';
       setTabInQuery(tab);
       document.getElementById('comp-list-view').hidden = true;
       document.getElementById('comp-manage-view').hidden = false;
@@ -426,7 +533,7 @@ var CompetitionsPage = (function () {
 
   function groupsSection() {
     var c = current.comp;
-    if (League.isBracket(c)) return '';
+    if (League.isBracket(c) || League.isLadder(c)) return '';
     return '<section class="section card manage__groups">' +
       '<div class="manage__head"><h2>Groups</h2>' +
       '<button type="button" class="btn btn--small" data-act="group-add" data-help="comps.groupAdd">Add group</button></div>' +
@@ -488,8 +595,113 @@ var CompetitionsPage = (function () {
     }).join('') + '</ul>';
   }
 
+  /* ---------- a ladder's Players tab: who is on it, in starting order ---------- */
+
+  var ladderDraft = null;   // { compId, ids }: the order on screen (top first), saved with Save
+
+  function ladderStarted() {
+    return !!(current.ladder && current.ladder.started);
+  }
+
+  function ladderIds() {
+    if (!ladderDraft || ladderDraft.compId !== current.comp.compId) {
+      // The ladder as it stands (its replayed order once started; the seed order before).
+      var ids = current.ladder && current.ladder.players ? current.ladder.players.map(function (p) { return p.playerId; }) : [];
+      ladderDraft = { compId: current.comp.compId, ids: ids };
+    }
+    return ladderDraft.ids;
+  }
+
+  function ladderPlayersSection() {
+    var started = ladderStarted();
+    var ids = ladderIds();
+    var saved = {};
+    (current.ladder && current.ladder.players || []).forEach(function (p) { saved[p.playerId] = true; });
+    var byId = {};
+    current.players.forEach(function (p) { byId[p.playerId] = p; });
+    var hc = function (id) { return current.handicaps[id] != null ? League.handicapValueText(current.handicaps[id]) : ''; };
+    var rows = ids.map(function (id, i) {
+      var p = byId[id] || { playerName: '?' };
+      var fixed = !!current.onFixtures[id];
+      var locked = started && saved[id];   // already on a started ladder: its place comes from results
+      return '<li class="ladder-order__row" data-player="' + esc(id) + '">' +
+        '<span class="ladder-order__pos">' + (i + 1) + '</span>' +
+        '<span class="ladder-order__name">' + esc(p.playerName) + hc(id) + (started && !saved[id] ? ' <span class="badge badge--brass">joins at the bottom</span>' : '') + '</span>' +
+        (locked ? '' :
+          '<button type="button" class="btn btn--small" data-act="ladder-up" aria-label="' + esc('Move ' + p.playerName + ' up') + '" data-help="comps.ladderOrderMove"' + (i === 0 || (started && saved[ids[i - 1]]) ? ' disabled' : '') + '>&#9650;</button>' +
+          '<button type="button" class="btn btn--small" data-act="ladder-down" aria-label="' + esc('Move ' + p.playerName + ' down') + '" data-help="comps.ladderOrderMove"' + (i === ids.length - 1 ? ' disabled' : '') + '>&#9660;</button>') +
+        (fixed ? '<span class="roster__lock" title="Has challenges">has challenges</span>'
+          : '<button type="button" class="btn btn--small btn--quiet" data-act="ladder-remove" aria-label="' + esc('Take ' + p.playerName + ' off the ladder') + '" data-help="comps.ladderRemove">Take off</button>') +
+        '</li>';
+    }).join('');
+    var on = {};
+    ids.forEach(function (id) { on[id] = true; });
+    var others = current.players.filter(function (p) { return p.active && !on[p.playerId]; });
+    var hint = started
+      ? 'The ladder has started, so its order comes from the results. Players you add join at the bottom, in the order added.'
+      : 'Put the players in their starting order: move them with the arrows, or use a random draw or their handicaps. The order is fixed once the first challenge is made; after that, new players join at the bottom.';
+    return '<section class="section card manage__players">' +
+      '<div class="manage__head"><h2>On the ladder <span class="muted small js-roster-count">' + ids.length + '</span></h2>' +
+      (started ? '' : '<span class="btn-row"><button type="button" class="btn btn--small" data-act="ladder-draw" data-help="comps.ladderDraw">Random draw</button>' +
+        '<button type="button" class="btn btn--small" data-act="ladder-by-hc" data-help="comps.ladderByHc"' + (Object.keys(current.handicaps).length ? '' : ' disabled title="No handicaps for this game"') + '>By handicap</button></span>') +
+      '</div><p class="muted small">' + esc(hint) + '</p>' +
+      (rows ? '<ol class="ladder-order">' + rows + '</ol>' : '<p class="muted">Nobody yet. Add players below.</p>') +
+      '</section>' +
+      '<section class="section card manage__players">' +
+      '<div class="manage__head"><h2>Add players</h2></div>' +
+      (others.length
+        ? '<label class="filter-bar__item filter-bar__item--grow"><span>Find</span><input type="search" class="field__input js-roster-search" placeholder="Name" autocomplete="off" data-help="comps.rosterSearch"></label>' +
+          '<ul class="roster">' + others.map(function (p) {
+            return '<li class="roster__row" data-player="' + esc(p.playerId) + '" data-name="' + esc(p.playerName.toLowerCase()) + '">' +
+              '<span class="roster__name">' + esc(p.playerName) + hc(p.playerId) + '</span>' +
+              '<button type="button" class="btn btn--small" data-act="ladder-add" data-help="comps.ladderAdd">Add</button></li>';
+          }).join('') + '</ul>'
+        : '<p class="muted small">Every active player is on the ladder. Add players to the club on the <a href="' + esc(AppConfig.pageUrl('players.html')) + '">Players</a> page.</p>') +
+      '</section>';
+  }
+
+  /** Re-draws the ladder Players tab after a change to the order on screen (not saved yet). */
+  function redrawLadderPlayers() {
+    var box = document.getElementById('comp-panel-players');
+    if (!box) return;
+    var search = box.querySelector('.js-roster-search');
+    var q = search ? search.value : '';
+    box.innerHTML = ladderPlayersSection();
+    var again = box.querySelector('.js-roster-search');
+    if (again && q) { again.value = q; again.dispatchEvent(new Event('input', { bubbles: true })); }
+    rosterDirty = true;
+    updateSave();
+  }
+
+  function ladderAction(act, btn) {
+    var ids = ladderIds();
+    var row = btn.closest('[data-player]');
+    var id = row && row.getAttribute('data-player');
+    var i = ids.indexOf(id);
+    if (act === 'ladder-up' && i > 0) { ids.splice(i, 1); ids.splice(i - 1, 0, id); }
+    else if (act === 'ladder-down' && i >= 0 && i < ids.length - 1) { ids.splice(i, 1); ids.splice(i + 1, 0, id); }
+    else if (act === 'ladder-remove' && i >= 0) ids.splice(i, 1);
+    else if (act === 'ladder-add' && i < 0) ids.push(id);
+    else if (act === 'ladder-draw') {
+      for (var k = ids.length - 1; k > 0; k--) { var j = Math.floor(Math.random() * (k + 1)); var t = ids[k]; ids[k] = ids[j]; ids[j] = t; }
+    } else if (act === 'ladder-by-hc') {
+      // Lowest handicap (the strongest player) at the top; players with none go last.
+      var h = current.handicaps;
+      var at = {};
+      ids.forEach(function (x, n) { at[x] = n; });
+      ids.sort(function (a, b) {
+        var ha = h[a] != null ? h[a] : Infinity, hb = h[b] != null ? h[b] : Infinity;
+        return ha - hb || at[a] - at[b];
+      });
+    } else return;
+    redrawLadderPlayers();
+    var same = document.querySelector('#comp-panel-players [data-player="' + id + '"] [data-act="' + act + '"]');
+    if (same && !same.disabled) same.focus();
+  }
+
   function playersSection() {
     var c = current.comp;
+    if (League.isLadder(c)) return ladderPlayersSection();
     var bracket = League.isBracket(c);
     var hint = bracket
       ? 'Tick who is in the draw. Seeds are optional: seeded players are kept apart and get any byes first.'
@@ -600,6 +812,11 @@ var CompetitionsPage = (function () {
     { id: 'players', label: 'Players' },
     { id: 'fixtures', label: 'Fixtures' }
   ];
+
+  /** The open competition's tabs: a ladder has no Fixtures tab. */
+  function tabsOf(c) {
+    return TABS.filter(function (t) { return !(t.id === 'fixtures' && League.isLadder(c)); });
+  }
   var tab = 'general';      // the manage view's open tab, kept in the address as &tab= (not for General)
   var rosterDirty = false;
   var rosterOrder = null;   // { compId, ids }: the Players tab's row order, set when the competition is opened  // roster ticks, groups or seeds changed and not saved yet
@@ -618,7 +835,7 @@ var CompetitionsPage = (function () {
   }
 
   function tabsBar() {
-    return '<div class="comp-tabs" role="tablist" aria-label="Competition" data-help="comps.tabs">' + TABS.map(function (t) {
+    return '<div class="comp-tabs" role="tablist" aria-label="Competition" data-help="comps.tabs">' + tabsOf(current.comp).map(function (t) {
       var on = t.id === tab;
       return '<button type="button" class="comp-tab' + (on ? ' is-active' : '') + '" role="tab" id="comp-tab-' + t.id + '"' +
         ' aria-selected="' + on + '" aria-controls="comp-panel-' + t.id + '" tabindex="' + (on ? '0' : '-1') + '"' +
@@ -651,11 +868,12 @@ var CompetitionsPage = (function () {
   function onTabKey(ev) {
     var b = ev.target.closest && ev.target.closest('.comp-tab');
     if (!b) return;
-    var i = TABS.map(function (x) { return x.id; }).indexOf(b.getAttribute('data-tab'));
-    var next = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? TABS.length - 1 : null;
+    var tabs = tabsOf(current && current.comp);
+    var i = tabs.map(function (x) { return x.id; }).indexOf(b.getAttribute('data-tab'));
+    var next = ev.key === 'ArrowRight' ? i + 1 : ev.key === 'ArrowLeft' ? i - 1 : ev.key === 'Home' ? 0 : ev.key === 'End' ? tabs.length - 1 : null;
     if (next === null) return;
     ev.preventDefault();
-    showTab(TABS[(next + TABS.length) % TABS.length].id, true);
+    showTab(tabs[(next + tabs.length) % tabs.length].id, true);
   }
 
   /** General: the competition's settings (everything the Edit dialog had apart from the name), then a league's knockout stage. */
@@ -729,6 +947,7 @@ var CompetitionsPage = (function () {
     var view = document.getElementById('comp-manage-view');
     rosterDirty = false;
     generalDirty = false;
+    ladderDraft = null;
     view.innerHTML =
       '<p class="back-link"><a href="#" data-act="back" data-help="comps.back">&larr; All competitions</a></p>' +
       '<div class="page-head"><h1 class="js-comp-title">' + titleHtml(c) + '</h1>' +
@@ -741,7 +960,7 @@ var CompetitionsPage = (function () {
       tabsBar() +
       panel('general', generalSection()) +
       panel('players', groupsSection() + playersSection()) +
-      panel('fixtures', fixturesSection());
+      (League.isLadder(c) ? '' : panel('fixtures', fixturesSection()));
     wireGeneral();
     mountFixtureAdmin();
   }
@@ -821,6 +1040,10 @@ var CompetitionsPage = (function () {
   /** The Players tab's changes as a function that saves them (throws first if a seed is wrong). */
   function rosterSteps(view) {
     var compId = current.comp.compId;
+    if (League.isLadder(current.comp)) {
+      var order = ladderIds().slice();
+      return function () { return ApiClient.post('setLadderOrder', { compId: compId, playerIds: order }); };
+    }
     var form = readRoster(view);
     var seedErr = Object.keys(form.seeds).some(function (id) {
       var v = form.seeds[id];
@@ -966,6 +1189,7 @@ var CompetitionsPage = (function () {
     else if (act === 'fixtures-delete') deleteFixtures(btn);
     else if (act === 'fixtures-paste') openPasteFixtures();
     else if (act === 'stage-add') addStage();
+    else if (/^ladder-/.test(act)) ladderAction(act, btn);
     else if (act === 'stage-open') { ev.preventDefault(); showManage(btn.getAttribute('data-comp-id')); }
   }
 

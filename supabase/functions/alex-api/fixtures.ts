@@ -12,6 +12,10 @@
 //   slot is 'wo:<code>' / 'lo:<code>'. Clearing or reversing it empties them
 //   again (unplayed fixtures only). Once a fed fixture has been played, the
 //   result can't be removed and its winner can't change.
+// Ladders
+//   A ladder's matches are its challenges (stage 'ladder', made with makeChallenge in ladders.ts),
+//   so the admin edits here (add, generate, paste, swap) refuse a ladder. Results work as for any
+//   match; a ladder match needs a winner. Each fixture carries its challenge as `ladder`.
 
 import {
   type Actor,
@@ -122,6 +126,10 @@ type FixtureRow = FixtureCore & {
   break_count: number;
   schedule_status: string | null;
   schedule_last_by: string | null;
+  ladder_play_by: string | null;
+  ladder_challenger_pos: number | null;
+  ladder_defender_pos: number | null;
+  ladder_awarded: boolean | null;
 };
 
 /** Find a time, for badges: open (with whose turn it is) or agreed; no times. */
@@ -163,8 +171,18 @@ function fixtureOut(r: FixtureRow) {
     resultApprovedAt: scored && r.result_approved ? iso(r.result_approved_at) : null,
     hasSlip: !!r.result_slip_path,
     breakCount: r.break_count,
+    // A ladder challenge (player A challenged player B): positions as when it was made.
+    ladder: r.stage === "ladder" && r.ladder_play_by
+      ? {
+        playBy: r.ladder_play_by,
+        challengerPos: r.ladder_challenger_pos,
+        defenderPos: r.ladder_defender_pos,
+        awarded: scored && !!r.ladder_awarded,
+      }
+      : null,
   };
 }
+
 
 async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; fixtureId?: string; pending?: boolean }) {
   return await sql<(FixtureRow & { competition_name?: string })[]>`
@@ -178,12 +196,15 @@ async function fixtureRows(sql: Sql, clubId: string, where: { compId?: string; f
            f.result_entered_by, f.result_posted_at, f.result_approved, f.result_approved_by,
            f.result_approved_at, f.result_slip_path,
            (select count(*)::int from alex.breaks b where b.fixture_id = f.fixture_id) as break_count,
-           c.name as competition_name
+           c.name as competition_name,
+           to_char(lc.play_by, 'YYYY-MM-DD') as ladder_play_by, lc.challenger_pos as ladder_challenger_pos,
+           lc.defender_pos as ladder_defender_pos, lc.awarded as ladder_awarded
       from alex.fixtures f
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
       left join alex.players pb on pb.player_id = f.player_b_id
       left join alex.fixture_schedules s on s.fixture_id = f.fixture_id
+      left join alex.ladder_challenges lc on lc.fixture_id = f.fixture_id
      where f.club_id = ${clubId}
        and (${where.compId ?? null}::uuid is null or f.competition_id = ${where.compId ?? null}::uuid)
        and (${where.fixtureId ?? null}::uuid is null or f.fixture_id = ${where.fixtureId ?? null}::uuid)
@@ -271,12 +292,15 @@ export async function getPlayerFixtures(sql: Sql, clubId: string, params: URLSea
            f.result_entered_by, f.result_posted_at, f.result_approved, f.result_approved_by,
            f.result_approved_at, f.result_slip_path,
            (select count(*)::int from alex.breaks b where b.fixture_id = f.fixture_id) as break_count,
-           c.name as competition_name
+           c.name as competition_name,
+           to_char(lc.play_by, 'YYYY-MM-DD') as ladder_play_by, lc.challenger_pos as ladder_challenger_pos,
+           lc.defender_pos as ladder_defender_pos, lc.awarded as ladder_awarded
       from alex.fixtures f
       join alex.competitions c on c.competition_id = f.competition_id
       left join alex.players pa on pa.player_id = f.player_a_id
       left join alex.players pb on pb.player_id = f.player_b_id
       left join alex.fixture_schedules s on s.fixture_id = f.fixture_id
+      left join alex.ladder_challenges lc on lc.fixture_id = f.fixture_id
      where f.club_id = ${clubId}
        and c.archived_at is null
        and (f.player_a_id = ${playerId} or f.player_b_id = ${playerId})
@@ -422,9 +446,17 @@ function parseSide(data: Data, side: "A" | "B", clubPlayers: Set<string>) {
   return { playerId, slot };
 }
 
+/** A ladder's matches are its challenges: the admin fixture edits refuse it. */
+function refuseLadder(comp: CompRow) {
+  if (comp.competition_type === "ladder") {
+    throw new ApiError("A ladder's matches are its challenges: players make them from the ladder on Standings.", 409);
+  }
+}
+
 export async function upsertFixture(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
+  refuseLadder(comp);
   const fixtureId = str(data.fixtureId);
   const bracket = isBracketType(comp.competition_type);
   const stage = bracket ? "knockout" : "group";
@@ -599,6 +631,7 @@ export async function deleteFixture(sql: Sql, actor: Actor | null, clubId: strin
 export async function swapFixturePlayer(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
+  refuseLadder(comp);
   const fx = await loadFixture(sql, clubId, data.fixtureId);
   if (fx.competition_id !== comp.competition_id) throw new ApiError("Fixture not found", 404);
   const side = str(data.side).toLowerCase();
@@ -816,6 +849,7 @@ async function deleteCompFixtures(sql: Sql, clubId: string, compId: string) {
 export async function deleteAllFixtures(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
+  refuseLadder(comp);
   if (await hasPlayedFixture(sql, comp.competition_id)) {
     throw new ApiError("Can't delete the fixtures: some already have results.", 409);
   }
@@ -850,6 +884,7 @@ function generatedRows(clubId: string, comp: CompRow, list: GeneratedFixture[]) 
 export async function generateFixtures(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
+  refuseLadder(comp);
   const regenerate = bool(data.regenerate);
   const existing = await sql<{ n: number }[]>`
     select count(*)::int as n from alex.fixtures where competition_id = ${comp.competition_id}
@@ -912,6 +947,7 @@ export async function generateFixtures(sql: Sql, actor: Actor | null, clubId: st
 export async function bulkAddFixtures(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
+  refuseLadder(comp);
   const rows = Array.isArray(data.rows) ? data.rows as Data[] : [];
   if (!rows.length) throw new ApiError("Add at least one fixture row");
   if (rows.length > 500) throw new ApiError("Add at most 500 fixtures at a time");
@@ -1023,6 +1059,7 @@ function parseScores(data: Data, fx: FixtureCore): { sa: number | null; sb: numb
   }
   if (sa + sb > fx.best_of) throw new ApiError(`That's more than ${fx.best_of} frames for a best of ${fx.best_of}`);
   if (fx.stage === "knockout" && sa === sb) throw new ApiError("A knockout match needs a winner");
+  if (fx.stage === "ladder" && sa === sb) throw new ApiError("A ladder match needs a winner");
   if (fx.slot_b === BYE_SLOT || !fx.player_a_id || !fx.player_b_id) {
     throw new ApiError("This match doesn't have both players yet.", 409);
   }
@@ -1090,6 +1127,10 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
     where fixture_id = ${fx.fixture_id}
   `;
   await syncBracket(sql, fx, sa, sb);
+  // A result entered (or cleared) in the result dialog is no longer a club admin's award.
+  if (fx.stage === "ladder") {
+    await sql`update alex.ladder_challenges set awarded = false where fixture_id = ${fx.fixture_id} and awarded`;
+  }
   // A result (or clearing one) ends any arranging of the match time.
   await sql`
     update alex.fixture_schedules set status = 'cancelled', updated_at = now()

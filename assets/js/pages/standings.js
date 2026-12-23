@@ -2,6 +2,8 @@
  * standings.html: league tables, one per group, already in tiebreak order from the server
  * (points, frame difference, head-to-head among the tied players). Players still level share a
  * place: the server sends position and tied, and the page shows e.g. 3=.
+ * A ladder shows as the ladder instead (LadderView, from getLadder): position chart, the ladder
+ * with its Challenge buttons, Prizes and Days at the top.
  */
 var StandingsPage = (function () {
   'use strict';
@@ -66,12 +68,35 @@ var StandingsPage = (function () {
       ' &middot; <a href="' + esc(AppConfig.pageUrl('results.html', { comp: comp.compId })) + '">Results</a></p>';
   }
 
-  function load(compId) {
+  function renderLadder(res) {
+    var box = document.getElementById('standings-body');
+    var comp = res.competition;
+    var summary = document.getElementById('comp-summary');
+    if (!comp) {
+      summary.textContent = '';
+      box.innerHTML = '<p class="muted">No ladder to show yet.</p>';
+      return;
+    }
+    summary.innerHTML = esc([Formatters.compTypeLabel(comp.competitionType), Formatters.gameLabel(comp.gameType),
+      League.bestOfText(comp.bestOf, comp.gameType)].join(' · ')) +
+      (comp.startsOn || comp.endsOn ? ' · ' + esc([comp.startsOn ? Formatters.formatDate(comp.startsOn) : '', comp.endsOn ? Formatters.formatDate(comp.endsOn) : ''].join(' to ').replace(/^ to | to $/, '')) : '') +
+      ' · <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">Challenges</a>' +
+      ' · <a href="' + esc(AppConfig.pageUrl('results.html', { comp: comp.compId })) + '">Results</a>';
+    LadderView.render(box, res, { club: club, onChanged: function () { return load(comp.compId, true); } });
+  }
+
+  function compById(id) {
+    return comps.filter(function (c) { return c.compId === id; })[0] || null;
+  }
+
+  /** quiet: reload without the Loading line (after a challenge), so the page doesn't jump. */
+  function load(compId, quiet) {
     League.setCompInQuery(compId);
     var box = document.getElementById('standings-body');
-    box.innerHTML = '<p class="muted">Loading&hellip;</p>';
-    return ApiClient.get('getStandings', compId ? { comp: compId } : null)
-      .then(render)
+    if (!quiet) box.innerHTML = '<p class="muted">Loading&hellip;</p>';
+    var ladder = League.isLadder(compById(compId));
+    return ApiClient.get(ladder ? 'getLadder' : 'getStandings', compId ? { comp: compId } : null)
+      .then(ladder ? renderLadder : render)
       .catch(function (err) { box.innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>'; });
   }
 
@@ -82,11 +107,11 @@ var StandingsPage = (function () {
       var select = document.getElementById('comp-select');
       ApiClient.get('getCompetitions').then(function (res) {
         comps = res.competitions || [];
-        var chosen = League.fillCompSelect(select, comps, function (c) { return c.competitionType === 'league'; });
+        var chosen = League.fillCompSelect(select, comps, League.hasStandings);
         select.hidden = !chosen;
         select.addEventListener('change', function () { load(select.value); });
         if (!chosen) {
-          document.getElementById('standings-body').innerHTML = '<p class="muted">No league to show yet. Knockouts are on the <a href="' +
+          document.getElementById('standings-body').innerHTML = '<p class="muted">No league or ladder to show yet. Knockouts are on the <a href="' +
             esc(AppConfig.pageUrl('fixtures.html')) + '">Fixtures</a> page.</p>';
           return;
         }
@@ -94,7 +119,7 @@ var StandingsPage = (function () {
       }).catch(function (err) {
         document.getElementById('standings-body').innerHTML = '<p class="notice notice--warn">' + esc(err.message) + '</p>';
       });
-      window.addEventListener(AccountSession.EVENT_NAME, function () { if (select.value) load(select.value); });
+      window.addEventListener(AccountSession.EVENT_NAME, function () { if (select.value) load(select.value, true); });
     });
   }
 

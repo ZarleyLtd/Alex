@@ -104,8 +104,19 @@ var League = (function () {
     return parent && !parent.archived ? link('League', parent, leaguePage || 'standings.html') : '';
   }
 
+  /** A knockout or double elimination (drawn as a bracket). */
   function isBracket(comp) {
-    return !!comp && comp.competitionType !== 'league';
+    return !!comp && (comp.competitionType === 'knockout' || comp.competitionType === 'double-eliminator');
+  }
+
+  /** A ladder (docs/plans/ladder.md): its matches are challenges; Standings shows the ladder. */
+  function isLadder(comp) {
+    return !!comp && comp.competitionType === 'ladder';
+  }
+
+  /** Competitions with a Standings page: leagues and ladders. */
+  function hasStandings(comp) {
+    return !!comp && (comp.competitionType === 'league' || comp.competitionType === 'ladder');
   }
 
   /* ---------- rounds ---------- */
@@ -122,6 +133,7 @@ var League = (function () {
     var code = String(f.roundLabel || '').trim();
     var de = compType === 'double-eliminator';
     var m;
+    if (f.stage === 'ladder') return { key: 'ladder', title: 'Challenges', order: 0, side: '' };
     if (f.stage === 'group' || /^\d+$/.test(code)) {
       var n = parseInt(code, 10);
       return { key: 'w' + code, title: f.roundName || (isNaN(n) ? (code || 'Unscheduled') : 'Week ' + n), order: isNaN(n) ? 9999 : n };
@@ -191,6 +203,7 @@ var League = (function () {
     var code = String(f.roundLabel || '').trim();
     var r = roundOf(f, compType);
     var m;
+    if (f.stage === 'ladder') return 'Challenge';
     if (r.side === 'playoff' || NAMED[code] || r.key.charAt(0) === 'w') return r.title;
     if ((m = code.match(/^(QF|SF)(\d+)$/i))) return (r.side === 'winners' ? 'Winners ' : '') + (m[1].toUpperCase() === 'QF' ? (r.side === 'winners' ? 'quarter-final ' : 'Quarter-final ') : (r.side === 'winners' ? 'semi-final ' : 'Semi-final ')) + m[2];
     if ((m = code.match(/-(\d+)$/)) && /-finals$/.test(r.title)) return r.title.replace(/s$/, '') + ' ' + m[1];
@@ -336,6 +349,7 @@ var League = (function () {
     if (f.matchDate && (opts.showDate !== false || f.matchTime)) meta.push(esc(Formatters.matchWhen(f.matchDate, f.matchTime)));
     if (f.roundLabel && opts.showRound) meta.push(esc(matchTitle(f, opts.compType)));
     if (opts.extraMeta) meta.push(esc(opts.extraMeta));   // e.g. "Best of 5" on the Fixtures tab when a match differs from its round
+    if (f.ladder) meta.push(ladderMeta(f, played));
     if (played && !f.resultApproved) meta.push('<span class="badge badge--brass">Awaiting approval</span>');
     var turn = findTimeBadge(f, me);
     if (turn) meta.push(turn);
@@ -358,6 +372,7 @@ var League = (function () {
     if (opts.admin) {
       actions += '<button type="button" class="btn btn--small btn--quiet" data-act="edit-fixture" data-help="fixtures.edit">Edit</button>';
     }
+    if (opts.extraActions) actions += opts.extraActions;   // e.g. a ladder challenge's Award and Withdraw
     return '<li class="' + cls + '" data-fixture="' + esc(f.fixtureId) + '">' +
       '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + sideName('a', nameA) + hcA + '</span>' +
       score +
@@ -368,6 +383,24 @@ var League = (function () {
         : '') +
       (actions ? '<span class="fx__actions">' + actions + '</span>' : '') +
       '</li>';
+  }
+
+  /**
+   * A ladder challenge's line: the places when it was made ("7th v 5th"), then the deadline while
+   * open ("play by Tue 19 Jan", or overdue), or "Awarded" for a club admin's decision.
+   */
+  function ladderMeta(f, played) {
+    var l = f.ladder;
+    var bits = [Formatters.ordinal(l.challengerPos) + ' v ' + Formatters.ordinal(l.defenderPos)];
+    if (played) {
+      if (l.awarded) bits.push('<span class="badge" data-help="ladder.awarded">Awarded</span>');
+    } else {
+      var today = Formatters.todayIso();
+      bits.push(l.playBy < today
+        ? '<span class="badge badge--suspended" data-help="ladder.overdue">Overdue since ' + esc(Formatters.weekdayDate(Formatters.addDaysIso(l.playBy, 1))) + '</span>'
+        : '<span data-help="ladder.playBy">Play by ' + esc(Formatters.weekdayDate(l.playBy)) + '</span>');
+    }
+    return bits.filter(Boolean).join(' · ');
   }
 
   /** " +14" after a name for a handicap value; '' for none. */
@@ -420,6 +453,8 @@ var League = (function () {
     setCompInQuery: setCompInQuery,
     fillCompSelect: fillCompSelect,
     isBracket: isBracket,
+    isLadder: isLadder,
+    hasStandings: hasStandings,
     roundOf: roundOf,
     findTimeBadge: findTimeBadge,
     byRound: byRound,

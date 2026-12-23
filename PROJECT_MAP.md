@@ -16,6 +16,8 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `.../competitions.ts` | Competitions, groups, rosters, archive |
 | `.../engine.ts` | Pure fixture generation (round-robin, knockout, double-elimination) and slot labels |
 | `.../fixtures.ts` | Fixtures, bracket feeds, results, approvals, result slips, breaks |
+| `.../ladder.ts` | Pure ladder engine: rules defaults, replay of the order from the starting order and decided challenges, days at the top, protection, rematch limit, who may challenge whom |
+| `.../ladders.ts` | Ladder actions: `getLadder`, `makeChallenge`, `cancelChallenge`, `awardChallenge`, `setLadderOrder` |
 | `.../schedule.ts` | Find a time: the two players offer, narrow and agree a match time in turns |
 | `.../stats.ts` | Standings with tiebreaks, top breaks, handicaps |
 | `.../fees.ts` | Entry fees per competition and player (club admin) |
@@ -30,23 +32,26 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `docs/API.md` | Full API contract |
 | `docs/plans/alex-v1.md` | Plan, defaults and phase status |
 | `docs/plans/parity-and-standings.md` | Plan: features taken from ierne-snooker and CrossGuns, and the standings review (shared places, no name tiebreak) |
+| `docs/plans/ladder.md` | Plan: Ladder competitions (challenges, prizes, days at the top), with the shared-patterns gaps as item 0 |
+| `docs/UI_BRIEF_MESSAGE.md`, `docs/UI_CONTEXTUAL_HELP.md` | Where the shared brief message and contextual help patterns live in Alex |
 | `docs/plans/feedback-reports.md` | Plan for in-app bug and idea reports and the review skill |
 | `docs/plans/feedback-<date>.md` | Work packages written by the shared `jp-feedback-review` skill from the reports |
 | `prototypes/hat-tip.html` | Reference prototype of the hat-tip animation |
 | `prototypes/hat-tip-photo.html` | Prototype of the hat-tip redrawn after a photo of Alex (feedback-2026-12-10 item 1), with the current one for comparison |
 | `prototypes/hat-tip-frames.html` | Prototype of the hat-tip from the owner's six-frame drawing `prototypes/Alex_tip_hat_simple.svg` (`Alex_simple_still.svg` is its first frame), played once per tap (feedback-2026-12-10 item 1) |
 | `prototypes/index-frames.html`, `prototypes/hat-tip-frames.js` | Copy of the landing page and Home with the six-frame Alex (whole frame) in the header and landing; `hat-tip-frames.js` is a drop-in for `hat-tip.js` (feedback-2026-12-10 item 1) |
+| `prototypes/ladder.html` | Prototype of Ladder competitions: ladder, challenges, prizes and history, rules, starting order, simulated over a made-up season (`docs/plans/ladder.md`) |
 
 ## Frontend
 
 | Path | What |
 |---|---|
 | `index.html` | Landing page (no `?club=`: open a club, your clubs, Connect, the large hat-tip) and the club's Home (hero, notes, competitions; a league's knockout stage shows under its card) |
-| `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred) |
-| `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); tap the v or a name to enter a result. No admin buttons: club admins get a Manage link to the competition's Fixtures tab |
+| `standings.html` | League tables per group (competition picker, your row highlighted, results awaiting approval starred). For a ladder (`ladder-view.js`): position chart, the ladder with Challenge buttons, prizes, days at the top, other awards and the rules in words |
+| `fixtures.html` | A competition's matches: brackets open on the drawn Draw view (with a List view), leagues list by week with filters (group, to play or played, my matches); tap the v or a name to enter a result. A ladder lists its open challenges by play-by date, with Withdraw for the challenger and Award or Call off for club admins once overdue. No admin buttons: club admins get a Manage link to the competition's Fixtures tab |
 | `manage-fixtures.html` | Retired (feedback-2026-12-16 item 4): sends old links to `competitions.html?comp=<id>&tab=fixtures`, keeping `?club=` |
-| `results.html` | Played matches, newest first, grouped by date; filters for group (a league with several groups) and My matches |
-| `competitions.html` | Club admin: competitions against the limit; create, archive, delete (only when empty), order with Up and Down under Manage; manage view (`?comp=`) with Edit renaming in place and one Save (at the right of the page head) for the name, General and Players, in tabs (`&tab=`): General (every setting but the name: format, game, match length, scoring, dates, notes, entry fee, smallest listed break, a knockout's league; a league's knockout stages), Players (groups, who plays: group or tick and seed, players in it listed first; players on fixtures are locked in), Fixtures (generate or delete fixtures, then every match by round from `fixture-admin.js`) |
+| `results.html` | Played matches (a ladder's decided challenges too), newest first, grouped by date; filters for group (a league with several groups) and My matches |
+| `competitions.html` | Club admin: competitions against the limit; create, archive, delete (only when empty), order with Up and Down under Manage; manage view (`?comp=`) with Edit renaming in place and one Save (at the right of the page head) for the name, General and Players, in tabs (`&tab=`): General (every setting but the name: format, game, match length, scoring, dates, notes, entry fee, smallest listed break, a knockout's league; a league's knockout stages), Players (groups, who plays: group or tick and seed, players in it listed first; players on fixtures are locked in), Fixtures (generate or delete fixtures, then every match by round from `fixture-admin.js`). A ladder has General (with its rules and prize dates) and Players (who is on and the starting order: up and down, random draw or by handicap; after the start new players join at the bottom), and no Fixtures tab |
 | `fees.html` | Club admin: entry fees per competition: who has paid, totals, an Unpaid only filter; tick Paid or open Details (amount, date, how, who paid, note) |
 | `players.html` | Club admin: players against the limit; add one or several ("This is me" links a new player to your own account), rename, retire, delete |
 | `approvals.html` | Approvers: player-posted results waiting, approve or check (photo, breaks, correct the score) |
@@ -77,6 +82,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/league.js` | Competition picker and `?comp=` (remembered per club), league and knockout-stage links, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/fixture-admin.js` | `FixtureAdmin.mount`: a competition's matches on its Fixtures tab; tap the v to edit or delete one (date, time, best of; a league's week and players), add a league fixture (players with no match that week first), put back a draw match the draw waits on (Add match), or a playoff match, Stop arranging, and the draw check (`drawProblems`); tap a player's name to replace or swap them (`swapFixturePlayer`); a Best of on each round heading (`setRoundBestOf`). No result entry |
 | `assets/js/components/find-time.js` | Find a time dialog (offer hours, tick to narrow or agree, share by WhatsApp or link; Add to calendar, chosen for the phone, once agreed); opened from the result dialog or `fixtures.html?find=<fixtureId>` |
+| `assets/js/components/ladder-view.js` | The ladder on Standings: summary, position chart, the ladder list with Challenge (and Challenge for a player for club admins), the challenge and share dialogs, prizes, days at the top, awards, rules in words |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; handicaps as on the date played (handicapped competitions); scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`, or `?reset=<code>&handle=<nickname>` for a reset), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds; on phones one round at a time, with a round bar (‹ ›) |
@@ -94,5 +100,6 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | Synced, never edited here | `brief-message`, `confirm-dialog`, `working-indicator` (js and css), `jp-logo` (js, css, icons) |
 | `scripts/sync-components.mjs` | Copies `components/*.html` into the pages |
 | `scripts/verify-api.mjs` | Read-only check of the deployed `alex-api` (`--club <id>` also reads that club) |
+| `scripts/check-ladder.mjs` | Worked examples and random seasons through `ladder.ts` (moves, days at the top, protection, rematches, eligibility; `--trials`) |
 | `scripts/check-double-elim.mjs` | Plays out many double-elimination draws of every size and counts losers-side rematches (`--trials`, `--min`, `--max`) |
 | `serve.json` | Local `npx serve` settings (clean URLs off, so `?club=` survives) |

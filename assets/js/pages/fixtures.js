@@ -4,6 +4,8 @@
  * or not, my matches). Players, approvers and club admins enter results from here
  * (ResultDialog) by tapping the v or a name. Adding, editing and deleting fixtures is on the
  * club admins' competition Fixtures tab (competitions.html, components/fixture-admin.js), so this page has no admin buttons.
+ * A ladder lists its open challenges instead (played ones are on Results), soonest deadline first:
+ * the challenger can withdraw one, and a club admin can call one off or award an overdue one.
  */
 var FixturesPage = (function () {
   'use strict';
@@ -76,6 +78,41 @@ var FixturesPage = (function () {
       : '';
   }
 
+  /** A ladder challenge's buttons: Withdraw for the challenger; Award (once overdue) and Call off for club admins. */
+  function ladderActions(f) {
+    var me = League.myPlayerId(club);
+    var out = '';
+    var overdue = f.ladder && f.ladder.playBy < Formatters.todayIso();
+    if (isAdmin() && overdue) {
+      out += '<button type="button" class="btn btn--small btn--save" data-act="ladder-award" data-winner="' + esc(f.playerAId) + '" data-help="ladder.award">Award to ' + esc(f.playerAName) + '</button>' +
+        '<button type="button" class="btn btn--small btn--save" data-act="ladder-award" data-winner="' + esc(f.playerBId) + '" data-help="ladder.award">Award to ' + esc(f.playerBName) + '</button>';
+    }
+    if (isAdmin()) out += '<button type="button" class="btn btn--small btn--quiet" data-act="ladder-cancel" data-help="ladder.cancel">Call off</button>';
+    else if (me && me === f.playerAId) out += '<button type="button" class="btn btn--small btn--quiet" data-act="ladder-cancel" data-help="ladder.withdraw">Withdraw</button>';
+    return out;
+  }
+
+  function renderLadder(box, comp) {
+    var mine = document.getElementById('mine-filter').checked ? League.myPlayerId(club) : '';
+    var list = (data.fixtures || []).filter(function (f) {
+      return !League.hasResult(f) && League.matchFilter(f, { mine: mine });
+    }).sort(function (a, b) {
+      var x = a.ladder ? a.ladder.playBy : '', y = b.ladder ? b.ladder.playBy : '';
+      return x < y ? -1 : x > y ? 1 : 0;
+    });
+    var standings = '<a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">ladder on Standings</a>';
+    if (!list.length) {
+      box.innerHTML = '<p class="muted">No open challenges. Make one from the ' + standings + '. Played challenges are on <a href="' +
+        esc(AppConfig.pageUrl('results.html', { comp: comp.compId })) + '">Results</a>.</p>';
+      return;
+    }
+    box.innerHTML = '<section class="round"><h2 class="round__title">Open challenges</h2>' +
+      '<p class="muted small">The challenger is on the left. Tap the v to enter the result or to find a time. New challenges are made from the ' + standings + '.</p>' +
+      '<ul class="fx-list">' + list.map(function (f) {
+        return League.fixtureRow(f, { club: club, showDate: true, compType: comp.competitionType, handicaps: data.handicaps, extraActions: ladderActions(f) });
+      }).join('') + '</ul></section>';
+  }
+
   function render() {
     var box = document.getElementById('fixtures-body');
     var comp = data.competition;
@@ -83,6 +120,7 @@ var FixturesPage = (function () {
       box.innerHTML = '<p class="muted">No competitions yet.</p>';
       return;
     }
+    if (League.isLadder(comp)) { renderLadder(box, comp); return; }
     var all = data.fixtures || [];
     if (!all.length) {
       box.innerHTML = '<p class="muted">No fixtures yet.' +
@@ -117,6 +155,14 @@ var FixturesPage = (function () {
     if (!comp) { el.textContent = ''; return; }
     var all = League.visibleFixtures(data.fixtures || []).filter(function (f) { return !f.isBye; });
     var played = all.filter(League.hasResult).length;
+    if (League.isLadder(comp)) {
+      var open = all.length - played;
+      el.innerHTML = esc([Formatters.compTypeLabel(comp.competitionType), Formatters.gameLabel(comp.gameType),
+        League.bestOfText(comp.bestOf, comp.gameType)].join(' · ')) + ' · ' + open + ' open challenge' + (open === 1 ? '' : 's') +
+        ' · <a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">Ladder</a>' +
+        ' · <a href="' + esc(AppConfig.pageUrl('results.html', { comp: comp.compId })) + '">Results</a>';
+      return;
+    }
     el.innerHTML = esc([Formatters.compTypeLabel(comp.competitionType), Formatters.gameLabel(comp.gameType),
       League.bestOfText(comp.bestOf, comp.gameType)].join(' · ')) +
       (all.length ? ' · ' + played + ' of ' + all.length + ' played' : '') +
@@ -142,14 +188,16 @@ var FixturesPage = (function () {
     Array.prototype.forEach.call(toggle.querySelectorAll('button'), function (b) {
       b.setAttribute('aria-pressed', String(b.getAttribute('data-view') === view));
     });
-    document.getElementById('show-filter-wrap').hidden = drawView;
+    var ladder = League.isLadder(comp);
+    document.getElementById('show-filter-wrap').hidden = drawView || ladder;
     var me = League.myPlayerId(club);
     var mineWrap = document.getElementById('mine-wrap');
     var inIt = me && (data.fixtures || []).some(function (f) { return f.playerAId === me || f.playerBId === me; });
     mineWrap.hidden = !inIt || drawView;
     if (!inIt) document.getElementById('mine-filter').checked = false;
     var manage = document.getElementById('fixtures-manage');
-    manage.hidden = !(comp && isAdmin());
+    // A ladder has no Fixtures tab: its challenges are run from here and from Standings.
+    manage.hidden = !(comp && isAdmin()) || ladder;
     if (comp) manage.href = AppConfig.pageUrl('competitions.html', { comp: comp.compId, tab: 'fixtures' });
   }
 
@@ -202,7 +250,38 @@ var FixturesPage = (function () {
 
   /* ---------- wiring ---------- */
 
+  /** Award (club admin, overdue), Call off (club admin) or Withdraw (the challenger) a ladder challenge. */
+  function onLadderAction(btn, f) {
+    var act = btn.getAttribute('data-act');
+    var award = act === 'ladder-award';
+    var winner = award ? (btn.getAttribute('data-winner') === f.playerAId ? f.playerAName : f.playerBName) : '';
+    var withdraw = !award && !isAdmin();
+    ConfirmDialog.show({
+      title: award ? 'Award it to ' + winner + '?' : withdraw ? 'Withdraw your challenge?' : 'Call off this challenge?',
+      message: award
+        ? f.playerAName + ' v ' + f.playerBName + ' wasn\'t played in time. ' + winner + ' gets it as a walkover, and the ladder moves now as if they had won.'
+        : (withdraw ? 'Your challenge to ' + f.playerBName + ' is taken off. ' : f.playerAName + ' v ' + f.playerBName + ' is taken off. ') + 'Nobody moves on the ladder.',
+      confirmLabel: award ? 'Award it' : withdraw ? 'Withdraw' : 'Call it off',
+      danger: !award
+    }).then(function (yes) {
+      if (!yes) return;
+      var call = award
+        ? ApiClient.post('awardChallenge', { fixtureId: f.fixtureId, winnerId: btn.getAttribute('data-winner') })
+        : ApiClient.post('cancelChallenge', { fixtureId: f.fixtureId });
+      WorkingIndicator.withWorking(call, 'Saving…')
+        .then(function () { BriefMessage.show(award ? 'Awarded' : withdraw ? 'Withdrawn' : 'Called off', document.body, { durationMs: 1400 }); return reload(); })
+        .catch(function (err) { BriefMessage.show(err.message || String(err), document.body, { durationMs: 2600 }); });
+    });
+  }
+
   function onListClick(ev) {
+    var ladderBtn = ev.target.closest('button[data-act^="ladder-"]');
+    if (ladderBtn) {
+      var row = ladderBtn.closest('[data-fixture]');
+      var lf = row && find(row.getAttribute('data-fixture'));
+      if (lf) onLadderAction(ladderBtn, lf);
+      return;
+    }
     var btn = ev.target.closest('button[data-act="result"]');
     if (!btn) return;
     var li = btn.closest('[data-fixture]');

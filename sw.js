@@ -1,7 +1,7 @@
 // Service worker: precaches the app shell, then network-first for same-origin GETs with the
 // cache as the offline fallback. API calls (another origin) are never cached.
 // Bump CACHE whenever SHELL or a precached file changes.
-var CACHE = 'alex-shell-v58';
+var CACHE = 'alex-shell-v59';
 var SHELL = [
   './',
   './approvals.html',
@@ -34,6 +34,7 @@ var SHELL = [
   './assets/icons/icon-192.png',
   './assets/icons/icon-512.png',
   './assets/icons/icon.svg',
+  './assets/icons/jpLogo-animated.svg',
   './assets/icons/jpLogo-white-rotated-2000.png',
   './assets/images/alex-hat-tip.svg',
   './assets/images/heroes/baize.svg',
@@ -49,6 +50,7 @@ var SHELL = [
   './assets/js/components/find-time.js',
   './assets/js/components/hat-tip.js',
   './assets/js/components/jp-logo.js',
+  './assets/js/components/ladder-view.js',
   './assets/js/components/result-dialog.js',
   './assets/js/components/site-nav.js',
   './assets/js/config/app-config.js',

@@ -18,6 +18,7 @@ import { ApiError, type Data, type Sql, corsHeaders, db, errorJson, json, str } 
 import * as fees from "./fees.ts";
 import * as feedback from "./feedback.ts";
 import * as fixtures from "./fixtures.ts";
+import * as ladders from "./ladders.ts";
 import * as players from "./players.ts";
 import * as schedule from "./schedule.ts";
 import * as stats from "./stats.ts";
@@ -33,6 +34,7 @@ const GET_ACTIONS: Record<string, GetHandler> = {
   getPlayerFixtures: fixtures.getPlayerFixtures,
   getBreaksForFixture: fixtures.getBreaksForFixture,
   getStandings: stats.getStandings,
+  getLadder: ladders.getLadder,
   getTopBreaks: stats.getTopBreaks,
   getHandicaps: (sql, clubId) => stats.getHandicaps(sql, clubId),
   matchCalendar: schedule.matchCalendar, // answers with a calendar file, not JSON
@@ -125,6 +127,11 @@ const CLUB_POST: Record<string, ClubHandler> = {
   // Entry fees (club admin)
   listEntryFees: (c) => fees.listEntryFees(c.sql, c.actor, c.clubId, c.data),
   saveEntryFee: (c) => fees.saveEntryFee(c.sql, c.actor, c.clubId, c.data),
+  // Ladders (docs/plans/ladder.md): challenges by the challenger or a club admin; the rest club admins
+  makeChallenge: (c) => ladders.makeChallenge(c.sql, c.actor, c.clubId, c.data),
+  cancelChallenge: (c) => ladders.cancelChallenge(c.sql, c.actor, c.clubId, c.data),
+  awardChallenge: (c) => ladders.awardChallenge(c.sql, c.actor, c.clubId, c.data),
+  setLadderOrder: (c) => ladders.setLadderOrder(c.sql, c.actor, c.clubId, c.data),
   // Find a time (the two players; approvers and club admins read; club admins cancel)
   getSchedule: (c) => schedule.getSchedule(c.sql, c.actor, c.clubId, c.data),
   offerTimes: (c) => schedule.offerTimes(c.sql, c.actor, c.clubId, c.data),

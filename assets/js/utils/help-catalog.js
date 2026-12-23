@@ -11,11 +11,11 @@ window.AlexHelpCatalog = {
     },
     standings: {
       title: 'Standings',
-      body: 'The league tables of the competition chosen at the top, one per group. Your own row is highlighted when you are connected as a player.'
+      body: 'The league tables of the competition chosen at the top, one per group. Your own row is highlighted when you are connected as a player. For a ladder: the position chart, the ladder itself (with Challenge beside the players you may challenge), its prizes and days at the top.'
     },
     fixtures: {
       title: 'Fixtures',
-      body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. Club admins add and edit fixtures on Manage fixtures.'
+      body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. Club admins add and edit fixtures on Manage fixtures. For a ladder: the open challenges, with their play-by dates.'
     },
     results: {
       title: 'Results',
@@ -23,7 +23,7 @@ window.AlexHelpCatalog = {
     },
     competitions: {
       title: 'Competitions',
-      body: 'For club admins. Start leagues and knockouts, choose who plays, make the fixtures, and archive competitions that are over. Each competition opens in tabs: General, Players and Fixtures. Competitions that are not archived count against the club\'s limit.'
+      body: 'For club admins. Start leagues and knockouts, choose who plays, make the fixtures, and archive competitions that are over. Each competition opens in tabs: General, Players and Fixtures (a ladder has no Fixtures tab: its settings are in General and its starting order in Players). Competitions that are not archived count against the club\'s limit.'
     },
     players: {
       title: 'Players',
@@ -159,7 +159,7 @@ window.AlexHelpCatalog = {
     'chrome.navFees': { title: 'Entry fees', body: 'Club admins: who has paid each competition\'s entry fee.' },
 
     /* ---------- standings, fixtures, results ---------- */
-    'standings.comp': { title: 'Competition', body: 'Choose which league to show. Knockouts have no table: see them on the Fixtures page.' },
+    'standings.comp': { title: 'Competition', body: 'Choose which league or ladder to show. Knockouts have no table: see them on the Fixtures page.' },
     'standings.key': { title: 'How ties are split', body: 'Players level on points are split by frame difference, then by the results between the tied players. Players still level after that share a place, shown like 3=. A star marks a row that counts results still waiting for approval.' },
     'fixtures.comp': { title: 'Competition', body: 'Choose which competition\'s matches to show.' },
     'fixtures.group': { title: 'Group', body: 'Show one group\'s matches, or every group.' },
@@ -241,7 +241,25 @@ window.AlexHelpCatalog = {
     'comps.archive': { title: 'Archive', body: 'Put a finished competition away. Its results are kept, it leaves the club\'s pages, and it stops counting against the limit.' },
     'comps.delete': { title: 'Delete', body: 'Deletes the competition, once it is empty: delete its fixtures and take its players out first. To keep its results, archive it instead.' },
     'comps.name': { title: 'Name', body: 'What the competition is called on every page.' },
-    'comps.type': { title: 'Format', body: 'League: everyone in a group plays everyone. Knockout: lose once and you are out. Double elimination: you are out after two losses.' },
+    'comps.type': { title: 'Format', body: 'League: everyone in a group plays everyone. Knockout: lose once and you are out. Double elimination: you are out after two losses. Ladder: one list of players; each challenges players a few places above, and a win moves them up.' },
+    'comps.ladderRange': { title: 'Challenge up to', body: 'How many places above themselves a player can challenge. Nobody can challenge below.' },
+    'comps.ladderPlayDays': { title: 'Play within', body: 'Days from the challenge to play it. After that it shows as overdue, and a club admin awards it to either player or calls it off.' },
+    'comps.ladderMaxOpen': { title: 'Open challenges per player', body: 'How many challenges a player can have open at once, made and received together. 1 keeps the ladder moving.' },
+    'comps.ladderMove': { title: 'When the challenger wins', body: 'Jumps above: the challenger takes the beaten player\'s place and everyone in between moves down one. Swap places: only the two players change places. If the challenger loses, nobody moves.' },
+    'comps.ladderProtect': { title: 'Protected after defending', body: 'After a player beats a challenger, nobody can challenge them for this many days. 0 turns it off.' },
+    'comps.ladderAgain': { title: 'Same two players again after', body: 'Days before the same two players can play each other again, whoever challenges. 0 turns it off.' },
+    'comps.ladderPrizeName': { title: 'Prize name', body: 'What the prize is called, for example Top at Christmas. Whoever is at the top at the end of its date wins it.' },
+    'comps.ladderPrizeDate': { title: 'Prize date', body: 'The day the prize is decided: whoever is at the top at the end of it.' },
+    'comps.ladderPrizeRemove': { title: 'Remove', body: 'Takes this prize date off. Takes effect when you save.' },
+    'comps.ladderPrizeAdd': { title: 'Add prize date', body: 'Adds a "top of the ladder on this date" prize, for example New Year or the end of the season.' },
+    'comps.ladderMostDays': { title: 'Most days at the top', body: 'A prize for whoever spends the most days at the top over the season. Standings counts the days as they go.' },
+    'comps.ladderClimber': { title: 'Biggest climber', body: 'An award for the most places gained between where a player started and where they are now.' },
+    'comps.ladderMostPlayed': { title: 'Most challenges played', body: 'An award for taking part: the most challenges played, made or received. Awarded walkovers don\'t count.' },
+    'comps.ladderOrderMove': { title: 'Move up or down', body: 'Moves the player one place in the starting order. Press Save to keep it.' },
+    'comps.ladderDraw': { title: 'Random draw', body: 'Shuffles the starting order. Press it again for another draw, and Save to keep it.' },
+    'comps.ladderByHc': { title: 'By handicap', body: 'Puts the players in order of their handicap for this game, the lowest (the strongest player) at the top. Players with none go last.' },
+    'comps.ladderRemove': { title: 'Take off', body: 'Takes the player off the ladder when you save. Players with challenges can\'t be taken off.' },
+    'comps.ladderAdd': { title: 'Add', body: 'Puts the player on the ladder, at the bottom. Press Save to keep it.' },
     'comps.game': { title: 'Game', body: 'Snooker or a pool game. Any competition can use any game; pool counts racks instead of frames.' },
     'comps.bestOf': { title: 'Best of', body: 'How many frames (racks in pool) a match is over, an odd number. Single fixtures can be changed.' },
     'comps.moveUp': { title: 'Move up', body: 'Moves the competition up this list. The order here is the order on Home, Standings, Fixtures and the other lists. Current competitions always come before the rest, so each moves among its own kind.' },
@@ -548,6 +566,31 @@ window.AlexHelpCatalog = {
       title: 'Remove photo',
       body: 'Stops using the uploaded photo, so the club shows the picture chosen above. Takes effect when you save.'
     },
+    'ladder.leader': { title: 'Top of the ladder', body: 'Who is at the top now, and for how many days in a row.' },
+    'ladder.nextPrize': { title: 'Next prize date', body: 'Days left to the next "top of the ladder on this date" prize.' },
+    'ladder.openCount': { title: 'Open challenges', body: 'Challenges made but not played yet, and how many of them are past their deadline. They are listed on Fixtures.' },
+    'ladder.chart': { title: 'Ladder position', body: 'One player\'s place on the ladder over the season. Dashed lines are prize dates; the green line is today.' },
+    'ladder.chartPlayer': { title: 'Player', body: 'Choose whose place the chart shows. It opens on you when you are on the ladder.' },
+    'ladder.list': { title: 'The ladder', body: 'Everyone on the ladder, top first. A green band marks the players you can challenge. The labels show open challenges, protection after a defence, and days at the top.' },
+    'ladder.challenge': { title: 'Challenge', body: 'Challenges this player. The match goes on Fixtures with a play-by date, and you get a message to send them, with a link to find a time.' },
+    'ladder.why': { title: 'Why not now', body: 'Why you can\'t challenge this player at the moment, for example they have a challenge open or have just defended their place.' },
+    'ladder.challengeFor': { title: 'Challenge for a player', body: 'For club admins: makes a challenge for a player who doesn\'t use the app. The same rules apply.' },
+    'ladder.forChallenger': { title: 'Challenger', body: 'The player making the challenge.' },
+    'ladder.forDefender': { title: 'Challenges', body: 'The players above the challenger within range. Those who can\'t be challenged now say why.' },
+    'ladder.share': { title: 'Message', body: 'The challenge as a message for the other player, with a link where they can pick a time. Alex doesn\'t send it: share it, send it on WhatsApp, or copy it.' },
+    'ladder.daysChip': { title: 'Days at the top', body: 'How many days this player has been at the top of the ladder this season.' },
+    'ladder.openChip': { title: 'Open challenge', body: 'A challenge this player made or received and hasn\'t played yet, with its play-by date. Tap to see it on Fixtures.' },
+    'ladder.protectedChip': { title: 'Protected', body: 'This player has just defended their place, so nobody can challenge them until after this date.' },
+    'ladder.prizes': { title: 'Prizes', body: 'Each prize date with its winner once passed, or who would win if it ended today, and the most days at the top.' },
+    'ladder.days': { title: 'Days at the top', body: 'How many days each player has been at the top this season. Each day goes to whoever was at the top at the end of it.' },
+    'ladder.awards': { title: 'Other awards', body: 'The ladder\'s other awards, such as the biggest climber and the most challenges played.' },
+    'ladder.rules': { title: 'How this ladder works', body: 'The ladder\'s rules in words, written from its settings.' },
+    'ladder.playBy': { title: 'Play by', body: 'The last day to play this challenge. After it, the challenge is overdue.' },
+    'ladder.overdue': { title: 'Overdue', body: 'The challenge wasn\'t played in time. A club admin awards it to either player or calls it off.' },
+    'ladder.awarded': { title: 'Awarded', body: 'A club admin decided this overdue challenge: the winner got it as a walkover.' },
+    'ladder.award': { title: 'Award', body: 'For club admins, once a challenge is overdue: gives it to this player as a walkover. The ladder moves as if they had won.' },
+    'ladder.cancel': { title: 'Call off', body: 'For club admins: takes the challenge off. Nobody moves on the ladder.' },
+    'ladder.withdraw': { title: 'Withdraw', body: 'Takes back your challenge before it is played. Nobody moves on the ladder.' },
     'clubs.deleteConfirm': {
       title: 'Confirm delete',
       body: 'Type the club ID exactly as shown. This is a guard against deleting the wrong club.'

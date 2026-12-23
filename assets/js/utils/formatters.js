@@ -14,7 +14,8 @@ var Formatters = (function () {
   var COMP_TYPE_LABELS = {
     league: 'League',
     knockout: 'Knockout',
-    'double-eliminator': 'Double elimination'
+    'double-eliminator': 'Double elimination',
+    ladder: 'Ladder'
   };
 
   function escapeHtml(s) {
@@ -150,8 +151,41 @@ var Formatters = (function () {
     return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());
   }
 
+  /** 1 → "1st", 2 → "2nd", 11 → "11th", 23 → "23rd". */
+  function ordinal(n) {
+    var s = ['th', 'st', 'nd', 'rd'];
+    var v = Math.abs(Number(n)) % 100;
+    return n + (s[(v - 20) % 10] || s[v] || s[0]);
+  }
+
+  /** "YYYY-MM-DD" moved by n days (calendar days, no time zone shift). */
+  function addDaysIso(iso, n) {
+    var d = new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
+    d.setUTCDate(d.getUTCDate() + n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  /** Whole days from one "YYYY-MM-DD" to another. */
+  function daysBetweenIso(from, to) {
+    return Math.round((Date.parse(String(to).slice(0, 10) + 'T00:00:00Z') - Date.parse(String(from).slice(0, 10) + 'T00:00:00Z')) / 86400000);
+  }
+
+  var WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+  /** "Tue 19 Jan" for a "YYYY-MM-DD" (no year). */
+  function weekdayDate(iso) {
+    if (!iso) return '';
+    var d = new Date(String(iso).slice(0, 10) + 'T00:00:00Z');
+    if (isNaN(d.getTime())) return String(iso);
+    return WEEKDAYS[d.getUTCDay()] + ' ' + d.getUTCDate() + ' ' + MONTHS[d.getUTCMonth()];
+  }
+
   return {
     GAME_LABELS: GAME_LABELS,
+    ordinal: ordinal,
+    addDaysIso: addDaysIso,
+    daysBetweenIso: daysBetweenIso,
+    weekdayDate: weekdayDate,
     escapeHtml: escapeHtml,
     gameLabel: gameLabel,
     compTypeLabel: compTypeLabel,

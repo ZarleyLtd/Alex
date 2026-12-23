@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Prototype · Ladder · Alex</title>
+<!--
+  Prototype for docs/plans/ladder.md: a Ladder competition. Self-contained, fake data, no server
+  calls. The ladder is simulated: change the rules under Settings and the ladder follows; move the
+  date on with +1 day / +7 days to watch deadlines, protection and days at the top. Open a screen
+  with ?step=ladder|challenges|prizes|settings|start.
+  Decided (23 Dec): the club admin sets the starting order (draw, by handicap or by hand) and late
+  joiners start at the bottom; players make challenges themselves (the admin can too); an overdue
+  challenge waits for the admin to award it or cancel it; a ladder is a season with prize dates.
+-->
+<style>
+  :root {
+    --baize: #0f6b3a; --baize-light: #22914f; --baize-deep: #083d22; --baize-soft: #d6f0df;
+    --mahogany: #4a1f12; --mahogany-deep: #2e1209;
+    --brass: #c9a227; --brass-light: #e2c25a; --brass-deep: #8a6a14; --brass-soft: #fff8e0;
+    --ivory: #f4f1ea; --paper: #fffdf8; --ink: #1f1a15; --ink-soft: #5b5248; --line: #ddd5c6;
+    --late: #b3261e; --late-soft: #fbe3e1; --away: #6b6f76; --away-soft: #e9eaec;
+    --shadow: 0 1px 2px rgba(46, 18, 9, 0.08), 0 6px 20px rgba(46, 18, 9, 0.08);
+    --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --font-display: Georgia, "Times New Roman", serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 16px/1.4 var(--font-body); color: var(--ink); background: var(--ivory); }
+  button, select, input { font: inherit; }
+  .proto-bar {
+    position: sticky; top: 0; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+    padding: 8px 12px; background: var(--mahogany-deep); color: #f6e7b4; font-size: 0.8rem;
+  }
+  .proto-bar strong { margin-right: 4px; color: var(--brass-light); }
+  .proto-bar button, .proto-bar select {
+    border: 1px solid rgba(226, 194, 90, 0.5); background: transparent; color: #f6e7b4;
+    border-radius: 999px; padding: 3px 9px; cursor: pointer;
+  }
+  .proto-bar select option { color: var(--ink); }
+  .proto-bar button[aria-pressed="true"] { background: var(--brass); color: var(--mahogany-deep); border-color: var(--brass); }
+  .proto-bar .sep { width: 1px; height: 18px; background: rgba(226, 194, 90, 0.35); margin: 0 2px; }
+  .proto-bar .today { font-weight: 700; color: #fff; }
+  .page { max-width: 600px; margin: 0 auto; padding: 16px 14px 40px; }
+  h1, h2 { font-family: var(--font-display); margin: 0; }
+  h1 { font-size: 1.35rem; }
+  h2 { font-size: 1.1rem; }
+  .card { background: var(--paper); border-radius: 14px; box-shadow: var(--shadow); border-top: 6px solid var(--brass); padding: 18px 16px; margin-bottom: 14px; }
+  .muted { color: var(--ink-soft); }
+  .small { font-size: 0.85rem; }
+  .crumb { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--brass-deep); margin-bottom: 4px; }
+  .btn { border: 1px solid var(--line); background: #fff; color: var(--ink); border-radius: 8px; padding: 8px 14px; font-weight: 600; cursor: pointer; }
+  .btn--primary { background: var(--baize); border-color: var(--baize); color: #fff; }
+  .btn--save { background: var(--brass); border-color: var(--brass-deep); color: var(--mahogany-deep); }
+  .btn--quiet { border-color: transparent; background: transparent; color: var(--baize); padding-left: 6px; padding-right: 6px; }
+  .btn--wa { background: #1f9e4f; border-color: #1f9e4f; color: #fff; }
+  .btn--sm { padding: 5px 10px; font-size: 0.85rem; }
+  .btn:disabled { opacity: 0.45; cursor: default; }
+  .screen { display: none; }
+  .screen.is-on { display: block; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 12px; }
+  .tabs button { border: 1px solid var(--line); background: #fff; border-radius: 999px; padding: 6px 12px; font-weight: 600; cursor: pointer; }
+  .tabs button[aria-pressed="true"] { background: var(--baize); border-color: var(--baize); color: #fff; }
+
+  /* Summary strip */
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 12px; }
+  .strip div { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 8px; }
+  .strip b { display: block; font-size: 1.05rem; }
+  .strip span { font-size: 0.75rem; color: var(--ink-soft); }
+  .flash { background: var(--baize-soft); border: 1px solid #9fd3b2; color: var(--baize-deep); border-radius: 10px; padding: 10px 12px; font-size: 0.92rem; margin: 0 0 12px; }
+
+  /* Ladder */
+  .ladder { list-style: none; margin: 0; padding: 0; }
+  .rung {
+    display: grid; grid-template-columns: 2.6rem 1fr auto; align-items: center; gap: 10px;
+    padding: 9px 10px; border: 1px solid var(--line); border-radius: 10px; background: #fff; margin-top: 6px;
+    position: relative;
+  }
+  .rung__pos { font-family: var(--font-display); font-weight: 700; font-size: 1.15rem; text-align: center; color: var(--ink-soft); }
+  .rung__name { font-weight: 700; }
+  .rung__name small { font-weight: 400; color: var(--ink-soft); margin-left: 4px; }
+  .rung__chips { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 3px; }
+  .rung.is-top { border: 2px solid var(--brass); background: linear-gradient(90deg, #fff4c9, #fff 60%); }
+  .rung.is-top .rung__pos { color: var(--brass-deep); }
+  .rung.is-me { box-shadow: inset 4px 0 0 var(--baize); }
+  .rung.in-range { background: #f6fbf7; }
+  .rung.is-top.in-range { background: linear-gradient(90deg, #fff4c9, #f6fbf7 60%); }
+  .rung.is-flash { animation: flash 2.2s ease-out 1; }
+  @keyframes flash { 0%, 30% { box-shadow: 0 0 0 3px var(--brass); } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .why { font-size: 0.75rem; color: var(--ink-soft); text-align: right; max-width: 9rem; }
+  .crown { width: 18px; height: 18px; vertical-align: -3px; margin-right: 4px; color: var(--brass-deep); }
+  .range-line { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--baize); margin: 10px 0 0; display: flex; align-items: center; gap: 8px; }
+  .range-line::before, .range-line::after { content: ""; flex: 1; border-top: 1px dashed #9fd3b2; }
+  .chip { display: inline-flex; align-items: center; gap: 4px; border-radius: 999px; padding: 1px 8px; font-size: 0.72rem; font-weight: 700; }
+  .chip--open { background: var(--brass-soft); color: var(--brass-deep); box-shadow: inset 0 0 0 1px #ecd893; }
+  .chip--late { background: var(--late-soft); color: var(--late); }
+  .chip--safe { background: var(--baize-soft); color: var(--baize-deep); }
+  .chip--away { background: var(--away-soft); color: var(--away); }
+  .chip--days { background: #f3ead2; color: var(--mahogany); }
+  @media (prefers-reduced-motion: reduce) { .rung.is-flash { animation: none; box-shadow: 0 0 0 3px var(--brass); } }
+
+  /* Challenges */
+  .ch { border: 1px solid var(--line); border-radius: 10px; background: #fff; padding: 10px 12px; margin-top: 8px; }
+  .ch.is-late { border-color: #f0b7b2; background: #fffafa; }
+  .ch__top { display: grid; grid-template-columns: 1fr auto 1fr; gap: 8px; align-items: center; }
+  .ch__top .a { text-align: right; font-weight: 700; }
+  .ch__top .b { font-weight: 700; }
+  .ch__top .v { border: 1px solid var(--brass); background: var(--brass-soft); color: var(--brass-deep); border-radius: 8px; padding: 4px 10px; font-weight: 700; min-width: 3.2rem; text-align: center; }
+  .ch__top small { display: block; font-weight: 400; color: var(--ink-soft); font-size: 0.75rem; }
+  .ch__meta { text-align: center; font-size: 0.8rem; color: var(--ink-soft); margin-top: 6px; }
+  .ch__acts { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 8px; }
+  .ch__move { text-align: center; font-size: 0.8rem; color: var(--baize-deep); font-weight: 600; margin-top: 4px; }
+
+  /* Prizes */
+  .prize { display: grid; grid-template-columns: 2rem 1fr auto; gap: 10px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .prize:first-of-type { border-top: 0; }
+  .prize__icon { font-size: 1.4rem; text-align: center; }
+  .bars { margin-top: 8px; }
+  .bar { display: grid; grid-template-columns: 6.5rem 1fr 3.2rem; gap: 8px; align-items: center; margin: 5px 0; font-size: 0.88rem; }
+  .bar i { display: block; height: 14px; border-radius: 4px; background: var(--brass); }
+  .bar span:last-child { text-align: right; color: var(--ink-soft); }
+  .chart { width: 100%; height: auto; display: block; margin-top: 8px; }
+  .log { list-style: none; margin: 8px 0 0; padding: 0; font-size: 0.88rem; }
+  .log li { padding: 6px 0; border-top: 1px solid var(--line); display: grid; grid-template-columns: 5.5rem 1fr; gap: 8px; }
+  .log li span:first-child { color: var(--ink-soft); }
+
+  /* Settings */
+  .set { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; padding: 9px 0; border-top: 1px solid var(--line); }
+  .set:first-of-type { border-top: 0; }
+  .set label { font-weight: 600; }
+  .set p { grid-column: 1 / -1; margin: 0; font-size: 0.8rem; color: var(--ink-soft); }
+  .set select, .set input[type=number], .set input[type=date], .set input[type=text] { padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: #fff; }
+  .set input[type=number] { width: 4.6rem; }
+  .group-h { margin: 18px 0 4px; font-size: 0.8rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--brass-deep); }
+  .rules-text { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 4px 14px; font-size: 0.92rem; }
+  .rules-text li { margin: 6px 0; }
+  .new-tag { font-size: 0.65rem; font-weight: 800; letter-spacing: 0.06em; background: var(--baize); color: #fff; border-radius: 4px; padding: 1px 5px; margin-left: 6px; vertical-align: 2px; }
+
+  /* Start order */
+  .order { list-style: none; margin: 10px 0 0; padding: 0; }
+  .order li { display: grid; grid-template-columns: 2rem 1fr auto auto; gap: 6px; align-items: center; padding: 6px 8px; border: 1px solid var(--line); border-radius: 8px; background: #fff; margin-top: 5px; }
+  .order b { text-align: center; color: var(--ink-soft); }
+  .order button { border: 1px solid var(--line); background: #fff; border-radius: 6px; width: 2rem; height: 2rem; cursor: pointer; }
+  .order button:disabled { opacity: 0.3; }
+  .btn-row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* Dialogs */
+  .back { position: fixed; inset: 0; background: rgba(31, 26, 21, 0.45); display: none; align-items: flex-end; justify-content: center; z-index: 20; }
+  .back.is-on { display: flex; }
+  .sheet { width: 100%; max-width: 600px; background: var(--paper); border-radius: 16px 16px 0 0; padding: 18px 16px 22px; max-height: 92vh; overflow: auto; }
+  .sheet__foot { display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; border-top: 1px solid var(--line); padding-top: 12px; margin-top: 14px; }
+  .vs { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; text-align: center; margin: 16px 0 8px; }
+  .vs .nm { font-weight: 700; font-size: 1.1rem; }
+  .vs .ps { font-size: 0.8rem; color: var(--ink-soft); }
+  .vs .num { font-size: 2rem; font-weight: 700; }
+  .step { display: inline-flex; gap: 6px; margin-top: 4px; }
+  .step button { width: 2.2rem; height: 2.2rem; border-radius: 50%; border: 1px solid var(--line); background: #fff; font-weight: 700; cursor: pointer; }
+  .facts { margin: 10px 0 0; padding: 0; list-style: none; font-size: 0.9rem; }
+  .facts li { padding: 5px 0; border-top: 1px solid var(--line); display: flex; justify-content: space-between; gap: 10px; }
+  .preview { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+  .preview ol { margin: 4px 0 0; padding-left: 1.6rem; font-size: 0.85rem; }
+  .preview li.hl { font-weight: 700; color: var(--baize-deep); }
+  .preview .box { border: 1px solid var(--line); border-radius: 10px; padding: 8px; background: #fff; }
+  .preview .box.is-on { border: 2px solid var(--baize); }
+  .wa-preview { background: #e7f8dc; border-radius: 10px 10px 2px 10px; padding: 10px 12px; margin: 12px 0; font-size: 0.92rem; box-shadow: 0 1px 1px rgba(0,0,0,0.08); }
+  .wa-preview a { color: #0a66c2; word-break: break-all; }
+  .hint { background: var(--brass-soft); border: 1px solid #ecd893; border-radius: 8px; padding: 8px 10px; font-size: 0.85rem; margin: 10px 0; }
+  .notes { font-size: 0.9rem; }
+  .notes h2 { font-size: 1.05rem; margin: 0 0 6px; }
+  .notes li { margin: 5px 0; }
+  .toast { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); background: var(--ink); color: #fff; padding: 8px 14px; border-radius: 8px; font-size: 0.9rem; opacity: 0; transition: opacity 0.2s; pointer-events: none; z-index: 30; }
+  .toast.is-on { opacity: 1; }
+  .admin-only { display: none; }
+  body.is-admin .admin-only { display: revert; }
+</style>
+</head>
+<body>
+
+<div class="proto-bar" role="toolbar" aria-label="Prototype controls">
+  <strong>Prototype</strong>
+  <button type="button" data-go="ladder">Ladder</button>
+  <button type="button" data-go="challenges">Challenges</button>
+  <button type="button" data-go="prizes">Prizes &amp; history</button>
+  <button type="button" data-go="settings">Settings</button>
+  <button type="button" data-go="start">Starting order</button>
+  <span class="sep"></span>
+  <label>Viewing as <select id="viewer" aria-label="Viewing as"></select></label>
+  <span class="sep"></span>
+  <span class="today" id="today"></span>
+  <button type="button" id="plus1">+1 day</button>
+  <button type="button" id="plus7">+7 days</button>
+  <button type="button" id="reset">Start again</button>
+</div>
+
+<main class="page">
+
+  <!-- Ladder (the Standings page for a ladder competition) -->
+  <section class="screen" data-screen="ladder">
+    <div class="card">
+      <div class="crumb">Standings</div>
+      <h1 id="comp-name"></h1>
+      <p class="muted small" id="comp-meta" style="margin:4px 0 0"></p>
+      <div class="strip" id="strip"></div>
+    </div>
+    <div id="flash"></div>
+    <div class="card" style="border-top-color: var(--baize)">
+      <div style="display:flex; justify-content:space-between; align-items:baseline; gap:8px">
+        <h2>The ladder</h2>
+        <button type="button" class="btn btn--sm admin-only" id="add-late">Add a late joiner</button>
+      </div>
+      <p class="muted small" id="ladder-hint" style="margin:4px 0 0"></p>
+      <ol class="ladder" id="ladder"></ol>
+    </div>
+    <div class="card notes">
+      <h2>Try this</h2>
+      <ul>
+        <li>The green bar marks who the player you're viewing as may challenge. Pick someone else under <b>Viewing as</b> to see their range.</li>
+        <li>Challenge someone, then enter the result on <b>Challenges</b>: the ladder moves and the rows that changed light up.</li>
+        <li>Switch <b>Settings › When the challenger wins</b> between "Jumps above" and "Swap places" and compare the preview in the result dialog.</li>
+        <li>Press <b>+7 days</b> a few times: deadlines run out, protection ends, and days at the top add up.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Challenges (the Fixtures page for a ladder competition) -->
+  <section class="screen" data-screen="challenges">
+    <div class="card">
+      <div class="crumb">Fixtures</div>
+      <h1>Challenges</h1>
+      <p class="muted small" style="margin:4px 0 0">A challenge is a fixture: it uses the result dialog, approvals, the scorecard photo, breaks and Find a time as they are now.</p>
+    </div>
+    <div class="tabs" id="ch-tabs">
+      <button type="button" data-tab="open" aria-pressed="true">Open</button>
+      <button type="button" data-tab="done" aria-pressed="false">Played</button>
+    </div>
+    <div id="ch-list"></div>
+  </section>
+
+  <!-- Prizes and history -->
+  <section class="screen" data-screen="prizes">
+    <div class="card">
+      <div class="crumb">Standings · Prizes</div>
+      <h1>Prizes</h1>
+      <div id="prize-list" style="margin-top:8px"></div>
+    </div>
+    <div class="card">
+      <h2>Days at the top</h2>
+      <p class="muted small" style="margin:4px 0 0" id="days-note"></p>
+      <div class="bars" id="days-bars"></div>
+    </div>
+    <div class="card" id="extra-awards"></div>
+    <div class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px">
+        <h2>Ladder position</h2>
+        <select id="chart-player" class="btn btn--sm" aria-label="Player"></select>
+      </div>
+      <svg class="chart" id="chart" viewBox="0 0 560 220" role="img" aria-label="Ladder position over the season"></svg>
+    </div>
+    <div class="card">
+      <h2>What happened</h2>
+      <ul class="log" id="log"></ul>
+    </div>
+  </section>
+
+  <!-- Settings (the competition dialog, ladder section) -->
+  <section class="screen" data-screen="settings">
+    <div class="card">
+      <div class="crumb">Competitions · Edit</div>
+      <h1>Ladder rules</h1>
+      <p class="muted small" style="margin:4px 0 0">These sit in the competition dialog when the type is <b>Ladder</b>. Change one and the other screens follow at once.</p>
+
+      <h3 class="group-h">Challenges</h3>
+      <div class="set"><label for="r-range">Challenge up to</label><span><input type="number" id="r-range" min="1" max="10"> places above</span>
+        <p>A player can challenge anyone up to this many places above them, never below.</p></div>
+      <div class="set"><label for="r-play">Play within</label><span><input type="number" id="r-play" min="3" max="60"> days</span>
+        <p>Counted from the day the challenge is made. After that it shows as overdue and the club admin decides it.</p></div>
+      <div class="set"><label for="r-max">Open challenges per player</label><input type="number" id="r-max" min="1" max="3">
+        <p>Counting challenges made and challenges received. 1 keeps the ladder moving and stops anyone hiding behind a pending match.</p></div>
+      <div class="set"><label for="r-bo">Best of</label><select id="r-bo"><option>1</option><option>3</option><option>5</option><option>7</option><option>9</option></select>
+        <p>As for any competition. Handicaps apply if the competition uses them.</p></div>
+
+      <h3 class="group-h">Results</h3>
+      <div class="set"><label for="r-move">When the challenger wins</label>
+        <select id="r-move"><option value="leapfrog">Jumps above (others drop one)</option><option value="swap">Swap places</option></select>
+        <p><b>Jumps above:</b> the challenger takes the beaten player's place and everyone between moves down one. <b>Swap places:</b> only the two players change places.</p></div>
+      <div class="set"><label for="r-protect">Protected after a match</label><span><input type="number" id="r-protect" min="0" max="60"> days</span>
+        <p>After defending their place, a player can't be challenged by anyone for this long. 0 turns it off.</p></div>
+      <div class="set"><label for="r-again">Same two players again after</label><span><input type="number" id="r-again" min="0" max="120"> days</span>
+        <p>Stops the same two players playing each other over and over. 0 turns it off.</p></div>
+
+      <h3 class="group-h">Keeping it moving <span class="new-tag">SUGGESTED</span></h3>
+      <div class="set"><label for="r-idle">Drop a player who hasn't played for</label><span><input type="number" id="r-idle" min="0" max="120"> days</span>
+        <p>0 turns it off. Days away don't count.</p></div>
+      <div class="set"><label for="r-idle-drop">They drop</label><span><input type="number" id="r-idle-drop" min="1" max="10"> places</span>
+        <p>Each time it happens.</p></div>
+      <div class="set"><label for="r-away">Days away a season</label><span><input type="number" id="r-away" min="0" max="90"> days</span>
+        <p>A player can mark themselves away for a holiday or an injury. While away they can't challenge or be challenged, and they keep their place.</p></div>
+      <div class="set"><label for="r-lock">No new challenges before a prize date for</label><span><input type="number" id="r-lock" min="0" max="30"> days</span>
+        <p>So that the top of the ladder can't change with a challenge the leader has no time to play before the date. 0 turns it off.</p></div>
+
+      <h3 class="group-h">Season and prizes</h3>
+      <div class="set"><label>Season</label><span class="small" id="r-season"></span><p>The competition's start and end dates, as now.</p></div>
+      <div id="r-prizes"></div>
+      <div class="set"><label for="r-most">Most days at the top</label><input type="checkbox" id="r-most"><p>A prize for whoever spends most days at the top over the season.</p></div>
+      <div class="set"><label for="r-climb">Biggest climber <span class="new-tag">SUGGESTED</span></label><input type="checkbox" id="r-climb"><p>Most places gained between the start and the end of the season.</p></div>
+      <div class="set"><label for="r-busy">Most challenges played <span class="new-tag">SUGGESTED</span></label><input type="checkbox" id="r-busy"><p>Rewards taking part, not just winning.</p></div>
+    </div>
+    <div class="card">
+      <h2>How it reads on the Rules page</h2>
+      <p class="muted small" style="margin:4px 0 0">Written from the settings, so the rules players see always match what the app enforces.</p>
+      <ul class="rules-text" id="rules-text"></ul>
+    </div>
+  </section>
+
+  <!-- Starting order (club admin, before the ladder starts) -->
+  <section class="screen" data-screen="start">
+    <div class="card">
+      <div class="crumb">Competitions · Players</div>
+      <h1>Starting order</h1>
+      <p class="muted small" style="margin:4px 0 0">The club admin sets the order before the first challenge. Players who join later start at the bottom.</p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="draw">Random draw</button>
+        <button type="button" class="btn" id="by-hc">By handicap</button>
+        <button type="button" class="btn" id="by-last">Where they finished last season</button>
+      </div>
+      <ol class="order" id="order"></ol>
+      <div class="btn-row" style="justify-content:flex-end">
+        <button type="button" class="btn btn--save" id="start-go">Start the ladder with this order</button>
+      </div>
+      <p class="hint">Starting the ladder here clears the made-up history, so the prototype starts on day one of a new season. <b>Start again</b> brings the history back.</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- Challenge dialog -->
+<div class="back" id="dlg-challenge" role="dialog" aria-modal="true" aria-labelledby="dc-title">
+  <div class="sheet">
+    <h2 id="dc-title">Challenge</h2>
+    <div class="vs" id="dc-vs"></div>
+    <ul class="facts" id="dc-facts"></ul>
+    <div class="sheet__foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="button" class="btn btn--save" id="dc-send">Send challenge</button>
+    </div>
+  </div>
+</div>
+
+<!-- Share sheet, as Find a time does it -->
+<div class="back" id="dlg-share" role="dialog" aria-modal="true" aria-labelledby="ds-title">
+  <div class="sheet">
+    <h2 id="ds-title">Tell them</h2>
+    <p class="muted small" style="margin:4px 0 0">Alex doesn't send messages itself. Send the challenge the way you'd usually reach them.</p>
+    <div class="wa-preview" id="ds-text"></div>
+    <div class="sheet__foot">
+      <button type="button" class="btn btn--primary" data-toast="Opens the phone's share sheet">Share…</button>
+      <button type="button" class="btn btn--wa" data-toast="Opens WhatsApp with the message">WhatsApp</button>
+      <button type="button" class="btn btn--primary" data-toast="Copied">Copy</button>
+      <button type="button" class="btn" data-close>Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Result dialog (cut down: the real one also has breaks, scorecard photo and Find a time) -->
+<div class="back" id="dlg-result" role="dialog" aria-modal="true" aria-labelledby="dr-title">
+  <div class="sheet">
+    <h2 id="dr-title">Result</h2>
+    <p class="muted small" id="dr-sub" style="margin:4px 0 0"></p>
+    <div class="vs" id="dr-vs"></div>
+    <p class="small" style="margin:10px 0 0; font-weight:700">If the challenger wins</p>
+    <div class="preview" id="dr-preview"></div>
+    <div class="sheet__foot">
+      <button type="button" class="btn" data-close>Cancel</button>
+      <button type="button" class="btn btn--save" id="dr-save" disabled>Save result</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ---------- dates ----------
+  const D = s => new Date(s + 'T00:00:00Z');
+  const iso = d => d.toISOString().slice(0, 10);
+  const add = (s, n) => { const d = D(s); d.setUTCDate(d.getUTCDate() + n); return iso(d); };
+  const diff = (a, b) => Math.round((D(b) - D(a)) / 864e5);
+  const fmt = s => D(s).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const fmtShort = s => D(s).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const ord = n => { const s = ['th', 'st', 'nd', 'rd'], v = n % 100; return n + (s[(v - 20) % 10] || s[v] || s[0]); };
+  const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const $ = id => document.getElementById(id);
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  // ---------- made-up players ----------
+  const PLAYERS = [
+    ['karl', 'Karl', 0], ['mark', 'Mark', 7], ['greg', 'Greg', 14], ['john', 'John', 10],
+    ['sinead', 'Sinéad', 21], ['dermot', 'Dermot', 3], ['aoife', 'Aoife', 28], ['paddy', 'Paddy', 17],
+    ['niamh', 'Niamh', 24], ['colm', 'Colm', 12], ['tony', 'Tony', 35], ['ciara', 'Ciara', 30]
+  ];
+  const LATE = [['eamon', 'Eamon', 20], ['orla', 'Orla', 26], ['brian', 'Brian', 9]];
+  let P, S, R;
+  const name = id => P[id].name;
+
+  const DEFAULT_RULES = () => ({
+    range: 3, play: 14, max: 1, bo: 5, move: 'leapfrog', protect: 7, again: 28,
+    idle: 0, idleDrop: 2, away: 21, lock: 0, most: true, climb: false, busy: false
+  });
+
+  // ---------- state ----------
+  function seed() {
+    P = {};
+    PLAYERS.forEach(([id, n, hc]) => { P[id] = { id, name: n, hc }; });
+    R = DEFAULT_RULES();
+    S = {
+      comp: 'Winter Ladder 2026/27', start: '2026-10-01', end: '2027-03-31', today: '2027-01-05',
+      ladder: PLAYERS.map(p => p[0]), startOrder: null, challenges: [], hist: [], log: [],
+      away: {}, awayUsed: {}, lastDrop: {}, joined: {}, prizes: [
+        { id: 'xmas', label: 'Top on Christmas Day', date: '2026-12-25' },
+        { id: 'end', label: 'Top at the end of the season', date: '2027-03-31' }
+      ], viewer: null, flash: null, lateIdx: 0, nextId: 1
+    };
+    // a made-up season so far: one result every two to five days
+    let rnd = 7;
+    const rand = () => { rnd = (rnd * 1103515245 + 12345) % 2147483648; return rnd / 2147483648; };
+    // starting order: roughly by handicap, with a little shuffle
+    S.ladder.sort((a, b) => (P[a].hc + rand() * 12) - (P[b].hc + rand() * 12));
+    S.startOrder = S.ladder.slice();
+    S.hist.push({ date: S.start, order: S.ladder.slice() });
+    S.log.push({ date: S.start, text: 'The ladder starts. ' + name(S.ladder[0]) + ' is at the top.' });
+    let d = add(S.start, 4);
+    const stop = add(S.today, -8);
+    let k = 0;
+    while (d <= stop) {
+      // every sixth result is a change at the top, so days at the top has a story
+      const atTop = ++k % 6 === 0;
+      const ci = atTop ? 1 + Math.floor(rand() * 2) : 1 + Math.floor(rand() * (S.ladder.length - 1));
+      const di = atTop ? 0 : Math.max(0, ci - 1 - Math.floor(rand() * 3));
+      const ch = S.ladder[ci], df = S.ladder[di];
+      const win = atTop || rand() < 0.55 ? ch : df;
+      const c = newChallenge(ch, df, add(d, -5 - Math.floor(rand() * 5)));
+      const lose = Math.floor(rand() * 3);
+      const need = Math.ceil(R.bo / 2);
+      c.score = win === ch ? [need, lose] : [lose, need];
+      decide(c, win, 'played', d, true);
+      d = add(d, 2 + Math.floor(rand() * 4));
+    }
+    // the present: someone just defended, one challenge open, one overdue, someone away
+    const L = S.ladder;
+    const def = newChallenge(L[8], L[5], add(S.today, -7));
+    def.score = [1, 3]; decide(def, L[5], 'played', add(S.today, -2), true);
+    newChallenge(L[9], L[6], add(S.today, -4));
+    newChallenge(L[3], L[1], add(S.today, -17));
+    S.away[L[10]] = add(S.today, 9); S.awayUsed[L[10]] = 14;
+    S.log.push({ date: add(S.today, -5), text: name(L[10]) + ' is away until ' + fmt(S.away[L[10]]) + '.' });
+    // view as someone low on the ladder who has someone to challenge
+    S.viewer = [7, 8, 9, 11, 6].map(i => L[i]).find(id => S.ladder.some(t => (canChallenge(id, t) || {}).ok)) || L[7];
+  }
+
+  function newChallenge(ch, df, issued) {
+    const c = {
+      id: S.nextId++, ch, df, issued, playBy: add(issued, R.play), status: 'open',
+      chPos: pos(ch), dfPos: pos(df), score: null, winner: null, decided: null, how: null, move: ''
+    };
+    S.challenges.push(c);
+    return c;
+  }
+
+  const pos = id => S.ladder.indexOf(id) + 1;
+  const openFor = id => S.challenges.filter(c => c.status === 'open' && (c.ch === id || c.df === id));
+  const isAway = id => S.away[id] && S.away[id] >= S.today;
+
+  function protectedUntil(id) {
+    let until = null;
+    S.challenges.forEach(c => {
+      if (c.df === id && c.winner === id && c.decided) {
+        const u = add(c.decided, R.protect);
+        if (!until || u > until) until = u;
+      }
+    });
+    return R.protect > 0 ? until : null;
+  }
+
+  function againFrom(a, b) {
+    if (!R.again) return null;
+    let last = null;
+    S.challenges.forEach(c => {
+      if (c.decided && ((c.ch === a && c.df === b) || (c.ch === b && c.df === a))) {
+        if (!last || c.decided > last) last = c.decided;
+      }
+    });
+    return last ? add(last, R.again) : null;
+  }
+
+  function prizeLock() {
+    if (!R.lock) return null;
+    const p = S.prizes.find(x => x.date >= S.today && diff(S.today, x.date) < R.lock);
+    return p || null;
+  }
+
+  // null = no button at all (out of range); otherwise { ok, why }
+  function canChallenge(me, t) {
+    const pm = pos(me), pt = pos(t);
+    if (!pm || pt >= pm || pm - pt > R.range) return null;
+    if (S.today > S.end) return { ok: false, why: 'The season is over' };
+    if (isAway(me)) return { ok: false, why: 'You are away' };
+    if (isAway(t)) return { ok: false, why: 'Away until ' + fmtShort(S.away[t]) };
+    if (openFor(me).length >= R.max) return { ok: false, why: R.max === 1 ? 'You have a challenge open' : 'You have ' + R.max + ' challenges open' };
+    if (openFor(t).length >= R.max) return { ok: false, why: 'Has a challenge open' };
+    const pr = protectedUntil(t);
+    if (pr && pr > S.today) return { ok: false, why: 'Protected until ' + fmtShort(pr) };
+    const ag = againFrom(me, t);
+    if (ag && ag > S.today) return { ok: false, why: 'You played them: again from ' + fmtShort(ag) };
+    const lk = prizeLock();
+    if (lk) return { ok: false, why: 'No new challenges before ' + lk.label.toLowerCase() };
+    return { ok: true };
+  }
+
+  function moveOrder(order, ch, df) {
+    const L = order.slice();
+    const i = L.indexOf(ch), j = L.indexOf(df);
+    if (i < j) return L; // the challenger is already above (moved up meanwhile): nothing to do
+    if (R.move === 'swap') { L[i] = df; L[j] = ch; } else { L.splice(i, 1); L.splice(j, 0, ch); }
+    return L;
+  }
+
+  function decide(c, winner, how, date, quiet) {
+    c.status = how; c.winner = winner; c.decided = date || S.today; c.how = how;
+    const before = pos(c.ch), dfBefore = pos(c.df);
+    if (winner === c.ch) {
+      S.ladder = moveOrder(S.ladder, c.ch, c.df);
+      S.hist.push({ date: c.decided, order: S.ladder.slice() });
+      const after = pos(c.ch);
+      if (after < before) {
+        c.move = name(c.ch) + ' ' + ord(before) + ' → ' + ord(after);
+        if (R.move === 'swap') c.move += ', ' + name(c.df) + ' ' + ord(dfBefore) + ' → ' + ord(pos(c.df));
+        else if (before - after > 1) c.move += '; ' + ord(after) + ' to ' + ord(before - 1) + ' down one';
+        else c.move += ', ' + name(c.df) + ' down one';
+      } else c.move = 'No change: ' + name(c.ch) + ' was already above';
+    } else {
+      c.move = name(c.df) + ' stays ' + ord(dfBefore) + (R.protect ? ', protected for ' + R.protect + ' days' : '');
+    }
+    const word = how === 'awarded' ? ' awarded to ' + name(winner) : (winner === c.ch ? ' won by ' + name(c.ch) : ' won by ' + name(c.df));
+    S.log.push({ date: c.decided, text: name(c.ch) + ' v ' + name(c.df) + word + (c.score ? ' ' + Math.max(...c.score) + '–' + Math.min(...c.score) : '') + '. ' + c.move + '.' });
+    if (!quiet) {
+      S.flash = { ids: [c.ch, c.df], text: c.move + '.' };
+    }
+  }
+
+  function cancel(c) {
+    c.status = 'cancelled'; c.decided = S.today; c.how = 'cancelled';
+    c.move = 'Cancelled by the club admin. Nobody moves.';
+    S.log.push({ date: S.today, text: name(c.ch) + ' v ' + name(c.df) + ' cancelled. Nobody moves.' });
+  }
+
+  function lastPlayed(id) {
+    let d = S.joined[id] || S.start;
+    S.challenges.forEach(c => { if (c.decided && c.how !== 'cancelled' && (c.ch === id || c.df === id) && c.decided > d) d = c.decided; });
+    if (S.lastDrop[id] && S.lastDrop[id] > d) d = S.lastDrop[id];
+    return d;
+  }
+
+  function stepDay() {
+    S.today = add(S.today, 1);
+    if (R.idle > 0 && S.today <= S.end) {
+      // everyone due drops at the same moment, so two idle players don't chase each other down
+      const idle = S.ladder.filter(id => !isAway(id) && !openFor(id).length && diff(lastPlayed(id), S.today) >= R.idle);
+      if (idle.length) {
+        const before = S.ladder.slice();
+        const key = id => before.indexOf(id) + (idle.includes(id) ? R.idleDrop + 0.5 : 0);
+        S.ladder = before.slice().sort((a, b) => key(a) - key(b));
+        idle.forEach(id => {
+          S.lastDrop[id] = S.today;
+          const was = before.indexOf(id) + 1, now = pos(id);
+          if (now !== was) S.log.push({ date: S.today, text: name(id) + ' drops from ' + ord(was) + ' to ' + ord(now) + ': no match for ' + R.idle + ' days.' });
+        });
+        if (S.ladder.join() !== before.join()) S.hist.push({ date: S.today, order: S.ladder.slice() });
+      }
+    }
+    S.challenges.forEach(c => {
+      if (c.status === 'open' && c.playBy === add(S.today, -1)) {
+        S.log.push({ date: S.today, text: name(c.ch) + ' v ' + name(c.df) + ' is overdue. The club admin decides it.' });
+      }
+    });
+  }
+
+  // ---------- history sums ----------
+  function topSpans(until) {
+    const spans = [];
+    for (let i = 0; i < S.hist.length; i++) {
+      const from = S.hist[i].date;
+      if (from > until) break;
+      const to = i + 1 < S.hist.length && S.hist[i + 1].date <= until ? S.hist[i + 1].date : until;
+      spans.push({ id: S.hist[i].order[0], days: diff(from, to) });
+    }
+    return spans;
+  }
+  function daysAtTop(until) {
+    const m = {};
+    topSpans(until).forEach(s => { m[s.id] = (m[s.id] || 0) + s.days; });
+    return m;
+  }
+  function orderOn(date) {
+    let o = S.hist[0].order;
+    S.hist.forEach(h => { if (h.date <= date) o = h.order; });
+    return o;
+  }
+  const effectiveToday = () => (S.today > S.end ? S.end : S.today);
+
+  // ---------- rendering ----------
+  let screen = 'ladder';
+  let chTab = 'open';
+
+  const CROWN = '<svg class="crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>';
+
+  function render() {
+    document.querySelectorAll('.proto-bar [data-go]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.go === screen)));
+    document.querySelectorAll('.screen').forEach(s => s.classList.toggle('is-on', s.dataset.screen === screen));
+    document.body.classList.toggle('is-admin', S.viewer === 'admin');
+    $('today').textContent = 'Today: ' + fmt(S.today);
+    renderViewer();
+    if (screen === 'ladder') renderLadder();
+    if (screen === 'challenges') renderChallenges();
+    if (screen === 'prizes') renderPrizes();
+    if (screen === 'settings') renderSettings();
+    if (screen === 'start') renderStart();
+  }
+
+  function renderViewer() {
+    const sel = $('viewer');
+    const opts = ['<option value="admin">Club admin</option>'].concat(
+      S.ladder.map(id => '<option value="' + id + '">' + esc(name(id)) + ' (' + ord(pos(id)) + ')</option>'));
+    sel.innerHTML = opts.join('');
+    sel.value = S.viewer;
+  }
+
+  function renderLadder() {
+    const t = effectiveToday();
+    $('comp-name').textContent = S.comp;
+    const dayNo = Math.min(diff(S.start, S.today), diff(S.start, S.end)) + 1;
+    $('comp-meta').textContent = 'Snooker · best of ' + R.bo + ' · ' + fmtShort(S.start) + ' to ' + fmtShort(S.end) +
+      (S.today > S.end ? ' · season over' : ' · day ' + dayNo + ' of ' + (diff(S.start, S.end) + 1));
+    const days = daysAtTop(t);
+    const top = S.ladder[0];
+    const next = S.prizes.filter(p => p.date >= S.today).sort((a, b) => a.date < b.date ? -1 : 1)[0];
+    const open = S.challenges.filter(c => c.status === 'open').length;
+    const late = S.challenges.filter(c => c.status === 'open' && c.playBy < S.today).length;
+    $('strip').innerHTML =
+      '<div><b>' + esc(name(top)) + '</b><span>at the top for ' + topStreak(t) + ' days</span></div>' +
+      '<div><b>' + (next ? (diff(S.today, next.date) === 0 ? 'Today' : diff(S.today, next.date) + ' days') : 'None') + '</b><span>' + (next ? esc(next.label) : 'No prize dates left') + '</span></div>' +
+      '<div><b>' + open + ' open</b><span>' + (late ? late + ' overdue' : 'challenges') + '</span></div>';
+
+    $('flash').innerHTML = S.flash ? '<div class="flash">' + esc(S.flash.text) + '</div>' : '';
+
+    const me = S.viewer;
+    const myPos = me === 'admin' ? 0 : pos(me);
+    $('ladder-hint').textContent = me === 'admin'
+      ? 'As club admin you can challenge on a player\'s behalf from Challenges, decide overdue ones and add late joiners.'
+      : (isAway(me) ? 'You are away until ' + fmt(S.away[me]) + '.' : 'You are ' + ord(myPos) + '. You can challenge anyone up to ' + R.range + ' place' + (R.range === 1 ? '' : 's') + ' above you.');
+
+    const rects = captureRects();
+    const rows = [];
+    S.ladder.forEach((id, i) => {
+      const p = i + 1;
+      const inRange = me !== 'admin' && p < myPos && myPos - p <= R.range;
+      if (inRange && (i === 0 || !(myPos - (p - 1) <= R.range && p - 1 < myPos))) {
+        rows.push('<li class="range-line" aria-hidden="true">You can challenge</li>');
+      }
+      const chips = [];
+      if (days[id] && R.most) chips.push('<span class="chip chip--days">' + days[id] + ' days at the top</span>');
+      openFor(id).forEach(c => {
+        const other = c.ch === id ? c.df : c.ch;
+        const lateC = c.playBy < S.today;
+        chips.push('<span class="chip ' + (lateC ? 'chip--late' : 'chip--open') + '">' +
+          (c.ch === id ? 'Challenging ' : 'Challenged by ') + esc(name(other)) + ' · ' +
+          (lateC ? 'overdue' : 'by ' + fmtShort(c.playBy)) + '</span>');
+      });
+      const pr = protectedUntil(id);
+      if (pr && pr > S.today) chips.push('<span class="chip chip--safe">Protected until ' + fmtShort(pr) + '</span>');
+      if (isAway(id)) chips.push('<span class="chip chip--away">Away until ' + fmtShort(S.away[id]) + '</span>');
+      let act = '';
+      if (me !== 'admin') {
+        const can = canChallenge(me, id);
+        if (can && can.ok) act = '<button type="button" class="btn btn--save btn--sm" data-challenge="' + id + '">Challenge</button>';
+        else if (can) act = '<span class="why">' + esc(can.why) + '</span>';
+        if (id === me && !isAway(me) && R.away > 0 && !openFor(me).length) {
+          const left = R.away - (S.awayUsed[me] || 0);
+          if (left > 0) act = '<button type="button" class="btn btn--quiet btn--sm" data-away="' + id + '">I\'m away…</button>';
+        }
+      }
+      const cls = ['rung'];
+      if (i === 0) cls.push('is-top');
+      if (id === me) cls.push('is-me');
+      if (inRange) cls.push('in-range');
+      if (S.flash && S.flash.ids.includes(id)) cls.push('is-flash');
+      rows.push('<li class="' + cls.join(' ') + '" data-id="' + id + '">' +
+        '<span class="rung__pos">' + p + '</span>' +
+        '<div><div class="rung__name">' + (i === 0 ? CROWN : '') + esc(name(id)) + '<small>hc ' + P[id].hc + '</small>' + (id === me ? '<small>· you</small>' : '') + '</div>' +
+        (chips.length ? '<div class="rung__chips">' + chips.join('') + '</div>' : '') + '</div>' +
+        '<div>' + act + '</div></li>');
+    });
+    $('ladder').innerHTML = rows.join('');
+    playFlip(rects);
+    S.flash = null;
+  }
+
+  function topStreak(t) {
+    const spans = topSpans(t);
+    if (!spans.length) return 0;
+    let n = 0;
+    const id = spans[spans.length - 1].id;
+    for (let i = spans.length - 1; i >= 0 && spans[i].id === id; i--) n += spans[i].days;
+    return n;
+  }
+
+  // FLIP: rows slide to their new places after a result
+  let lastRects = null;
+  function captureRects() { const r = lastRects; lastRects = null; return r; }
+  function rememberRects() {
+    lastRects = {};
+    document.querySelectorAll('#ladder .rung').forEach(el => { lastRects[el.dataset.id] = el.getBoundingClientRect().top; });
+  }
+  function playFlip(rects) {
+    if (!rects || reduceMotion) return;
+    document.querySelectorAll('#ladder .rung').forEach(el => {
+      const was = rects[el.dataset.id];
+      if (was == null) return;
+      const dy = was - el.getBoundingClientRect().top;
+      if (!dy) return;
+      el.style.transition = 'none';
+      el.style.transform = 'translateY(' + dy + 'px)';
+      el.style.zIndex = '2';
+      requestAnimationFrame(() => requestAnimationFrame(() => {
+        el.style.transition = 'transform 0.7s cubic-bezier(.2,.7,.2,1)';
+        el.style.transform = '';
+        setTimeout(() => { el.style.zIndex = ''; }, 750);
+      }));
+    });
+  }
+
+  function renderChallenges() {
+    document.querySelectorAll('#ch-tabs button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.tab === chTab)));
+    const me = S.viewer;
+    let list = S.challenges.filter(c => chTab === 'open' ? c.status === 'open' : c.status !== 'open');
+    list = chTab === 'open' ? list.sort((a, b) => a.playBy < b.playBy ? -1 : 1) : list.sort((a, b) => a.decided > b.decided ? -1 : 1).slice(0, 25);
+    let html = '';
+    if (me === 'admin' && chTab === 'open') {
+      html += '<div class="card" style="padding:12px 14px"><b>Make a challenge for a player</b>' +
+        '<p class="muted small" style="margin:2px 0 8px">For players who don\'t use the app. The same rules apply.</p>' +
+        '<div style="display:flex; gap:6px; flex-wrap:wrap; align-items:center"><select id="adm-ch" class="btn btn--sm"></select> challenges <select id="adm-df" class="btn btn--sm"></select> <button type="button" class="btn btn--save btn--sm" id="adm-go">Challenge</button></div>' +
+        '<p class="small" id="adm-why" style="margin:6px 0 0; color: var(--late)"></p></div>';
+    }
+    if (!list.length) html += '<p class="muted">' + (chTab === 'open' ? 'No open challenges.' : 'Nothing played yet.') + '</p>';
+    list.forEach(c => {
+      const lateC = c.status === 'open' && c.playBy < S.today;
+      const mine = c.ch === me || c.df === me;
+      let meta, acts = '';
+      if (c.status === 'open') {
+        const left = diff(S.today, c.playBy);
+        meta = 'Made ' + fmtShort(c.issued) + ' · ' + (lateC ? '<b style="color:var(--late)">overdue since ' + fmtShort(add(c.playBy, 1)) + '</b>' : 'play by ' + fmt(c.playBy) + ' (' + (left === 0 ? 'today' : left + ' day' + (left === 1 ? '' : 's') + ' left') + ')');
+        if (mine || me === 'admin') acts += '<button type="button" class="btn btn--save btn--sm" data-result="' + c.id + '">Enter result</button>';
+        if (mine) acts += '<button type="button" class="btn btn--primary btn--sm" data-toast="Opens Find a time, as for any fixture">Find a time</button>';
+        if (me === 'admin' && lateC) {
+          acts += '<button type="button" class="btn btn--save btn--sm" data-award="' + c.id + ':' + c.ch + '">Award to ' + esc(name(c.ch)) + '</button>' +
+            '<button type="button" class="btn btn--save btn--sm" data-award="' + c.id + ':' + c.df + '">Award to ' + esc(name(c.df)) + '</button>' +
+            '<button type="button" class="btn btn--sm" data-cancel="' + c.id + '">Cancel it</button>';
+        } else if (me === 'admin') {
+          acts += '<button type="button" class="btn btn--sm" data-cancel="' + c.id + '">Cancel it</button>';
+        }
+        if (c.ch === me) acts += '<button type="button" class="btn btn--quiet btn--sm" data-withdraw="' + c.id + '">Withdraw</button>';
+      } else {
+        meta = (c.how === 'awarded' ? 'Awarded by the club admin ' : c.how === 'cancelled' ? 'Cancelled ' : 'Played ') + fmt(c.decided);
+      }
+      const v = c.score ? c.score[0] + '–' + c.score[1] : (c.how === 'awarded' ? 'w/o' : c.how === 'cancelled' ? '—' : 'v');
+      html += '<div class="ch' + (lateC ? ' is-late' : '') + '">' +
+        '<div class="ch__top"><div class="a">' + esc(name(c.ch)) + '<small>challenger · was ' + ord(c.chPos) + '</small></div>' +
+        '<div class="v">' + v + '</div>' +
+        '<div class="b">' + esc(name(c.df)) + '<small>was ' + ord(c.dfPos) + '</small></div></div>' +
+        '<div class="ch__meta">' + meta + '</div>' +
+        (c.move ? '<div class="ch__move">' + esc(c.move) + '</div>' : '') +
+        (acts ? '<div class="ch__acts">' + acts + '</div>' : '') + '</div>';
+    });
+    $('ch-list').innerHTML = html;
+    if (me === 'admin' && chTab === 'open') {
+      const opts = S.ladder.map(id => '<option value="' + id + '">' + ord(pos(id)) + ' ' + esc(name(id)) + '</option>').join('');
+      $('adm-ch').innerHTML = opts; $('adm-ch').value = S.ladder[S.ladder.length - 1];
+      const fillDf = () => {
+        const ch = $('adm-ch').value;
+        const ups = S.ladder.filter(id => pos(id) < pos(ch) && pos(ch) - pos(id) <= R.range);
+        $('adm-df').innerHTML = ups.length ? ups.map(id => '<option value="' + id + '">' + ord(pos(id)) + ' ' + esc(name(id)) + '</option>').join('') : '<option value="">(nobody above in range)</option>';
+        checkAdm();
+      };
+      const checkAdm = () => {
+        const ch = $('adm-ch').value, df = $('adm-df').value;
+        const can = df ? canChallenge(ch, df) : { ok: false, why: 'Nobody in range' };
+        $('adm-why').textContent = can && !can.ok ? can.why.replace(/^You have/, name(ch) + ' has').replace(/^You played them/, 'They played each other').replace(/^You are/, name(ch) + ' is') : '';
+        $('adm-go').disabled = !(can && can.ok);
+      };
+      $('adm-ch').onchange = fillDf; $('adm-df').onchange = checkAdm;
+      $('adm-go').onclick = () => openChallenge($('adm-ch').value, $('adm-df').value);
+      fillDf();
+    }
+  }
+
+  function renderPrizes() {
+    const t = effectiveToday();
+    const days = daysAtTop(t);
+    let html = '';
+    S.prizes.slice().sort((a, b) => a.date < b.date ? -1 : 1).forEach(p => {
+      const past = p.date < S.today || (p.date === S.today && S.today >= S.end);
+      const holder = past ? orderOn(p.date)[0] : S.ladder[0];
+      html += '<div class="prize"><div class="prize__icon" aria-hidden="true">' + (past ? '🏆' : '⏳') + '</div>' +
+        '<div><b>' + esc(p.label) + '</b><div class="muted small">' + fmt(p.date) + (past ? '' : ' · in ' + diff(S.today, p.date) + ' days') + '</div></div>' +
+        '<div style="text-align:right">' + (past ? '<b>' + esc(name(holder)) + '</b><div class="muted small">won</div>' : '<b>' + esc(name(holder)) + '</b><div class="muted small">if it ended today</div>') + '</div></div>';
+    });
+    if (R.most) {
+      const best = Object.entries(days).sort((a, b) => b[1] - a[1])[0];
+      html += '<div class="prize"><div class="prize__icon" aria-hidden="true">' + (S.today > S.end ? '🏆' : '⏳') + '</div>' +
+        '<div><b>Most days at the top</b><div class="muted small">Over the season, to ' + fmt(S.end) + '</div></div>' +
+        '<div style="text-align:right"><b>' + (best ? esc(name(best[0])) : '—') + '</b><div class="muted small">' + (best ? best[1] + ' days' : '') + '</div></div></div>';
+    }
+    $('prize-list').innerHTML = html;
+
+    const rows = Object.entries(days).sort((a, b) => b[1] - a[1]);
+    const max = rows.length ? rows[0][1] : 1;
+    $('days-note').textContent = R.most ? 'Counted to the end of each day. Ties: whoever got there first.' : 'Not a prize this season (Settings), but still worth showing.';
+    $('days-bars').innerHTML = rows.map(([id, n]) =>
+      '<div class="bar"><span>' + esc(name(id)) + '</span><i style="width:' + Math.max(4, Math.round(n / max * 100)) + '%"></i><span>' + n + ' d</span></div>').join('') || '<p class="muted small">Nobody yet.</p>';
+
+    // suggested extra awards
+    let extra = '<h2>Other awards</h2><p class="muted small" style="margin:4px 0 0">Suggested: turn them on under Settings.</p>';
+    if (R.climb) {
+      const startO = S.hist[0].order;
+      const climb = S.ladder.filter(id => startO.includes(id)).map(id => [id, startO.indexOf(id) - S.ladder.indexOf(id)]).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      extra += '<h3 class="group-h">Biggest climber</h3>' + climb.map(([id, n]) => '<div class="bar"><span>' + esc(name(id)) + '</span><span>' + ord(startO.indexOf(id) + 1) + ' → ' + ord(pos(id)) + '</span><span>' + (n > 0 ? '+' : '') + n + '</span></div>').join('');
+    }
+    if (R.busy) {
+      const n = {};
+      S.challenges.forEach(c => { if (c.how === 'played') { n[c.ch] = (n[c.ch] || 0) + 1; n[c.df] = (n[c.df] || 0) + 1; } });
+      const busy = Object.entries(n).sort((a, b) => b[1] - a[1]).slice(0, 3);
+      extra += '<h3 class="group-h">Most challenges played</h3>' + busy.map(([id, k]) => '<div class="bar"><span>' + esc(name(id)) + '</span><span></span><span>' + k + '</span></div>').join('');
+    }
+    $('extra-awards').innerHTML = extra;
+
+    const cp = $('chart-player');
+    const want = cp.value || (S.viewer !== 'admin' ? S.viewer : S.ladder[0]);
+    cp.innerHTML = S.ladder.map(id => '<option value="' + id + '">' + esc(name(id)) + '</option>').join('');
+    cp.value = want;
+    drawChart(cp.value);
+
+    $('log').innerHTML = S.log.slice().sort((a, b) => a.date > b.date ? -1 : 1).slice(0, 20)
+      .map(e => '<li><span>' + fmtShort(e.date) + '</span><span>' + esc(e.text) + '</span></li>').join('');
+  }
+
+  function drawChart(id) {
+    const W = 560, H = 220, l = 30, r = 10, tp = 10, b = 24;
+    const n = S.ladder.length;
+    const t = effectiveToday();
+    const span = Math.max(1, diff(S.start, S.end));
+    const x = d => l + (W - l - r) * diff(S.start, d) / span;
+    const y = p => tp + (H - tp - b) * (p - 1) / Math.max(1, n - 1);
+    let path = '', prev = null;
+    S.hist.forEach(h => {
+      if (h.date > t) return;
+      const p = h.order.indexOf(id) + 1;
+      if (!p) return;
+      const X = x(h.date).toFixed(1), Y = y(p).toFixed(1);
+      path += prev == null ? 'M' + X + ' ' + Y : ' H' + X + ' V' + Y;
+      prev = p;
+    });
+    if (prev != null) path += ' H' + x(t).toFixed(1);
+    let g = '';
+    [1, Math.ceil(n / 2), n].forEach(p => {
+      g += '<line x1="' + l + '" x2="' + (W - r) + '" y1="' + y(p) + '" y2="' + y(p) + '" stroke="#e7e0d2"/>' +
+        '<text x="' + (l - 6) + '" y="' + (y(p) + 4) + '" text-anchor="end" font-size="11" fill="#5b5248">' + ord(p) + '</text>';
+    });
+    S.prizes.forEach(p => {
+      g += '<line x1="' + x(p.date) + '" x2="' + x(p.date) + '" y1="' + tp + '" y2="' + (H - b) + '" stroke="#c9a227" stroke-dasharray="3 3"/>' +
+        '<text x="' + x(p.date) + '" y="' + (H - 8) + '" text-anchor="' + (x(p.date) > W - 40 ? 'end' : 'middle') + '" font-size="10" fill="#8a6a14">' + fmtShort(p.date) + '</text>';
+    });
+    g += '<line x1="' + x(t) + '" x2="' + x(t) + '" y1="' + tp + '" y2="' + (H - b) + '" stroke="#0f6b3a"/>' +
+      '<text x="' + x(S.start) + '" y="' + (H - 8) + '" font-size="10" fill="#5b5248">' + fmtShort(S.start) + '</text>';
+    g += '<path d="' + path + '" fill="none" stroke="#0f6b3a" stroke-width="2.5" stroke-linejoin="round"/>';
+    $('chart').innerHTML = g;
+  }
+
+  const RULE_IDS = { range: 'r-range', play: 'r-play', max: 'r-max', bo: 'r-bo', move: 'r-move', protect: 'r-protect', again: 'r-again', idle: 'r-idle', idleDrop: 'r-idle-drop', away: 'r-away', lock: 'r-lock' };
+  function renderSettings() {
+    Object.entries(RULE_IDS).forEach(([k, id]) => { $(id).value = R[k]; });
+    $('r-most').checked = R.most; $('r-climb').checked = R.climb; $('r-busy').checked = R.busy;
+    $('r-season').textContent = fmt(S.start) + ' to ' + fmt(S.end);
+    $('r-prizes').innerHTML = S.prizes.map(p => '<div class="set"><label>Prize date</label><span><input type="text" value="' + esc(p.label) + '" data-plabel="' + p.id + '" style="width:12rem"> <input type="date" value="' + p.date + '" data-pdate="' + p.id + '"></span></div>').join('') +
+      '<div class="set"><label>Another prize date</label><button type="button" class="btn btn--sm" id="add-prize">Add</button><p>"Top of the ladder on this date". For example New Year, the club\'s open day, or each month end.</p></div>';
+    $('add-prize').onclick = () => {
+      S.prizes.push({ id: 'p' + (S.nextId++), label: 'Top at the end of February', date: '2027-02-28' });
+      renderSettings();
+    };
+    document.querySelectorAll('[data-plabel]').forEach(el => { el.oninput = () => { S.prizes.find(p => p.id === el.dataset.plabel).label = el.value; renderRules(); }; });
+    document.querySelectorAll('[data-pdate]').forEach(el => { el.onchange = () => { if (el.value) S.prizes.find(p => p.id === el.dataset.pdate).date = el.value; renderRules(); }; });
+    renderRules();
+  }
+
+  function renderRules() {
+    const s = n => (n === 1 ? '' : 's');
+    const li = [];
+    li.push('You can challenge any player up to ' + R.range + ' place' + s(R.range) + ' above you. You can\'t challenge anyone below you.');
+    li.push('A challenge must be played within ' + R.play + ' days. After that the club admin decides it: they can award it to either player or cancel it.');
+    li.push(R.max === 1 ? 'You can have one challenge open at a time, made or received.' : 'You can have up to ' + R.max + ' challenges open at a time, made or received.');
+    li.push(R.move === 'leapfrog'
+      ? 'If the challenger wins, they take the beaten player\'s place and everyone in between moves down one. If they lose, nobody moves.'
+      : 'If the challenger wins, the two players swap places. If they lose, nobody moves.');
+    if (R.protect) li.push('A player who defends their place can\'t be challenged again for ' + R.protect + ' days.');
+    if (R.again) li.push('The same two players can\'t play each other again for ' + R.again + ' days.');
+    if (R.idle) li.push('A player who hasn\'t played for ' + R.idle + ' days drops ' + R.idleDrop + ' place' + s(R.idleDrop) + '.');
+    if (R.away) li.push('You can mark yourself away for up to ' + R.away + ' days a season. While away you keep your place, and you can\'t challenge or be challenged.');
+    if (R.lock) li.push('No new challenges can be made in the ' + R.lock + ' days before a prize date.');
+    li.push('New players join at the bottom.');
+    const pz = S.prizes.map(p => esc(p.label) + ' (' + fmt(p.date) + ')');
+    if (R.most) pz.push('most days at the top');
+    if (R.climb) pz.push('the biggest climber');
+    if (R.busy) pz.push('most challenges played');
+    if (pz.length) li.push('Prizes: ' + pz.join(', ') + '.');
+    $('rules-text').innerHTML = li.map(x => '<li>' + x + '</li>').join('');
+  }
+
+  let draft = null;
+  function renderStart() {
+    if (!draft) draft = S.ladder.slice();
+    $('order').innerHTML = draft.map((id, i) =>
+      '<li><b>' + (i + 1) + '</b><span>' + esc(name(id)) + ' <small class="muted">hc ' + P[id].hc + '</small></span>' +
+      '<button type="button" data-up="' + i + '" aria-label="Move ' + esc(name(id)) + ' up"' + (i === 0 ? ' disabled' : '') + '>▲</button>' +
+      '<button type="button" data-down="' + i + '" aria-label="Move ' + esc(name(id)) + ' down"' + (i === draft.length - 1 ? ' disabled' : '') + '>▼</button></li>').join('');
+  }
+
+  // ---------- dialogs ----------
+  let pending = null;
+  function openDlg(id) { $(id).classList.add('is-on'); }
+  function closeDlgs() { document.querySelectorAll('.back').forEach(b => b.classList.remove('is-on')); }
+
+  function openChallenge(ch, df) {
+    pending = { ch, df };
+    $('dc-title').textContent = 'Challenge ' + name(df);
+    $('dc-vs').innerHTML = '<div><div class="nm">' + esc(name(ch)) + '</div><div class="ps">' + ord(pos(ch)) + (S.viewer === ch ? ' · you' : '') + '</div></div><div class="muted">v</div>' +
+      '<div><div class="nm">' + esc(name(df)) + '</div><div class="ps">' + ord(pos(df)) + '</div></div>';
+    const after = moveOrder(S.ladder, ch, df);
+    $('dc-facts').innerHTML =
+      '<li><span>Play by</span><b>' + fmt(add(S.today, R.play)) + '</b></li>' +
+      '<li><span>Best of</span><b>' + R.bo + ' frames</b></li>' +
+      '<li><span>If ' + esc(name(ch)) + ' wins</span><b>' + esc(name(ch)) + ' goes ' + ord(after.indexOf(ch) + 1) + (R.move === 'swap' ? ', ' + esc(name(df)) + ' ' + ord(after.indexOf(df) + 1) : '') + '</b></li>' +
+      '<li><span>If ' + esc(name(df)) + ' wins</span><b>Nobody moves' + (R.protect ? '; ' + esc(name(df)) + ' is protected ' + R.protect + ' days' : '') + '</b></li>';
+    openDlg('dlg-challenge');
+  }
+
+  function sendChallenge() {
+    const { ch, df } = pending;
+    const c = newChallenge(ch, df, S.today);
+    S.log.push({ date: S.today, text: name(ch) + ' (' + ord(c.chPos) + ') challenges ' + name(df) + ' (' + ord(c.dfPos) + '). Play by ' + fmt(c.playBy) + '.' });
+    closeDlgs();
+    $('ds-title').textContent = 'Tell ' + name(df);
+    $('ds-text').innerHTML = esc(name(ch)) + ' (' + ord(c.chPos) + ') has challenged you (' + ord(c.dfPos) + ') on the ' + esc(S.comp) + '. Best of ' + R.bo + ', to be played by ' + fmt(c.playBy) + '. Pick a time here: <a href="#">https://…/fixtures.html?club=ierne&amp;find=8c1e…</a>';
+    openDlg('dlg-share');
+    render();
+  }
+
+  let rd = null;
+  function openResult(c) {
+    const need = Math.ceil(R.bo / 2);
+    rd = { c, a: 0, b: 0, need };
+    $('dr-title').textContent = name(c.ch) + ' v ' + name(c.df);
+    $('dr-sub').textContent = 'Challenge · best of ' + R.bo + ' · first to ' + need;
+    drawResult();
+    const now = S.ladder.slice();
+    const lo = Math.max(0, Math.min(now.indexOf(c.df), now.indexOf(c.ch)) - 1);
+    const hi = Math.min(now.length, Math.max(now.indexOf(c.df), now.indexOf(c.ch)) + 2);
+    // anyone whose place changes is highlighted
+    const list = o => '<ol start="' + (lo + 1) + '">' + o.slice(lo, hi).map(id => '<li class="' + (o.indexOf(id) !== now.indexOf(id) ? 'hl' : '') + '">' + esc(name(id)) + '</li>').join('') + '</ol>';
+    const lf = (() => { const save = R.move; R.move = 'leapfrog'; const o = moveOrder(now, c.ch, c.df); R.move = save; return o; })();
+    const sw = (() => { const save = R.move; R.move = 'swap'; const o = moveOrder(now, c.ch, c.df); R.move = save; return o; })();
+    $('dr-preview').innerHTML =
+      '<div class="box' + (R.move === 'leapfrog' ? ' is-on' : '') + '"><b class="small">Jumps above' + (R.move === 'leapfrog' ? ' (this ladder)' : '') + '</b>' + list(lf) + '</div>' +
+      '<div class="box' + (R.move === 'swap' ? ' is-on' : '') + '"><b class="small">Swap places' + (R.move === 'swap' ? ' (this ladder)' : '') + '</b>' + list(sw) + '</div>';
+    openDlg('dlg-result');
+  }
+  function drawResult() {
+    const c = rd.c;
+    const side = (k, id, p) => '<div><div class="nm">' + esc(name(id)) + '</div><div class="ps">' + ord(p) + '</div><div class="num">' + rd[k] + '</div>' +
+      '<div class="step"><button type="button" data-sc="' + k + ':-1" aria-label="One less">−</button><button type="button" data-sc="' + k + ':1" aria-label="One more">+</button></div></div>';
+    $('dr-vs').innerHTML = side('a', c.ch, pos(c.ch)) + '<div class="muted">v</div>' + side('b', c.df, pos(c.df));
+    const done = (rd.a === rd.need) !== (rd.b === rd.need);
+    $('dr-save').disabled = !done;
+  }
+
+  // ---------- events ----------
+  function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('is-on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('is-on'), 1400); }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('button, [data-close]');
+    if (!b) { if (e.target.classList.contains('back')) closeDlgs(); return; }
+    if (b.dataset.go) { screen = b.dataset.go; if (screen === 'start') draft = null; render(); window.scrollTo(0, 0); return; }
+    if (b.hasAttribute('data-close')) { closeDlgs(); return; }
+    if (b.dataset.toast) { toast(b.dataset.toast); return; }
+    if (b.dataset.challenge) { openChallenge(S.viewer, b.dataset.challenge); return; }
+    if (b.dataset.tab) { chTab = b.dataset.tab; render(); return; }
+    if (b.dataset.result) { openResult(S.challenges.find(c => c.id === +b.dataset.result)); return; }
+    if (b.dataset.award) {
+      const [cid, w] = b.dataset.award.split(':');
+      const c = S.challenges.find(x => x.id === +cid);
+      if (screen === 'challenges') { screen = 'ladder'; render(); }
+      rememberRects();
+      decide(c, w, 'awarded');
+      screen = 'ladder'; render(); return;
+    }
+    if (b.dataset.cancel) { cancel(S.challenges.find(c => c.id === +b.dataset.cancel)); render(); toast('Cancelled'); return; }
+    if (b.dataset.withdraw) {
+      const c = S.challenges.find(x => x.id === +b.dataset.withdraw);
+      c.status = 'cancelled'; c.how = 'cancelled'; c.decided = S.today; c.move = 'Withdrawn by ' + name(c.ch) + '. Nobody moves.';
+      S.log.push({ date: S.today, text: name(c.ch) + ' withdraws the challenge to ' + name(c.df) + '.' });
+      render(); toast('Withdrawn'); return;
+    }
+    if (b.dataset.away) {
+      const id = b.dataset.away;
+      const left = R.away - (S.awayUsed[id] || 0);
+      const n = Math.min(7, left);
+      S.away[id] = add(S.today, n - 1); S.awayUsed[id] = (S.awayUsed[id] || 0) + n;
+      S.log.push({ date: S.today, text: name(id) + ' is away until ' + fmt(S.away[id]) + '.' });
+      toast('Away for ' + n + ' days (the real one asks for dates)'); render(); return;
+    }
+    if (b.dataset.sc) {
+      const [k, d] = b.dataset.sc.split(':');
+      rd[k] = Math.max(0, Math.min(rd.need, rd[k] + +d));
+      drawResult(); return;
+    }
+    if (b.dataset.up != null || b.dataset.down != null) {
+      const i = +(b.dataset.up != null ? b.dataset.up : b.dataset.down);
+      const j = b.dataset.up != null ? i - 1 : i + 1;
+      [draft[i], draft[j]] = [draft[j], draft[i]];
+      renderStart(); return;
+    }
+    switch (b.id) {
+      case 'dc-send': sendChallenge(); break;
+      case 'dr-save': {
+        const c = rd.c;
+        c.score = [rd.a, rd.b];
+        closeDlgs();
+        if (screen !== 'ladder') { screen = 'ladder'; render(); }
+        rememberRects();
+        decide(c, rd.a > rd.b ? c.ch : c.df, 'played');
+        render(); window.scrollTo(0, 0);
+        break;
+      }
+      case 'plus1': stepDay(); render(); break;
+      case 'plus7': for (let i = 0; i < 7; i++) stepDay(); render(); break;
+      case 'reset': seed(); draft = null; screen = 'ladder'; render(); toast('Back to the made-up season'); break;
+      case 'add-late': {
+        const l = LATE[S.lateIdx % LATE.length];
+        const id = l[0] + (S.lateIdx >= LATE.length ? S.lateIdx : '');
+        S.lateIdx++;
+        P[id] = { id, name: l[1], hc: l[2] };
+        S.ladder.push(id); S.joined[id] = S.today;
+        S.hist.push({ date: S.today, order: S.ladder.slice() });
+        S.log.push({ date: S.today, text: l[1] + ' joins at the bottom (' + ord(S.ladder.length) + ').' });
+        S.flash = { ids: [id], text: l[1] + ' joins at the bottom, ' + ord(S.ladder.length) + '.' };
+        render(); break;
+      }
+      case 'draw': for (let i = draft.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [draft[i], draft[j]] = [draft[j], draft[i]]; } renderStart(); break;
+      case 'by-hc': draft.sort((a, b) => P[a].hc - P[b].hc); renderStart(); break;
+      case 'by-last': draft = S.ladder.slice(); renderStart(); toast('Last season\'s ladder (here: today\'s order)'); break;
+      case 'start-go': {
+        const order = draft.slice();
+        S.start = S.today; S.ladder = order; S.startOrder = order.slice();
+        S.challenges = []; S.hist = [{ date: S.today, order: order.slice() }];
+        S.log = [{ date: S.today, text: 'The ladder starts. ' + name(order[0]) + ' is at the top.' }];
+        S.away = {}; S.awayUsed = {}; S.lastDrop = {}; S.joined = {};
+        S.end = add(S.today, 180);
+        S.prizes = [{ id: 'end', label: 'Top at the end of the season', date: S.end }];
+        S.viewer = order[order.length - 1];
+        screen = 'ladder'; render(); toast('A new season starts today'); break;
+      }
+    }
+  });
+
+  $('viewer').addEventListener('change', e => { S.viewer = e.target.value; render(); });
+  $('chart-player').addEventListener('change', e => drawChart(e.target.value));
+  Object.entries(RULE_IDS).forEach(([k, id]) => {
+    $(id).addEventListener('change', e => {
+      const v = e.target.value;
+      R[k] = k === 'move' ? v : Math.max(+e.target.min || 0, +v || 0);
+      if (k === 'play') S.challenges.forEach(c => { if (c.status === 'open') c.playBy = add(c.issued, R.play); });
+      renderRules();
+    });
+  });
+  ['most', 'climb', 'busy'].forEach(k => $('r-' + k).addEventListener('change', e => { R[k] = e.target.checked; renderRules(); }));
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeDlgs(); });
+
+  seed();
+  const step = new URLSearchParams(location.search).get('step');
+  if (step && document.querySelector('[data-screen="' + step + '"]')) screen = step;
+  if (step === 'settings' || step === 'start') S.viewer = 'admin';
+  render();
+})();
+</script>
+</body>
+</html>

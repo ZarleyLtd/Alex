@@ -157,16 +157,22 @@ export function gameType(v: unknown, fallback: GameType = "snooker"): GameType {
   throw new ApiError("Game type is not valid");
 }
 
-export const COMPETITION_TYPES = ["league", "knockout", "double-eliminator"] as const;
+export const COMPETITION_TYPES = ["league", "knockout", "double-eliminator", "ladder"] as const;
 export type CompetitionType = typeof COMPETITION_TYPES[number];
 
 export function competitionType(v: unknown): CompetitionType {
   const t = str(v).toLowerCase();
   if (t === "knockout") return "knockout";
   if (t === "double-eliminator" || t === "double_eliminator" || t === "doubleelim") return "double-eliminator";
+  if (t === "ladder") return "ladder";
   return "league";
 }
 
 export function isBracketType(t: string | null | undefined): boolean {
   return t === "knockout" || t === "double-eliminator";
+}
+
+/** Types that hold all their players in one group, id 'ko': the draws and the ladder. */
+export function isSingleGroupType(t: string | null | undefined): boolean {
+  return isBracketType(t) || t === "ladder";
 }

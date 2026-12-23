@@ -11,8 +11,14 @@ var ResultsPage = (function () {
   var comps = [];
   var data = null;
 
+  /** The day a result is listed under: its match date; for a ladder challenge with none, the day it was posted. */
+  function dayOf(f) {
+    if (f.matchDate) return f.matchDate;
+    return f.ladder && f.resultPostedAt ? String(f.resultPostedAt).slice(0, 10) : '';
+  }
+
   function sortKey(f) {
-    return (f.matchDate || '0000-00-00') + '|' + (f.resultPostedAt || '');
+    return (dayOf(f) || '0000-00-00') + '|' + (f.resultPostedAt || '');
   }
 
   function render() {
@@ -29,8 +35,8 @@ var ResultsPage = (function () {
     summary.innerHTML = esc([Formatters.compTypeLabel(comp.competitionType), Formatters.gameLabel(comp.gameType)].join(' · ')) +
       ' · ' + played.length + ' result' + (played.length === 1 ? '' : 's') +
       (pending ? ' (' + pending + ' awaiting approval)' : '') +
-      (comp.competitionType === 'league' ? ' · <a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">Standings</a>' : '') +
-      ' · <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">Fixtures</a>' +
+      (League.hasStandings(comp) ? ' · <a href="' + esc(AppConfig.pageUrl('standings.html', { comp: comp.compId })) + '">' + (League.isLadder(comp) ? 'Ladder' : 'Standings') + '</a>' : '') +
+      ' · <a href="' + esc(AppConfig.pageUrl('fixtures.html', { comp: comp.compId })) + '">' + (League.isLadder(comp) ? 'Challenges' : 'Fixtures') + '</a>' +
       League.linkedCompsHtml(comps, comp, 'results.html');
     if (!played.length) {
       box.innerHTML = '<p class="muted">No results yet.</p>';
@@ -49,7 +55,7 @@ var ResultsPage = (function () {
     var html = '';
     var current = null;
     played.forEach(function (f) {
-      var day = f.matchDate || '';
+      var day = dayOf(f);
       if (day !== current) {
         if (current !== null) html += '</ul></section>';
         html += '<section class="round"><h2 class="round__title">' + esc(day ? Formatters.formatDate(day) : 'Date not given') + '</h2><ul class="fx-list">';

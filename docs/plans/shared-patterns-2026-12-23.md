@@ -1,6 +1,6 @@
 # Shared patterns: review and plan
 
-Status: **plan only** (review 2026-12-23). Nothing built.
+Status: **done** (23 Dec 2026), as item 0 of `docs/plans/ladder.md`: the animated logo is in the `sw.js` shell (`alex-shell-v59`), the two docs are written, and the line-ending noise on `feedback-report.js` is cleared.
 
 This plan checks Alex against every `jp-*` shared pattern in `cursor-sites-shared`, using the specs in `ui/`, `installable-app/`, `account/`, `supabase/`, `jp-logo/` and `feedback/`. Alex is the reference app for feedback reports, for sending invites and reset codes, and for Change password, so only small gaps remain. `manage-fixtures.html` is a redirect stub and was left out.
 

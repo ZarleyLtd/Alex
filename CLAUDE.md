@@ -15,7 +15,7 @@ Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of 
 ## Decisions (v1)
 
 - Hero image per club: a bundled library plus an optional upload (compressed to about 100 KB). Only the main admin picks it, during club setup.
-- v1 includes double-elimination, breaks, handicaps, and player-posted results with approval plus a scorecard photo.
+- v1 includes double-elimination, ladders (`docs/plans/ladder.md`: the order is replayed from the starting order and decided challenges, never stored; a result moves the ladder when posted), breaks, handicaps, and player-posted results with approval plus a scorecard photo.
 - Singles only. The schema leaves room for sides or teams later.
 - Game type is set per competition (snooker, 8-ball, 9-ball, 10-ball; Blackball was folded into 8-ball) with a club default. Pool competitions say "racks" instead of "frames" and hide breaks.
 - Scoring per competition: points per win and points per frame won (2/0 is ierne-snooker style, 0/1 is CrossGuns style). Tiebreak: points, frame difference, head-to-head among the tied players (applied again within any set still level). Players still level share a place (`3=`); name is never a tiebreak. A league must award points for a win or per frame won (both 0 is refused).
@@ -31,6 +31,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 - `node scripts/sync-components.mjs` after editing anything in `components/`: it copies each component into every page between its `<!-- component:name -->` markers (`--check` only reports stale pages).
 - `node scripts/verify-api.mjs [--club <id>]`: read-only check of the deployed function (run it after a deploy).
 - `node scripts/check-double-elim.mjs`: counts losers-side rematches in generated double-elimination draws (run it after changing `engine.ts`).
+- `node scripts/check-ladder.mjs`: worked examples and random seasons through the ladder engine (run it after changing `ladder.ts`).
 
 - `supabase functions deploy alex-api --project-ref yzyipxvlsoxfphwobfkb --no-verify-jwt --use-api` after **any** change under `supabase/functions/alex-api/`.
 - Schema changes: `supabase migration new <name>`, write SQL that touches only schema `alex` (and the `alex-*` buckets), apply it with the Supabase MCP `apply_migration`, then rename the local file to the version the remote recorded. **Never run `supabase db push`** (shared project; see the `jp-shared-supabase` skill).
@@ -41,7 +42,7 @@ There is no build step. Serve the folder with `npx serve .` (http://localhost:30
 
 **CORS-simple requests:** reads are `GET ?action=…&club=…` with no custom headers. Writes are `POST` with `application/x-www-form-urlencoded` and one `data` field holding JSON `{ action, clubId, data, sessionToken }`.
 
-**Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `schedule.ts` (Find a time), `stats.ts` (standings, top breaks, handicaps), `fees.ts` (entry fees), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
+**Edge Function modules** (`supabase/functions/alex-api/`): `index.ts` (router and action tables), `db.ts` (connection, `ApiError`, parsers), `accounts.ts`, `clubs.ts` (limits, hero images), `players.ts`, `competitions.ts`, `engine.ts` (pure fixture generation), `fixtures.ts` (fixtures, bracket feeds, results, approvals, slips, breaks), `schedule.ts` (Find a time), `stats.ts` (standings, top breaks, handicaps), `ladder.ts` (pure ladder engine), `ladders.ts` (ladder actions), `fees.ts` (entry fees), `storage.ts`. New actions go in the right table in `index.ts` and in `docs/API.md`.
 
 **Clubs:** every page except the landing page needs `?club=<id>`. `require-club.js` locks the page (class `club-invalid`) when the ID is missing, unknown or suspended. The last club is remembered for the installed app. The competition chosen on Standings, Fixtures, Results or Top Breaks is remembered per club (`localStorage` `alex.comp.<clubId>`) and used when the address has no `?comp=` (`League.fillCompSelect`).
 

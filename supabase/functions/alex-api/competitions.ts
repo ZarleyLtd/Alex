@@ -1,8 +1,9 @@
 // Competitions, their groups and rosters.
 //
-// Types: league (groups play a round-robin), knockout, double-eliminator.
-// Knockout and double-eliminator competitions hold all their players in one
+// Types: league (groups play a round-robin), knockout, double-eliminator, ladder.
+// Knockout, double-eliminator and ladder competitions hold all their players in one
 // group, id 'ko'. A league may have a linked knockout via parent_competition_id.
+// A ladder's rules are in ladder_rules (ladder.ts; docs/plans/ladder.md).
 
 import { type Actor, requireClubAdmin } from "./accounts.ts";
 import { assertCompetitionCapacity } from "./clubs.ts";
@@ -15,6 +16,7 @@ import {
   gameType,
   intOr,
   isBracketType,
+  isSingleGroupType,
   amountOut,
   isUuid,
   optCents,
@@ -23,6 +25,7 @@ import {
   parseBestOf,
   str,
 } from "./db.ts";
+import { DEFAULT_RULES, type LadderRules } from "./ladder.ts";
 
 export const KO_GROUP_ID = "ko";
 const GROUP_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,19}$/;
@@ -49,7 +52,46 @@ export type CompRow = {
   archived_at: string | null;
   display_order: number;
   notes: string | null;
+  ladder_rules: Partial<LadderRules> | null;
 };
+
+/** A ladder's rules with the defaults filled in. */
+export function ladderRulesOf(r: CompRow): LadderRules {
+  return { ...DEFAULT_RULES, ...(r.ladder_rules || {}) } as LadderRules;
+}
+
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A ladder's rules from the competition dialog, checked; anything left out keeps `prior`. */
+export function parseLadderRules(v: unknown, prior: LadderRules): LadderRules {
+  const d = (v && typeof v === "object" ? v : {}) as Data;
+  const n = (key: keyof LadderRules, min: number, max: number, label: string) =>
+    intOr(d[key], prior[key] as number, min, max, label);
+  const move = d.move === undefined ? prior.move : str(d.move);
+  if (move !== "leapfrog" && move !== "swap") throw new ApiError("When the challenger wins: jump above, or swap places");
+  const prizesIn = d.prizes === undefined ? prior.prizes : Array.isArray(d.prizes) ? d.prizes as Data[] : [];
+  if (prizesIn.length > 12) throw new ApiError("At most 12 prize dates.");
+  const prizes = prizesIn.map((p) => {
+    const name = optText(p?.name, 60);
+    const date = str(p?.date);
+    if (!name) throw new ApiError("Give each prize date a name, e.g. Top at Christmas.");
+    if (!DATE_RE.test(date) || Number.isNaN(Date.parse(date + "T00:00:00Z"))) throw new ApiError(`${name}: choose a date.`);
+    return { name, date };
+  }).sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  const flag = (key: "mostDays" | "climber" | "mostPlayed") => (d[key] === undefined ? prior[key] : bool(d[key]));
+  return {
+    range: n("range", 1, 20, "Challenge up to (places)"),
+    playDays: n("playDays", 1, 90, "Play within (days)"),
+    maxOpen: n("maxOpen", 1, 5, "Open challenges per player"),
+    move,
+    protectDays: n("protectDays", 0, 90, "Protected after defending (days)"),
+    againDays: n("againDays", 0, 365, "Same two players again after (days)"),
+    prizes,
+    mostDays: flag("mostDays"),
+    climber: flag("climber"),
+    mostPlayed: flag("mostPlayed"),
+  };
+}
 
 /**
  * The payment methods Entry fees offers besides Cash and Other (feedback-2026-12-19 item 7): a
@@ -75,7 +117,7 @@ function compCols(sql: Sql) {
   return sql`competition_id, club_id, name, competition_type, game_type, parent_competition_id,
     best_of, round_best_of, points_per_win, points_per_frame, use_handicaps, show_sit_outs, min_top_break, entry_fee_cents, payment_methods,
     to_char(starts_on, 'YYYY-MM-DD') as starts_on, to_char(ends_on, 'YYYY-MM-DD') as ends_on,
-    is_current, archived_at, display_order, notes`;
+    is_current, archived_at, display_order, notes, ladder_rules`;
 }
 
 export function compOut(r: CompRow) {
@@ -100,6 +142,7 @@ export function compOut(r: CompRow) {
     archived: !!r.archived_at,
     displayOrder: r.display_order,
     notes: r.notes || "",
+    ladderRules: r.competition_type === "ladder" ? ladderRulesOf(r) : null,
   };
 }
 
@@ -147,10 +190,12 @@ export async function resolveComp(
   return rows[0] || null;
 }
 
+/** The one group of a draw or a ladder (id 'ko'). */
 export async function ensureKnockoutGroup(sql: Sql, comp: CompRow) {
+  const name = comp.competition_type === "ladder" ? "Ladder" : "Draw";
   await sql`
     insert into alex.competition_groups (competition_id, group_id, club_id, name, display_order)
-    values (${comp.competition_id}, ${KO_GROUP_ID}, ${comp.club_id}, 'Draw', 0)
+    values (${comp.competition_id}, ${KO_GROUP_ID}, ${comp.club_id}, ${name}, 0)
     on conflict (competition_id, group_id) do nothing
   `;
 }
@@ -192,7 +237,7 @@ export async function getCompetitions(sql: Sql, clubId: string, params: URLSearc
 
 export async function getCompetitionGroups(sql: Sql, clubId: string, params: URLSearchParams) {
   const comp = await requireComp(sql, clubId, params.get("compId") ?? params.get("comp"));
-  const bracket = isBracketType(comp.competition_type);
+  const bracket = isSingleGroupType(comp.competition_type);
   const rows = await sql<{ group_id: string; name: string; display_order: number; player_count: number }[]>`
     select g.group_id, g.name, g.display_order,
            (select count(*)::int from alex.competition_players cp
@@ -269,6 +314,10 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
       ? prior?.display_order ?? 0
       : intOr(data.displayOrder, 0, -1000, 1000, "Display order"),
     notes: optText(data.notes, 4000),
+    // A ladder's rules; left out, a ladder keeps the ones it has (the defaults for a new one).
+    ladder_rules: type === "ladder"
+      ? sql.json(parseLadderRules(data.ladderRules, prior?.competition_type === "ladder" ? ladderRulesOf(prior) : DEFAULT_RULES) as never)
+      : prior?.ladder_rules ? sql.json(prior.ladder_rules as never) : null,
   };
   // Saved on its own with a text[] cast (an empty list has no type to infer).
   const methods = data.paymentMethods === undefined ? prior?.payment_methods ?? [] : paymentMethods(data.paymentMethods);
@@ -285,7 +334,7 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     }
     await sql`update alex.competitions set ${sql(fields)}, payment_methods = ${methods}::text[], updated_at = now() where competition_id = ${compId}`;
     const comp = (await loadComp(sql, clubId, compId))!;
-    if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+    if (isSingleGroupType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
     return { success: true, competition: compOut(comp) };
   }
 
@@ -297,7 +346,7 @@ export async function upsertCompetition(sql: Sql, actor: Actor | null, clubId: s
     await sql`update alex.competitions set payment_methods = ${methods}::text[] where competition_id = ${inserted[0]!.competition_id}`;
   }
   const comp = (await loadComp(sql, clubId, inserted[0]!.competition_id))!;
-  if (isBracketType(comp.competition_type)) {
+  if (isSingleGroupType(comp.competition_type)) {
     await ensureKnockoutGroup(sql, comp);
   } else if (data.createGroup !== false) {
     await sql`
@@ -381,6 +430,7 @@ export async function upsertCompetitionGroup(sql: Sql, actor: Actor | null, club
   if (isBracketType(comp.competition_type)) {
     throw new ApiError("Knockout competitions have a single draw, not groups.");
   }
+  if (comp.competition_type === "ladder") throw new ApiError("A ladder is one list of players, not groups.");
   const name = optText(data.name, 60);
   if (!name) throw new ApiError("Group name is required");
   const displayOrder = intOr(data.displayOrder, 0, -1000, 1000, "Display order");
@@ -440,7 +490,8 @@ export async function setCompetitionPlayer(sql: Sql, actor: Actor | null, clubId
   if (!isUuid(playerId)) throw new ApiError("playerId is required");
   const player = await sql`select 1 from alex.players where club_id = ${clubId} and player_id = ${playerId}`;
   if (!player.length) throw new ApiError("Player not found", 404);
-  const takeOut = data.groupId === null || data.remove === true || (str(data.groupId) === "" && !isBracketType(comp.competition_type));
+  const single = isSingleGroupType(comp.competition_type);
+  const takeOut = data.groupId === null || data.remove === true || (str(data.groupId) === "" && !single);
   if (takeOut) {
     const fx = await sql`
       select 1 from alex.fixtures where competition_id = ${comp.competition_id}
@@ -450,8 +501,8 @@ export async function setCompetitionPlayer(sql: Sql, actor: Actor | null, clubId
     await sql`delete from alex.competition_players where competition_id = ${comp.competition_id} and player_id = ${playerId}`;
     return { success: true, removed: true };
   }
-  const groupId = isBracketType(comp.competition_type) ? KO_GROUP_ID : str(data.groupId);
-  if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+  const groupId = single ? KO_GROUP_ID : str(data.groupId);
+  if (single) await ensureKnockoutGroup(sql, comp);
   const group = await sql`
     select 1 from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}
   `;
@@ -472,8 +523,9 @@ export async function setCompetitionPlayer(sql: Sql, actor: Actor | null, clubId
 export async function setGroupRoster(sql: Sql, actor: Actor | null, clubId: string, data: Data) {
   requireClubAdmin(actor, clubId);
   const comp = await requireComp(sql, clubId, data.compId);
-  const groupId = isBracketType(comp.competition_type) ? KO_GROUP_ID : str(data.groupId);
-  if (isBracketType(comp.competition_type)) await ensureKnockoutGroup(sql, comp);
+  const single = isSingleGroupType(comp.competition_type);
+  const groupId = single ? KO_GROUP_ID : str(data.groupId);
+  if (single) await ensureKnockoutGroup(sql, comp);
   const group = await sql`
     select 1 from alex.competition_groups where competition_id = ${comp.competition_id} and group_id = ${groupId}
   `;
