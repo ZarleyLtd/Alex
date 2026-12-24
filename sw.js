@@ -1,7 +1,8 @@
 // Service worker: precaches the app shell, then network-first for same-origin GETs with the
 // cache as the offline fallback. API calls (another origin) are never cached.
 // Bump CACHE whenever SHELL or a precached file changes.
-var CACHE = 'alex-shell-v59';
+var CACHE_PREFIX = 'alex-shell-';
+var CACHE = CACHE_PREFIX + 'v60';
 var SHELL = [
   './',
   './approvals.html',
@@ -95,9 +96,13 @@ self.addEventListener('install', function (event) {
   self.skipWaiting();
 });
 
+// Other CursorSites apps share this origin (zarleyltd.github.io), so only
+// delete this app's own old caches.
 self.addEventListener('activate', function (event) {
   event.waitUntil(caches.keys().then(function (keys) {
-    return Promise.all(keys.filter(function (key) { return key !== CACHE; }).map(function (key) {
+    return Promise.all(keys.filter(function (key) {
+      return key.indexOf(CACHE_PREFIX) === 0 && key !== CACHE;
+    }).map(function (key) {
       return caches.delete(key);
     }));
   }));
