@@ -3,7 +3,8 @@
 //
 // A challenge is a fixture (stage 'ladder', group 'ko', player A the challenger) plus a row in
 // alex.ladder_challenges. Its result is entered like any other (result dialog, approvals,
-// scorecard photo, breaks, Find a time) and moves the ladder as soon as it is posted.
+// scorecard photo, breaks, Find a time) and moves the ladder as soon as it is posted, from the
+// date the match was played (checkLadderImpact warns when that rewrites what already happened).
 //   makeChallenge    the challenger (a connected player), or a club admin for any player
 //   cancelChallenge  the challenger (withdraw) or a club admin, before a result
 //   awardChallenge   a club admin, once the challenge is overdue: the winner gets a walkover score
@@ -21,6 +22,7 @@ import {
   type MoveRule,
   type Reason,
   addDays,
+  awardsOf,
   bySeed,
   dailySnapshots,
   dateOf,
@@ -28,8 +30,10 @@ import {
   eligibility,
   eligibilityTable,
   firstChallengeAt,
+  impactOf,
   isDecided,
   orderOn,
+  playedDate,
   protectedUntil,
   replay,
   topStreak,
@@ -52,6 +56,7 @@ type ChallengeRow = {
   score_a: number | null;
   score_b: number | null;
   result_posted_at: Date | string | null;
+  match_date: string | null;
   result_approved: boolean;
   awarded: boolean;
   challenger_pos: number;
@@ -79,6 +84,7 @@ async function loadState(sql: Sql, comp: CompRow): Promise<State> {
     sql<ChallengeRow[]>`
       select f.fixture_id, f.player_a_id, f.player_b_id, lc.move_rule, lc.created_at,
              to_char(lc.play_by, 'YYYY-MM-DD') as play_by, f.score_a, f.score_b, f.result_posted_at,
+             to_char(f.match_date, 'YYYY-MM-DD') as match_date,
              f.result_approved, lc.awarded, lc.challenger_pos, lc.defender_pos, f.best_of
         from alex.ladder_challenges lc join alex.fixtures f on f.fixture_id = lc.fixture_id
        where lc.competition_id = ${comp.competition_id}
@@ -104,6 +110,8 @@ async function loadState(sql: Sql, comp: CompRow): Promise<State> {
       scoreA: r.score_a,
       scoreB: r.score_b,
       postedAt: iso(r.result_posted_at),
+      // A walkover wasn't played: any date on it is only one the players had arranged.
+      playedOn: r.awarded ? null : r.match_date,
       awarded: r.awarded,
     })),
   };
@@ -173,14 +181,6 @@ export async function getLadder(sql: Sql, clubId: string, params: URLSearchParam
   const ctx = ctxOf(st, rp.order);
   const handicaps = await currentHandicaps(sql, comp);
 
-  const played: Record<string, number> = {};
-  for (const c of st.challenges) {
-    if (!isDecided(c) || c.awarded) continue;
-    played[c.challengerId] = (played[c.challengerId] || 0) + 1;
-    played[c.defenderId] = (played[c.defenderId] || 0) + 1;
-  }
-  const top3 = <T>(list: T[], key: (x: T) => number) => list.slice().sort((a, b) => key(b) - key(a)).slice(0, 3);
-
   const byId = new Map(st.rows.map((r) => [r.fixture_id, r]));
   return {
     success: true,
@@ -216,7 +216,7 @@ export async function getLadder(sql: Sql, clubId: string, params: URLSearchParam
         issuedOn: dateOf(c.createdAt),
         playBy: c.playBy,
         status: decided ? (c.awarded ? "awarded" : "played") : c.playBy < st.today ? "overdue" : "open",
-        decidedOn: decided ? dateOf(c.postedAt!) : null,
+        decidedOn: decided ? playedDate(c) : null,
         scoreA: c.scoreA,
         scoreB: c.scoreB,
         bestOf: r.best_of,
@@ -234,17 +234,77 @@ export async function getLadder(sql: Sql, clubId: string, params: URLSearchParam
       past: p.date < st.today,
       playerId: rp.order.length ? (p.date < st.today ? orderOn(rp.snapshots, p.date)[0] : rp.order[0]) || null : null,
     })),
-    awards: {
-      mostDays: top3(Object.keys(days).map((id) => ({ playerId: id, days: days[id]! })), (x) => x.days),
-      climber: st.rules.climber
-        ? top3(rp.order.map((id, i) => ({ playerId: id, from: rp.startPos[id] ?? i + 1, to: i + 1, gain: (rp.startPos[id] ?? i + 1) - (i + 1) })), (x) => x.gain)
-        : [],
-      mostPlayed: st.rules.mostPlayed
-        ? top3(Object.keys(played).map((id) => ({ playerId: id, played: played[id]! })), (x) => x.played)
-        : [],
-    },
+    awards: awardsOf(rp, st.challenges, st.rules, days),
     handicaps,
   };
+}
+
+/* ---------- a result that rewrites the past ---------- */
+
+function dayText(date: string): string {
+  return new Date(date + "T00:00:00Z").toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+/** Why a challenge could not have been made, as it would have been at the time. */
+function pastReasonText(r: Reason, st: State, c: LadderChallenge): string {
+  const ch = st.names.get(c.challengerId) || "the challenger";
+  const df = st.names.get(c.defenderId) || "the other player";
+  const open = st.rules.maxOpen === 1 ? "a challenge" : `${st.rules.maxOpen} challenges`;
+  switch (r.code) {
+    case "not-above": return `${df} would already have been below ${ch}`;
+    case "out-of-range": return `${df} would have been more than ${st.rules.range} place${st.rules.range === 1 ? "" : "s"} above ${ch}`;
+    case "own-open": return `${ch} would still have had ${open} open`;
+    case "their-open": return `${df} would still have had ${open} open`;
+    case "protected": return `${df} would have been protected until ${dayText(r.date!)}`;
+    case "again": return `they would have had to wait until ${dayText(r.date!)} to play each other again`;
+    default: return "the rules would not have allowed it";
+  }
+}
+
+/**
+ * Before a ladder result is saved, changed or cleared: refuses a match date still to come, and
+ * unless the caller has accepted it, refuses (409 LADDER_IMPACT, one line per thing) a result
+ * that would change a prize already decided, or leave a challenge that could not have been made.
+ */
+export async function checkLadderImpact(
+  sql: Sql,
+  clubId: string,
+  compId: string,
+  fixtureId: string,
+  next: { scoreA: number | null; scoreB: number | null; matchDate?: string | null },
+  accepted: boolean,
+) {
+  const comp = await requireComp(sql, clubId, compId);
+  const st = await loadState(sql, comp);
+  const row = st.rows.find((r) => r.fixture_id === fixtureId);
+  if (!row) return;
+  const clearing = next.scoreA === null;
+  const playedOn = clearing ? null : next.matchDate !== undefined ? next.matchDate : row.match_date;
+  if (playedOn) {
+    const now = await sql<{ today: string }[]>`select to_char(now() at time zone 'Europe/Dublin', 'YYYY-MM-DD') as today`;
+    if (playedOn > now[0]!.today) throw new ApiError("The date played is still to come. Set it to the day the match was played.");
+  }
+  if (accepted) return;
+  const after = st.challenges.map((c) => c.fixtureId !== fixtureId ? c : {
+    ...c,
+    scoreA: next.scoreA,
+    scoreB: next.scoreB,
+    postedAt: clearing ? null : c.postedAt || new Date().toISOString(),
+    playedOn,
+    awarded: false,
+  });
+  const impact = impactOf(
+    { members: st.members, rules: st.rules, seasonStart: seasonStart(st), startsOn: comp.starts_on, endsOn: comp.ends_on, today: st.today },
+    st.challenges,
+    after,
+  );
+  const who = (id: string | null) => (id && st.names.get(id)) || "nobody";
+  const lines = [
+    ...impact.prizes.map((p) => `Prize: ${p.name}${p.date ? ` (${dayText(p.date)})` : ""} would go to ${who(p.to)} instead of ${who(p.from)}.`),
+    ...impact.challenges.map(({ challenge: c, reason }) =>
+      `Challenge: ${who(c.challengerId)} v ${who(c.defenderId)}, made on ${dayText(dateOf(c.createdAt))}, could not have been made: ${pastReasonText(reason, st, c)}.`),
+  ];
+  if (lines.length) throw new ApiError(lines.join("\n"), 409, "LADDER_IMPACT");
 }
 
 /* ---------- challenges ---------- */

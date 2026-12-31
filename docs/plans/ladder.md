@@ -60,7 +60,7 @@ The owner's phrase "how long before the same player can be challenged successive
 
 ## Answers from the prototype review (23 Dec)
 
-- The ladder moves when a result is **posted**, not when it is approved. A changed or cleared result is replayed.
+- The ladder moves when a result is **posted**, not when it is approved. A changed or cleared result is replayed. *Changed 31 Dec 2026:* the move counts from the **match date**, not the day the result was entered, everywhere (order, chart, days at the top, prizes, protection, rematch wait). Saving a result that would change a decided prize, or leave a challenge that could not have been made, warns first (`LADDER_IMPACT`); once accepted, such challenges stand.
 - Of the suggestions, only the **extra awards** are built (biggest climber, most challenges played), plus withdraw and the rules written in words. Drop when idle, away and the lock before a prize date are not built.
 - Challenges go up the ladder only. The settings can be changed at any time; each challenge keeps the move rule in force when it was made.
 - Layout: Standings shows the ladder list first, then the position chart (swapped, and the summary boxes above them removed, in feedback-2026-12-31 item 1), then Prizes and Days at the top (the "Prizes and history" ladder section moved to the top). Fixtures shows open challenges; Results shows the played ones. Competitions manages the settings in General and the players and starting order in Players, with **no Fixtures tab** for a ladder. The rules in words are on Standings ("How this ladder works"), not on `rules.html`.
@@ -68,7 +68,7 @@ The owner's phrase "how long before the same player can be challenged successive
 
 ## As built (stage B)
 
-**Order from a replay.** The order is never stored. `ladder.ts` (pure, checked by `scripts/check-ladder.mjs`) replays it from the starting order (`competition_players.seed`): players who joined after the first challenge go to the bottom, and each decided challenge is applied in the order its result was posted. Days at the top, the chart, the prize winners and the awards come from the same replay. Each day at the top goes to whoever was top at the end of it.
+**Order from a replay.** The order is never stored. `ladder.ts` (pure, checked by `scripts/check-ladder.mjs`) replays it from the starting order (`competition_players.seed`): players who joined after the first challenge go to the bottom, and each decided challenge is applied by the date it was played (one day's matches in the order posted). Days at the top, the chart, the prize winners and the awards come from the same replay. Each day at the top goes to whoever was top at the end of it.
 
 **Schema** (migration `20261223204325_alex_ladder`): `competition_type` and `fixtures.stage` gain `'ladder'`; `competitions.ladder_rules jsonb` (range, play days, open challenges, move rule, protection days, rematch days, prize dates, awards on or off); `alex.ladder_challenges` (one row per challenge fixture: positions when made, move rule, play-by date, awarded, who made it). A challenge is a fixture (group `ko`, player A the challenger), so the result dialog, approvals, scorecard photos, breaks, handicaps and Find a time work unchanged. Prize dates live in `ladder_rules`, and there is no event log table: joins come from the roster and results from the fixtures.
 

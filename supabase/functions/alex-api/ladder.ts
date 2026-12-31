@@ -2,8 +2,9 @@
 // and calls these; scripts/check-ladder.mjs exercises them.
 //
 // The order is never stored. It is worked out by replaying, from the starting order, every late
-// join and every decided challenge in the order its result was first posted. Correcting an old
-// result therefore puts everything after it right too.
+// join and every decided challenge in the order the matches were played (the match date; matches
+// of one day in the order their results were first posted). Correcting an old result, or entering
+// one late, therefore puts everything after it right too; impactOf says what that rewrites.
 //   Starting order: the competition's players by seed (set on the Players tab), then by when they
 //   were added. Players added after the first challenge join at the bottom when they are added.
 //   A challenge: player A (the challenger) against player B, a few places above. If A wins, A
@@ -67,8 +68,10 @@ export type LadderChallenge = {
   /** Challenger's and defender's scores; both null until there is a result. */
   scoreA: number | null;
   scoreB: number | null;
-  /** When the result was first posted (ISO timestamp): its place in the replay. */
+  /** When the result was first posted (ISO timestamp): its place among the matches of its day. */
   postedAt: string | null;
+  /** The match date (YYYY-MM-DD); null for a walkover or a result without one: the day it was posted. */
+  playedOn: string | null;
   awarded: boolean;
 };
 
@@ -96,6 +99,11 @@ export function daysBetween(from: string, to: string): number {
 
 export function isDecided(c: LadderChallenge): boolean {
   return c.scoreA != null && c.scoreB != null && !!c.postedAt;
+}
+
+/** The day a decided challenge was played: its match date, else the day its result was posted. */
+export function playedDate(c: LadderChallenge): string {
+  return c.playedOn || dateOf(c.postedAt!);
 }
 
 export function winnerOf(c: LadderChallenge): string | null {
@@ -146,7 +154,8 @@ export type Replay = {
 };
 
 /**
- * Replays the ladder. seasonStart (YYYY-MM-DD) dates the starting order's snapshot.
+ * Replays the ladder. seasonStart (YYYY-MM-DD) dates the starting order's snapshot. A match dated
+ * before the season started, or before one of its players joined, counts on that later day.
  */
 export function replay(members: LadderMember[], challenges: LadderChallenge[], seasonStart: string): Replay {
   const first = firstChallengeAt(challenges);
@@ -159,13 +168,18 @@ export function replay(members: LadderMember[], challenges: LadderChallenge[], s
   const snapshots: Snapshot[] = [{ at: seasonStart + "T00:00:00.000Z", date: seasonStart, order: order.slice() }];
   const moves: Record<string, Move> = {};
 
-  type Ev = { at: string; join?: LadderMember; result?: LadderChallenge };
+  type Ev = { date: string; at: string; join?: LadderMember; result?: LadderChallenge };
+  const joinedOn = new Map(late.map((m) => [m.playerId, dateOf(m.joinedAt)]));
+  const countedOn = (c: LadderChallenge) =>
+    [seasonStart, joinedOn.get(c.challengerId) || "", joinedOn.get(c.defenderId) || ""]
+      .reduce((d, x) => (x > d ? x : d), playedDate(c));
   const events: Ev[] = [
-    ...late.map((m) => ({ at: m.joinedAt, join: m })),
-    ...challenges.filter(isDecided).map((c) => ({ at: c.postedAt!, result: c })),
+    ...late.map((m) => ({ date: dateOf(m.joinedAt), at: m.joinedAt, join: m })),
+    ...challenges.filter(isDecided).map((c) => ({ date: countedOn(c), at: c.postedAt!, result: c })),
   ];
-  // Joins before results at the same moment; results in the order posted.
-  events.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.join ? -1 : b.join ? 1 : 0));
+  // By day; within a day by time, joins before results at the same moment.
+  events.sort((a, b) =>
+    a.date !== b.date ? (a.date < b.date ? -1 : 1) : a.at < b.at ? -1 : a.at > b.at ? 1 : a.join ? -1 : b.join ? 1 : 0);
 
   for (const ev of events) {
     if (ev.join) {
@@ -185,7 +199,7 @@ export function replay(members: LadderMember[], challenges: LadderChallenge[], s
         defenderTo: order.indexOf(c.defenderId) + 1,
       };
     }
-    snapshots.push({ at: ev.at, date: dateOf(ev.at), order: order.slice() });
+    snapshots.push({ at: ev.at, date: ev.date, order: order.slice() });
   }
   return { order, snapshots, moves, startPos };
 }
@@ -262,7 +276,7 @@ export function protectedUntil(challenges: LadderChallenge[], playerId: string, 
   let until: string | null = null;
   for (const c of challenges) {
     if (c.defenderId !== playerId || winnerOf(c) !== playerId) continue;
-    const last = addDays(dateOf(c.postedAt!), rules.protectDays - 1);
+    const last = addDays(playedDate(c), rules.protectDays - 1);
     if (!until || last > until) until = last;
   }
   return until;
@@ -276,7 +290,7 @@ export function againFrom(challenges: LadderChallenge[], a: string, b: string, r
     if (!isDecided(c)) continue;
     const pair = (c.challengerId === a && c.defenderId === b) || (c.challengerId === b && c.defenderId === a);
     if (!pair) continue;
-    const d = dateOf(c.postedAt!);
+    const d = playedDate(c);
     if (!last || d > last) last = d;
   }
   return last ? addDays(last, rules.againDays) : null;
@@ -320,5 +334,111 @@ export function eligibilityTable(ctx: LadderCtx): Record<string, { defenderId: s
     }
     out[id] = list;
   });
+  return out;
+}
+
+/* ---------- awards ---------- */
+
+export type Awards = {
+  mostDays: { playerId: string; days: number }[];
+  climber: { playerId: string; from: number; to: number; gain: number }[];
+  mostPlayed: { playerId: string; played: number }[];
+};
+
+/** The best three for each award the ladder gives (most days at the top is always listed). */
+export function awardsOf(rp: Replay, challenges: LadderChallenge[], rules: LadderRules, days: Record<string, number>): Awards {
+  const played: Record<string, number> = {};
+  for (const c of challenges) {
+    if (!isDecided(c) || c.awarded) continue;
+    played[c.challengerId] = (played[c.challengerId] || 0) + 1;
+    played[c.defenderId] = (played[c.defenderId] || 0) + 1;
+  }
+  const top3 = <T>(list: T[], key: (x: T) => number) => list.slice().sort((a, b) => key(b) - key(a)).slice(0, 3);
+  return {
+    mostDays: top3(Object.keys(days).map((id) => ({ playerId: id, days: days[id]! })), (x) => x.days),
+    climber: rules.climber
+      ? top3(rp.order.map((id, i) => ({ playerId: id, from: rp.startPos[id] ?? i + 1, to: i + 1, gain: (rp.startPos[id] ?? i + 1) - (i + 1) })), (x) => x.gain)
+      : [],
+    mostPlayed: rules.mostPlayed
+      ? top3(Object.keys(played).map((id) => ({ playerId: id, played: played[id]! })), (x) => x.played)
+      : [],
+  };
+}
+
+/* ---------- what a changed result rewrites ---------- */
+
+export type LadderSeason = {
+  members: LadderMember[];
+  rules: LadderRules;
+  seasonStart: string;
+  startsOn: string | null;
+  endsOn: string | null;
+  today: string;
+};
+
+export type Impact = {
+  /** Prizes already decided that would go to someone else. date is null for the season's awards. */
+  prizes: { name: string; date: string | null; from: string | null; to: string | null }[];
+  /** Challenges that were allowed when they were made and would not have been. */
+  challenges: { challenge: LadderChallenge; reason: Reason }[];
+};
+
+/**
+ * Whether challenge c could be made at the moment it was, given these results. A match counts as
+ * played by then from its match date, whenever its result was entered.
+ */
+function allowedWhenMade(season: LadderSeason, challenges: LadderChallenge[], c: LadderChallenge): Reason {
+  const day = dateOf(c.createdAt);
+  const decidedBefore = (x: LadderChallenge) => {
+    if (!isDecided(x)) return false;
+    const d = playedDate(x);
+    return d < day || (d === day && x.postedAt! < c.createdAt);
+  };
+  const undecided = (x: LadderChallenge): LadderChallenge => ({ ...x, scoreA: null, scoreB: null, postedAt: null });
+  // The challenge itself stays in, without its result, so the ladder's first challenge is unchanged.
+  const rp = replay(season.members, challenges.map((x) => (x.fixtureId === c.fixtureId ? undecided(x) : x)), season.seasonStart);
+  let order = rp.snapshots[0]!.order;
+  for (const s of rp.snapshots) {
+    if (s.date < day || (s.date === day && s.at < c.createdAt)) order = s.order;
+    else break;
+  }
+  const then = challenges
+    .filter((x) => x.fixtureId !== c.fixtureId && (decidedBefore(x) || x.createdAt < c.createdAt))
+    .map((x) => (decidedBefore(x) ? x : undecided(x)));
+  return eligibility(
+    { order, challenges: then, rules: season.rules, today: day, startsOn: season.startsOn, endsOn: season.endsOn },
+    c.challengerId,
+    c.defenderId,
+  );
+}
+
+/** What going from one set of results to another changes in what has already happened. */
+export function impactOf(season: LadderSeason, before: LadderChallenge[], after: LadderChallenge[]): Impact {
+  const { rules, today, seasonStart, endsOn } = season;
+  const out: Impact = { prizes: [], challenges: [] };
+  const a = replay(season.members, before, seasonStart);
+  const b = replay(season.members, after, seasonStart);
+  for (const p of rules.prizes) {
+    if (p.date >= today) continue;
+    const from = orderOn(a.snapshots, p.date)[0] || null;
+    const to = orderOn(b.snapshots, p.date)[0] || null;
+    if (from !== to) out.prizes.push({ name: p.name, date: p.date, from, to });
+  }
+  if (endsOn && endsOn < today) {
+    const wa = awardsOf(a, before, rules, daysAtTop(a.snapshots, seasonStart, endsOn));
+    const wb = awardsOf(b, after, rules, daysAtTop(b.snapshots, seasonStart, endsOn));
+    const award = (on: boolean, name: string, from?: { playerId: string }, to?: { playerId: string }) => {
+      if (on && from && from.playerId !== to?.playerId) out.prizes.push({ name, date: null, from: from.playerId, to: to?.playerId || null });
+    };
+    award(rules.mostDays, "Most days at the top", wa.mostDays[0], wb.mostDays[0]);
+    award(rules.climber, "Biggest climber", wa.climber[0], wb.climber[0]);
+    award(rules.mostPlayed, "Most challenges played", wa.mostPlayed[0], wb.mostPlayed[0]);
+  }
+  for (const c of after) {
+    const was = before.find((x) => x.fixtureId === c.fixtureId);
+    if (!was || !allowedWhenMade(season, before, was).ok) continue;
+    const reason = allowedWhenMade(season, after, c);
+    if (!reason.ok) out.challenges.push({ challenge: c, reason });
+  }
   return out;
 }

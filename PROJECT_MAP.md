@@ -16,7 +16,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `.../competitions.ts` | Competitions, groups, rosters, archive |
 | `.../engine.ts` | Pure fixture generation (round-robin, knockout, double-elimination) and slot labels |
 | `.../fixtures.ts` | Fixtures, bracket feeds, results, approvals, result slips, breaks |
-| `.../ladder.ts` | Pure ladder engine: rules defaults, replay of the order from the starting order and decided challenges, days at the top, protection, rematch limit, who may challenge whom |
+| `.../ladder.ts` | Pure ladder engine: rules defaults, replay of the order from the starting order and decided challenges, days at the top, protection, rematch limit, who may challenge whom, what a late or changed result rewrites (`impactOf`) |
 | `.../ladders.ts` | Ladder actions: `getLadder`, `makeChallenge`, `cancelChallenge`, `awardChallenge`, `setLadderOrder` |
 | `.../schedule.ts` | Find a time: the two players offer, narrow and agree a match time in turns |
 | `.../stats.ts` | Standings with tiebreaks, top breaks, handicaps |
@@ -82,7 +82,7 @@ Static site at the repo root, served by GitHub Pages (`https://zarleyltd.github.
 | `assets/js/utils/league.js` | Competition picker and `?comp=` (remembered per club), league and knockout-stage links, round headings, fixture rows, who may enter a result, best-of and scoring text |
 | `assets/js/components/fixture-admin.js` | `FixtureAdmin.mount`: a competition's matches on its Fixtures tab; tap the v to edit or delete one (date, time, best of; a league's week and players), add a league fixture (players with no match that week first), put back a draw match the draw waits on (Add match), or a playoff match, Stop arranging, and the draw check (`drawProblems`); tap a player's name to replace or swap them (`swapFixturePlayer`); a Best of on each round heading (`setRoundBestOf`). No result entry |
 | `assets/js/components/find-time.js` | Find a time dialog (offer hours, tick to narrow or agree, share by WhatsApp or link; Add to calendar, chosen for the phone, once agreed); opened from the result dialog or `fixtures.html?find=<fixtureId>` |
-| `assets/js/components/ladder-view.js` | The ladder on Standings: the ladder list with Challenge (and Challenge for a player for club admins), the position chart below it, the challenge and share dialogs, prizes, days at the top, awards, rules in words |
+| `assets/js/components/ladder-view.js` | The ladder on Standings: the ladder list with Challenge (and Challenge for a player for club admins), the position chart below it (with a second player to compare), the challenge and share dialogs, prizes, days at the top, awards, rules in words |
 | `assets/js/components/result-dialog.js` | Enter, change, clear or approve a result; who entered and approved it; handicaps as on the date played (handicapped competitions); scorecard photo and (snooker) breaks, saved as they are added |
 | `assets/js/components/code-dialog.js` | Shows a new invite or reset code once. Share sends one message with the link (`?invite=<code>`, or `?reset=<code>&handle=<nickname>` for a reset), the code and what to do; Copy code as well |
 | `assets/js/components/bracket.js` | Draws a knockout or double elimination as round columns (winners side, losers side, finals), playoffs and the champion; `drawLines` adds the connector lines from each match to the name it feeds; on phones one round at a time, with a round bar (‹ ›) |

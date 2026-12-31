@@ -1,8 +1,8 @@
 /**
  * LadderView: a ladder competition on the Standings page (docs/plans/ladder.md), from getLadder.
  * Top to bottom: the ladder with a Challenge button (or the reason why not) beside each player the
- * viewer may challenge, the position chart (one player's place over the season), Prizes, Days at
- * the top, the other awards the ladder gives, and how the ladder works.
+ * viewer may challenge, the position chart (one player's place over the season, with a
+ * second player to compare), Prizes, Days at the top, the other awards the ladder gives, and how the ladder works.
  * Challenge opens a dialog; once sent, a share screen gives the message for the other player
  * (Share, WhatsApp, Copy), with a Find a time link, as Find a time does. Club admins can make a
  * challenge for any player.
@@ -18,7 +18,7 @@ var LadderView = (function () {
 
   var CROWN = '<svg class="ladder__crown" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 7l4.5 4L12 4l4.5 7L21 7l-2 12H5L3 7z"/></svg>';
 
-  var state = null;   // { box, data, club, onChanged, chartPlayer }
+  var state = null;   // { box, data, club, onChanged, chartPlayer, comparePlayer ('' for none) }
 
   function nameOf(id) {
     var p = state.data.players.filter(function (x) { return x.playerId === id; })[0];
@@ -53,24 +53,38 @@ var LadderView = (function () {
 
   /* ---------- sections ---------- */
 
-  /** The position chart: one player's place day by day, with prize dates and today marked. */
+  /** The position chart: one or two players' places day by day, with prize dates and today marked. */
   function chartHtml() {
     var d = state.data;
     if (!d.players.length) return '';
     var me = League.myPlayerId(state.club);
     var onLadder = function (id) { return d.players.some(function (p) { return p.playerId === id; }); };
     if (!state.chartPlayer || !onLadder(state.chartPlayer)) state.chartPlayer = onLadder(me) ? me : d.players[0].playerId;
-    var opts = d.players.map(function (p) {
-      return '<option value="' + esc(p.playerId) + '"' + (p.playerId === state.chartPlayer ? ' selected' : '') + '>' + esc(p.playerName) + '</option>';
-    }).join('');
+    if (state.comparePlayer && (!onLadder(state.comparePlayer) || state.comparePlayer === state.chartPlayer)) state.comparePlayer = '';
     return '<section class="section card ladder-chart" data-help="ladder.chart">' +
-      '<div class="manage__head"><h2>Ladder position</h2>' +
-      '<label class="ladder-chart__pick"><span class="visually-hidden">Player</span><select class="field__input js-chart-player" data-help="ladder.chartPlayer">' + opts + '</select></label></div>' +
-      '<svg class="ladder-chart__svg js-chart" viewBox="0 0 600 220" role="img" aria-label="Ladder position over the season">' + chartSvg(state.chartPlayer) + '</svg>' +
+      '<h2>Ladder position</h2><div class="ladder-chart__picks">' +
+      '<label class="ladder-chart__pick"><span class="visually-hidden">Player</span><select class="field__input js-chart-player" data-help="ladder.chartPlayer">' +
+      chartOptions(state.chartPlayer, state.comparePlayer) + '</select></label>' +
+      '<label class="ladder-chart__pick ladder-chart__pick--compare"><span class="visually-hidden">Compare with</span><select class="field__input js-chart-compare" data-help="ladder.chartCompare">' +
+      '<option value="">Compare with…</option>' + chartOptions(state.comparePlayer, state.chartPlayer) + '</select></label></div>' +
+      '<svg class="ladder-chart__svg js-chart" viewBox="0 0 600 220" role="img" aria-label="' + esc(chartLabel()) + '">' + chartSvg() + '</svg>' +
       '</section>';
   }
 
-  function chartSvg(playerId) {
+  /** The players for one of the chart's lists; the one chosen in the other list can't be picked. */
+  function chartOptions(selected, taken) {
+    return state.data.players.map(function (p) {
+      return '<option value="' + esc(p.playerId) + '"' + (p.playerId === selected ? ' selected' : '') +
+        (p.playerId === taken ? ' disabled' : '') + '>' + esc(p.playerName) + '</option>';
+    }).join('');
+  }
+
+  function chartLabel() {
+    return 'Ladder position over the season: ' + nameOf(state.chartPlayer) +
+      (state.comparePlayer ? ' and ' + nameOf(state.comparePlayer) : '');
+  }
+
+  function chartSvg() {
     var d = state.data;
     var W = 600, H = 220, l = 38, r = 12, t = 12, b = 26;
     var n = Math.max(2, d.players.length);
@@ -97,20 +111,20 @@ var LadderView = (function () {
       '<text x="' + (W - r) + '" y="' + (H - 8) + '" text-anchor="end" class="ladder-chart__label">' + esc(Formatters.formatDayMonth(end)) + '</text>';
     var tx = x(d.today);
     g += '<line x1="' + tx + '" x2="' + tx + '" y1="' + t + '" y2="' + (H - b) + '" class="ladder-chart__today"/>';
-    var path = '';
-    var last = null;
-    (d.history || []).forEach(function (h) {
-      if (h.date > d.today) return;
-      var p = h.order.indexOf(playerId) + 1;
-      if (!p) return;
-      var X = x(h.date).toFixed(1);
-      var Y = y(p).toFixed(1);
-      path += last == null ? 'M' + X + ' ' + Y : ' H' + X + ' V' + Y;
-      last = p;
-    });
-    if (last != null) path += ' H' + tx.toFixed(1);
-    if (path) g += '<path d="' + path + '" class="ladder-chart__line"/>';
-    return g;
+    var line = function (playerId, cls) {
+      var path = '';
+      (d.history || []).forEach(function (h) {
+        if (h.date > d.today) return;
+        var p = h.order.indexOf(playerId) + 1;
+        if (!p) return;
+        var X = x(h.date).toFixed(1);
+        var Y = y(p).toFixed(1);
+        path += path ? ' H' + X + ' V' + Y : 'M' + X + ' ' + Y;
+      });
+      return path ? '<path d="' + path + ' H' + tx.toFixed(1) + '" class="ladder-chart__line' + cls + '"/>' : '';
+    };
+    if (state.comparePlayer) g += line(state.comparePlayer, ' ladder-chart__line--compare');
+    return g + line(state.chartPlayer, '');
   }
 
   /** The labels under a player's name: days at the top, open challenges, protection. */
@@ -241,7 +255,7 @@ var LadderView = (function () {
       : 'If the challenger wins, they take the beaten player\'s place and everyone in between moves down one. If they lose, nobody moves.');
     if (rules.protectDays) li.push('A player who defends their place can\'t be challenged again for ' + rules.protectDays + ' day' + s(rules.protectDays) + '.');
     if (rules.againDays) li.push('The same two players can\'t play each other again for ' + rules.againDays + ' day' + s(rules.againDays) + '.');
-    li.push('The ladder moves as soon as a result is posted, before it is approved.');
+    li.push('The ladder moves as soon as a result is posted, before it is approved, and the move counts from the date the match was played.');
     li.push('New players join at the bottom.');
     if (comp && comp.bestOf) li.push('Matches are ' + League.bestOfText(comp.bestOf, comp.gameType).toLowerCase() + '.');
     var pz = (rules.prizes || []).map(function (p) { return p.name + ' (' + Formatters.formatDate(p.date) + ')'; });
@@ -402,16 +416,24 @@ var LadderView = (function () {
   }
 
   function onChange(ev) {
-    if (!state || !ev.target.classList.contains('js-chart-player')) return;
-    state.chartPlayer = ev.target.value;
+    if (!state) return;
+    if (ev.target.classList.contains('js-chart-player')) state.chartPlayer = ev.target.value;
+    else if (ev.target.classList.contains('js-chart-compare')) state.comparePlayer = ev.target.value;
+    else return;
+    // Each list blocks the player chosen in the other.
+    [['.js-chart-player', state.comparePlayer], ['.js-chart-compare', state.chartPlayer]].forEach(function (s) {
+      Array.prototype.forEach.call(state.box.querySelector(s[0]).options, function (o) { o.disabled = !!o.value && o.value === s[1]; });
+    });
     var svg = state.box.querySelector('.js-chart');
-    if (svg) svg.innerHTML = chartSvg(state.chartPlayer);
+    svg.innerHTML = chartSvg();
+    svg.setAttribute('aria-label', chartLabel());
   }
 
   function render(box, data, opts) {
-    var keepChart = state && state.box === box && state.data && state.data.competition &&
-      data.competition && state.data.competition.compId === data.competition.compId ? state.chartPlayer : null;
-    state = { box: box, data: data, club: opts.club, onChanged: opts.onChanged, chartPlayer: keepChart };
+    var same = state && state.box === box && state.data && state.data.competition &&
+      data.competition && state.data.competition.compId === data.competition.compId;
+    state = { box: box, data: data, club: opts.club, onChanged: opts.onChanged,
+      chartPlayer: same ? state.chartPlayer : null, comparePlayer: same ? state.comparePlayer : '' };
     box.innerHTML = ladderHtml() + chartHtml() + prizesHtml() + daysHtml() + awardsHtml() + rulesHtml();
     if (!box.getAttribute('data-ladder-wired')) {
       box.setAttribute('data-ladder-wired', '1');

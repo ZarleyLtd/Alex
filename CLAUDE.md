@@ -15,7 +15,7 @@ Alex is **kept separate** from Ierne and CrossGuns: no shared data, and none of 
 ## Decisions (v1)
 
 - Hero image per club: a bundled library plus an optional upload (compressed to about 100 KB). Only the main admin picks it, during club setup.
-- v1 includes double-elimination, ladders (`docs/plans/ladder.md`: the order is replayed from the starting order and decided challenges, never stored; a result moves the ladder when posted), breaks, handicaps, and player-posted results with approval plus a scorecard photo.
+- v1 includes double-elimination, ladders (`docs/plans/ladder.md`: the order is replayed from the starting order and decided challenges, never stored; a result moves the ladder when posted, counted from the match date, with a warning when that rewrites a decided prize or a challenge), breaks, handicaps, and player-posted results with approval plus a scorecard photo.
 - Singles only. The schema leaves room for sides or teams later.
 - Game type is set per competition (snooker, 8-ball, 9-ball, 10-ball; Blackball was folded into 8-ball) with a club default. Pool competitions say "racks" instead of "frames" and hide breaks.
 - Scoring per competition: points per win and points per frame won (2/0 is ierne-snooker style, 0/1 is CrossGuns style). Tiebreak: points, frame difference, head-to-head among the tied players (applied again within any set still level). Players still level share a place (`3=`); name is never a tiebreak. A league must award points for a win or per frame won (both 0 is refused).

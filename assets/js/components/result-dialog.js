@@ -5,6 +5,9 @@
  * Approvers' and club admins' results count at once; a player's waits for approval. The photo
  * and breaks are saved as soon as they are added, apart from the score; onSaved runs when the
  * score is saved, or when the dialog closes after a photo or break changed.
+ * On a ladder, a result that would change a decided prize, or leave a challenge that could not have
+ * been made (usually one dated into the past), comes back as LADDER_IMPACT: it is saved only once
+ * the warning is accepted.
  * In a handicapped competition each name shows the handicap in force on the date played, and
  * follows the date field when it changes (the history is loaded once per dialog).
  */
@@ -277,6 +280,24 @@ var ResultDialog = (function () {
       return ApiClient.post('updateFixtureResult', data).then(function (res) {
         var cleared = data.scoreA === '';
         done(res, cleared ? 'Result cleared' : (res.resultApproved ? 'Result saved' : 'Sent for approval'));
+      }, function (err) {
+        if (err.code !== 'LADDER_IMPACT' || data.acceptImpact) throw err;
+        // Asked after this save has ended, so the working overlay isn't over the question.
+        setTimeout(function () { askImpact(data, err.message); }, 0);
+      });
+    }
+
+    function askImpact(data, what) {
+      if (!form.isConnected) return;
+      var clearing = data.scoreA === '';
+      ConfirmDialog.show({
+        title: 'This changes the ladder\'s past',
+        message: what.replace(/\n/g, '\n\n') + '\n\n' + (clearing ? 'Clear the result anyway?' : 'Save the result anyway?'),
+        confirmLabel: clearing ? 'Clear it anyway' : 'Save anyway',
+        danger: true
+      }).then(function (yes) {
+        var btn = form.querySelector('.account-dialog__submit');
+        if (yes) run(btn, function () { return send(Object.assign({}, data, { acceptImpact: true })); });
       });
     }
 

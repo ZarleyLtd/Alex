@@ -55,6 +55,7 @@ import {
   slotLabel,
   winnerOf,
 } from "./engine.ts";
+import { checkLadderImpact } from "./ladders.ts";
 import {
   SLIP_BUCKET,
   decodeImage,
@@ -1066,12 +1067,20 @@ function parseScores(data: Data, fx: FixtureCore): { sa: number | null; sb: numb
   return { sa, sb };
 }
 
+/** A ladder result dated into the past can rewrite prizes and challenges: see checkLadderImpact. */
+async function ladderGate(sql: Sql, club: ClubRow, fx: FixtureCore, data: Data, sa: number | null, sb: number | null) {
+  if (fx.stage !== "ladder") return;
+  const matchDate = Object.prototype.hasOwnProperty.call(data, "matchDate") ? optDate(data.matchDate, "Match date") : undefined;
+  await checkLadderImpact(sql, club.club_id, fx.competition_id, fx.fixture_id, { scoreA: sa, scoreB: sb, matchDate }, bool(data.acceptImpact));
+}
+
 export async function checkFixtureResultChange(sql: Sql, club: ClubRow, actor: Actor | null, data: Data) {
   const fx = await loadFixture(sql, club.club_id, data.fixtureId);
   resultGate(club, actor, fx);
   const { sa, sb } = parseScores(data, fx);
   const locked = await laterRoundLock(sql, fx, sa, sb);
   if (locked) throw new ApiError(locked, 409);
+  await ladderGate(sql, club, fx, data, sa, sb);
   return { success: true };
 }
 
@@ -1082,6 +1091,7 @@ export async function updateFixtureResult(sql: Sql, club: ClubRow, actorIn: Acto
   const { sa, sb } = parseScores(data, fx);
   const locked = await laterRoundLock(sql, fx, sa, sb);
   if (locked) throw new ApiError(locked, 409);
+  await ladderGate(sql, club, fx, data, sa, sb);
   const clearing = sa === null;
   const label = await actorLabel(sql, actor, club.club_id);
   const hadScore = fx.score_a != null;

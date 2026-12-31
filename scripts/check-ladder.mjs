@@ -13,6 +13,7 @@ import {
   applyWin,
   daysAtTop,
   eligibility,
+  impactOf,
   orderOn,
   replay,
   topStreak,
@@ -39,7 +40,7 @@ const member = (id, seed, joined = at("2027-01-01", "08")) => ({ playerId: id, s
 let n = 0;
 const ch = (a, b, created, posted, sa, sb, rule = "leapfrog", extra = {}) => ({
   fixtureId: `f${++n}`, challengerId: a, defenderId: b, moveRule: rule, createdAt: created,
-  playBy: addDays(created.slice(0, 10), 14), scoreA: sa, scoreB: sb, postedAt: posted, awarded: false, ...extra,
+  playBy: addDays(created.slice(0, 10), 14), scoreA: sa, scoreB: sb, postedAt: posted, playedOn: null, awarded: false, ...extra,
 });
 
 // ---------- moves ----------
@@ -68,6 +69,59 @@ const five = ["A", "B", "C", "D", "E"].map((id, i) => member(id, i + 1));
   const r = replay(five.concat(late), [first, ch("F", "E", at("2027-01-05"), at("2027-01-06"), 3, 2)], "2027-01-01");
   check("late joiner", r.order, ["C", "A", "B", "D", "F", "E"]);
   check("late joiner's start place", r.startPos.F, 6);
+}
+
+// ---------- the match date places a result ----------
+{
+  // Entered on the 10th for a match on the 4th: it moves the ladder on the 4th, before c1.
+  const c1 = ch("E", "C", at("2027-01-02"), at("2027-01-05"), 3, 1);
+  const c2 = ch("D", "B", at("2027-01-03"), at("2027-01-10"), 3, 0, "leapfrog", { playedOn: "2027-01-04" });
+  const r = replay(five, [c1, c2], "2027-01-01");
+  check("dated by the match", r.snapshots.map((s) => s.date), ["2027-01-01", "2027-01-04", "2027-01-05"]);
+  check("replayed by the match date", r.order, ["A", "D", "B", "E", "C"]);
+  const early = ch("B", "A", at("2027-01-02"), at("2027-01-03"), 3, 0, "leapfrog", { playedOn: "2026-12-20" });
+  check("before the season: its first day", replay(five, [early], "2027-01-01").snapshots.map((s) => s.date), ["2027-01-01", "2027-01-01"]);
+  // Dated before the late joiner was on the ladder: it still counts, on the day they joined.
+  const first = ch("C", "A", at("2027-01-02"), at("2027-01-03"), 0, 3);
+  const joinFx = ch("F", "E", at("2027-01-05"), at("2027-01-06"), 3, 0, "leapfrog", { playedOn: "2027-01-02" });
+  const j = replay(five.concat(member("F", 6, at("2027-01-04"))), [first, joinFx], "2027-01-01");
+  check("before a player joined", [j.order, j.snapshots.at(-1).date], [["A", "B", "C", "D", "F", "E"], "2027-01-04"]);
+  const rules = { ...DEFAULT_RULES, protectDays: 7 };
+  const def = [ch("D", "C", at("2027-01-05"), at("2027-01-12"), 1, 3, "leapfrog", { playedOn: "2027-01-06" })];
+  check("protection from the match date", eligibility({ order: ["A", "B", "C", "D", "E"], rules, today: "2027-01-13", startsOn: null, endsOn: null, challenges: def }, "E", "C").ok, true);
+}
+
+// ---------- what a late or changed result rewrites ----------
+{
+  const rules = { ...DEFAULT_RULES, range: 1, protectDays: 0, againDays: 0, prizes: [{ name: "Top", date: "2027-01-06" }] };
+  const season = { members: five, rules, seasonStart: "2027-01-01", startsOn: "2027-01-01", endsOn: "2027-03-31", today: "2027-01-10" };
+  const impact = (before, after, more = {}) => {
+    const r = impactOf({ ...season, ...more }, before, after);
+    return { prizes: r.prizes.map((p) => [p.name, p.from, p.to]), challenges: r.challenges.map((c) => [c.challenge.fixtureId, c.reason.code]) };
+  };
+  const none = { prizes: [], challenges: [] };
+  const open = ch("B", "A", at("2027-01-02"), null, null, null);
+  const won = (playedOn) => ({ ...open, scoreA: 3, scoreB: 0, postedAt: at("2027-01-10"), playedOn });
+  check("played today: nothing rewritten", impact([open], [won("2027-01-10")]), none);
+  check("a decided prize changes hands", impact([open], [won("2027-01-05")]), { prizes: [["Top", "A", "B"]], challenges: [] });
+  check("after the prize date: no change", impact([open], [won("2027-01-07")]), none);
+  check("moved off the prize date", impact([won("2027-01-05")], [won("2027-01-08")]), { prizes: [["Top", "B", "A"]], challenges: [] });
+  check("cleared", impact([won("2027-01-05")], [open]), { prizes: [["Top", "B", "A"]], challenges: [] });
+  // D beat C on the 4th (entered late), so E's challenge to D on the 7th was out of range.
+  const dc = ch("D", "C", at("2027-01-02"), null, null, null);
+  const ed = ch("E", "D", at("2027-01-07"), null, null, null);
+  const two = { rules: { ...rules, maxOpen: 2 } };
+  const dcWon = { ...dc, scoreA: 3, scoreB: 0, postedAt: at("2027-01-10"), playedOn: "2027-01-04" };
+  check("a challenge that could not have been made", impact([dc, ed], [dcWon, ed], two), { prizes: [], challenges: [[ed.fixtureId, "out-of-range"]] });
+  check("played after that challenge: fine", impact([dc, ed], [{ ...dcWon, playedOn: "2027-01-08" }, ed], two), none);
+  const lost = { ...dcWon, scoreA: 0, scoreB: 3 };
+  const ec = ch("D", "C", at("2027-01-07"), null, null, null);
+  check("protected at the time", impact([dc, ec], [lost, ec], { rules: { ...rules, maxOpen: 2, protectDays: 7 } }), { prizes: [], challenges: [[ec.fixtureId, "protected"]] });
+  // Moving a played match later than the next challenge leaves it open when that one was made.
+  const next = ch("D", "B", at("2027-01-06"), null, null, null);
+  check("still open at the time", impact([dcWon, next], [{ ...dcWon, playedOn: "2027-01-09" }, next], { rules: { ...rules, range: 2 } }).challenges, [[next.fixtureId, "own-open"]]);
+  // Once the season is over, its awards are decided too.
+  check("most days after the season", impact([open], [won("2027-01-02")], { endsOn: "2027-01-08", rules: { ...rules, prizes: [] } }).prizes, [["Most days at the top", "A", "B"]]);
 }
 
 // ---------- days at the top ----------
