@@ -15,7 +15,7 @@ window.AlexHelpCatalog = {
     },
     fixtures: {
       title: 'Fixtures',
-      body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. Club admins add and edit fixtures on Manage fixtures. For a ladder: the open challenges, with their play-by dates.'
+      body: 'Every match in the competition chosen at the top, round by round. Tap the v (or a name in the draw) to post a result: players post their own, approvers and club admins enter or change any. On the losers side of a double elimination, a code in brackets after a name is the winners side match that player came from. Club admins add and edit fixtures on Manage fixtures. For a ladder: the open challenges, with their play-by dates.'
     },
     results: {
       title: 'Results',
@@ -166,6 +166,7 @@ window.AlexHelpCatalog = {
     'fixtures.show': { title: 'Show', body: 'All matches, only the ones still to play, or only the played ones.' },
     'results.group': { title: 'Group', body: 'Show one group\'s results, or every group.' },
     'results.mine': { title: 'My matches', body: 'Show only your own results. It appears when you are connected as a player in this competition.' },
+    'fixtures.cameFrom': { title: 'Came from', body: 'On the losers side of a double elimination, the first time a player appears: the winners side match they lost, for example (L16-4).' },
     'fixtures.roundNav': { title: 'Rounds', body: 'On a phone the draw shows one round at a time. Swipe it, or use the arrows, to move to the round before or after.' },
     'fixtures.drawCheck': { title: 'Draw check', body: 'Shown when this draw doesn\'t add up: a match later matches wait on is missing (Add match puts it back), or it doesn\'t match the players ticked for it: someone ticked but in no match, someone placed in more than one match, or someone in a match who isn\'t ticked. Fix the matches here, or the players on Competitions.' },
     'fixtures.drawCheckDismiss': { title: 'Dismiss', body: 'Hide this notice. It comes back if the problems change.' },

@@ -307,7 +307,8 @@ var League = (function () {
    * One fixture row (CrossGuns style: A, score, B). When the viewer may enter the result, the v
    * (or the score) is the result button.
    * opts: { club, showDate=true, showComp=false, showRound=false, compType, groupName='', admin=false,
-   *   handicaps: { playerId: value } when the competition uses handicaps }
+   *   handicaps: { playerId: value } when the competition uses handicaps,
+   *   cameFrom=false: on the losers side, the match a player dropped from after their name }
    */
   function fixtureRow(f, opts) {
     opts = opts || {};
@@ -320,6 +321,8 @@ var League = (function () {
     var nameB = f.isBye ? 'Bye' : (f.playerBName || 'TBC');
     var hcA = sideHandicapText(f, 'a', opts.handicaps);
     var hcB = sideHandicapText(f, 'b', opts.handicaps);
+    var fromA = opts.cameFrom ? cameFromHtml(f, 'a', opts.compType) : '';
+    var fromB = opts.cameFrom ? cameFromHtml(f, 'b', opts.compType) : '';
     var cls = 'fx' + (played ? ' fx--played' : '') + (mine ? ' fx--mine' : '') + (f.isBye ? ' fx--bye' : '') +
       (played && !f.resultApproved ? ' fx--pending' : '');
     // Where the viewer may enter the result, the v (or the score once played) is the button.
@@ -374,9 +377,9 @@ var League = (function () {
     }
     if (opts.extraActions) actions += opts.extraActions;   // e.g. a ladder challenge's Award and Withdraw
     return '<li class="' + cls + '" data-fixture="' + esc(f.fixtureId) + '">' +
-      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + sideName('a', nameA) + hcA + '</span>' +
+      '<span class="fx__a' + (aWon ? ' is-winner' : '') + (f.playerAId ? '' : ' is-tbc') + '">' + sideName('a', nameA) + hcA + fromA + '</span>' +
       score +
-      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.isBye ? ' is-bye' : (f.playerBId ? '' : ' is-tbc')) + '">' + sideName('b', nameB) + hcB + '</span>' +
+      '<span class="fx__b' + (bWon ? ' is-winner' : '') + (f.isBye ? ' is-bye' : (f.playerBId ? '' : ' is-tbc')) + '">' + sideName('b', nameB) + hcB + fromB + '</span>' +
       (meta.length || opts.groupName
         ? '<span class="fx__info">' + (opts.groupName ? '<span class="fx__group">' + esc(opts.groupName) + '</span>' : '') +
           (meta.length ? '<span class="fx__meta">' + meta.join(' · ') + '</span>' : '') + '</span>'
@@ -426,6 +429,18 @@ var League = (function () {
     return handicapText(handicaps, which === 'a' ? f.playerAId : f.playerBId);
   }
 
+  /**
+   * " (L16-4)" for a player's first match on the losers side of a double elimination: the winners
+   * side match they lost (feedback-2026-12-31 item 2). That place keeps its "loser of" slot once
+   * filled; later losers side matches are fed by winners. '' anywhere else.
+   */
+  function cameFromHtml(f, which, compType, cls) {
+    var slot = (which === 'a' ? f.slotA : f.slotB) || '';
+    var pid = which === 'a' ? f.playerAId : f.playerBId;
+    if (compType !== 'double-eliminator' || !pid || slot.indexOf('lo:') !== 0 || roundOf(f, compType).side !== 'losers') return '';
+    return ' <span class="came-from' + (cls ? ' ' + cls : '') + '" data-help="fixtures.cameFrom">(' + esc(slot.slice(3)) + ')</span>';
+  }
+
   /** Score summary in words, e.g. "Best of 5 frames". */
   function bestOfText(bestOf, gameType) {
     var n = Number(bestOf) || 1;
@@ -470,6 +485,7 @@ var League = (function () {
     handicapText: handicapText,
     handicapValueText: handicapValueText,
     sideHandicapText: sideHandicapText,
+    cameFromHtml: cameFromHtml,
     bestOfText: bestOfText,
     scoringText: scoringText,
     matchFilter: matchFilter,

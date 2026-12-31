@@ -21,7 +21,7 @@ var Bracket = (function () {
     return Formatters.formatDayMonth(iso);
   }
 
-  function side(f, which, me, hcs, canEnter) {
+  function side(f, which, me, hcs, canEnter, compType) {
     var pid = which === 'a' ? f.playerAId : f.playerBId;
     var name = which === 'a' ? f.playerAName : (f.isBye ? 'Bye' : f.playerBName);
     var score = which === 'a' ? f.scoreA : f.scoreB;
@@ -39,6 +39,7 @@ var Bracket = (function () {
       (slot && slot.indexOf('wo:') === 0 ? ' data-from="' + esc(slot.slice(3)) + '"' : '') +
       (!slot && pid ? ' data-direct' : '');
     var inner = '<span class="bx__name">' + esc(name || 'TBC') + League.sideHandicapText(f, which, hcs) + '</span>' +
+      League.cameFromHtml(f, which, compType, 'bx__from') +
       '<span class="bx__score">' + (played ? esc(score) : '') + '</span>';
     // Where the viewer may enter the result, either name is the button.
     if (canEnter) {
@@ -63,7 +64,8 @@ var Bracket = (function () {
     return '<div class="bx' + (played ? ' is-played' : '') + (f.isBye ? ' is-bye' : '') + (mine ? ' is-mine' : '') +
       (played && !f.resultApproved ? ' is-pending' : '') + '" data-fixture="' + esc(f.fixtureId) + '" data-code="' + esc(f.roundLabel || '') + '" title="' + esc(League.matchTitle(f, opts.competition.competitionType)) + '">' +
       '<div class="bx__head"><span>' + esc(head) + '</span>' + (end ? '<span class="bx__head-end">' + end + '</span>' : '') + '</div>' +
-      side(f, 'a', me, opts.handicaps, canEnter) + side(f, 'b', me, opts.handicaps, canEnter) +
+      side(f, 'a', me, opts.handicaps, canEnter, opts.competition.competitionType) +
+      side(f, 'b', me, opts.handicaps, canEnter, opts.competition.competitionType) +
       (played && !f.resultApproved ? '<div class="bx__note">Awaiting approval</div>' : '') +
       '</div>';
   }

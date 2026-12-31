@@ -2,7 +2,7 @@
 // cache as the offline fallback. API calls (another origin) are never cached.
 // Bump CACHE whenever SHELL or a precached file changes.
 var CACHE_PREFIX = 'alex-shell-';
-var CACHE = CACHE_PREFIX + 'v62';
+var CACHE = CACHE_PREFIX + 'v63';
 var SHELL = [
   './',
   './approvals.html',
