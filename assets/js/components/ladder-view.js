@@ -1,8 +1,8 @@
 /**
  * LadderView: a ladder competition on the Standings page (docs/plans/ladder.md), from getLadder.
- * Top to bottom: the position chart (one player's place over the season), the ladder with a
- * Challenge button (or the reason why not) beside each player the viewer may challenge, Prizes,
- * Days at the top, the other awards the ladder gives, and how the ladder works.
+ * Top to bottom: the ladder with a Challenge button (or the reason why not) beside each player the
+ * viewer may challenge, the position chart (one player's place over the season), Prizes, Days at
+ * the top, the other awards the ladder gives, and how the ladder works.
  * Challenge opens a dialog; once sent, a share screen gives the message for the other player
  * (Share, WhatsApp, Copy), with a Find a time link, as Find a time does. Club admins can make a
  * challenge for any player.
@@ -52,23 +52,6 @@ var LadderView = (function () {
   }
 
   /* ---------- sections ---------- */
-
-  function summaryHtml() {
-    var d = state.data;
-    var top = d.players[0];
-    var next = (d.prizes || []).filter(function (p) { return !p.past; })[0];
-    var open = d.challenges.filter(function (c) { return c.status === 'open' || c.status === 'overdue'; });
-    var late = open.filter(function (c) { return c.status === 'overdue'; }).length;
-    var cell = function (big, small, help) {
-      return '<div class="ladder-strip__cell" data-help="' + help + '"><b>' + big + '</b><span>' + small + '</span></div>';
-    };
-    var left = next ? Formatters.daysBetweenIso(d.today, next.date) : 0;
-    return '<div class="ladder-strip">' +
-      cell(top ? esc(top.playerName) : '&mdash;', top ? 'at the top for ' + d.topStreak + ' day' + (d.topStreak === 1 ? '' : 's') : 'nobody on the ladder yet', 'ladder.leader') +
-      cell(next ? (left === 0 ? 'Today' : left + ' day' + (left === 1 ? '' : 's')) : 'None', next ? esc(next.name) : 'no prize dates ahead', 'ladder.nextPrize') +
-      cell(open.length + ' open', late ? late + ' overdue' : 'challenge' + (open.length === 1 ? '' : 's'), 'ladder.openCount') +
-      '</div>';
-  }
 
   /** The position chart: one player's place day by day, with prize dates and today marked. */
   function chartHtml() {
@@ -429,7 +412,7 @@ var LadderView = (function () {
     var keepChart = state && state.box === box && state.data && state.data.competition &&
       data.competition && state.data.competition.compId === data.competition.compId ? state.chartPlayer : null;
     state = { box: box, data: data, club: opts.club, onChanged: opts.onChanged, chartPlayer: keepChart };
-    box.innerHTML = summaryHtml() + chartHtml() + ladderHtml() + prizesHtml() + daysHtml() + awardsHtml() + rulesHtml();
+    box.innerHTML = ladderHtml() + chartHtml() + prizesHtml() + daysHtml() + awardsHtml() + rulesHtml();
     if (!box.getAttribute('data-ladder-wired')) {
       box.setAttribute('data-ladder-wired', '1');
       box.addEventListener('click', onClick);

@@ -11,7 +11,7 @@ window.AlexHelpCatalog = {
     },
     standings: {
       title: 'Standings',
-      body: 'The league tables of the competition chosen at the top, one per group. Your own row is highlighted when you are connected as a player. For a ladder: the position chart, the ladder itself (with Challenge beside the players you may challenge), its prizes and days at the top.'
+      body: 'The league tables of the competition chosen at the top, one per group. Your own row is highlighted when you are connected as a player. For a ladder: the ladder itself (with Challenge beside the players you may challenge), the position chart, its prizes and days at the top.'
     },
     fixtures: {
       title: 'Fixtures',
@@ -566,9 +566,6 @@ window.AlexHelpCatalog = {
       title: 'Remove photo',
       body: 'Stops using the uploaded photo, so the club shows the picture chosen above. Takes effect when you save.'
     },
-    'ladder.leader': { title: 'Top of the ladder', body: 'Who is at the top now, and for how many days in a row.' },
-    'ladder.nextPrize': { title: 'Next prize date', body: 'Days left to the next "top of the ladder on this date" prize.' },
-    'ladder.openCount': { title: 'Open challenges', body: 'Challenges made but not played yet, and how many of them are past their deadline. They are listed on Fixtures.' },
     'ladder.chart': { title: 'Ladder position', body: 'One player\'s place on the ladder over the season. Dashed lines are prize dates; the green line is today.' },
     'ladder.chartPlayer': { title: 'Player', body: 'Choose whose place the chart shows. It opens on you when you are on the ladder.' },
     'ladder.list': { title: 'The ladder', body: 'Everyone on the ladder, top first. A green band marks the players you can challenge. The labels show open challenges, protection after a defence, and days at the top.' },

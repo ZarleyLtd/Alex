@@ -63,7 +63,7 @@ The owner's phrase "how long before the same player can be challenged successive
 - The ladder moves when a result is **posted**, not when it is approved. A changed or cleared result is replayed.
 - Of the suggestions, only the **extra awards** are built (biggest climber, most challenges played), plus withdraw and the rules written in words. Drop when idle, away and the lock before a prize date are not built.
 - Challenges go up the ladder only. The settings can be changed at any time; each challenge keeps the move rule in force when it was made.
-- Layout: Standings shows the position chart first, then the ladder list, then Prizes and Days at the top (the "Prizes and history" ladder section moved to the top). Fixtures shows open challenges; Results shows the played ones. Competitions manages the settings in General and the players and starting order in Players, with **no Fixtures tab** for a ladder. The rules in words are on Standings ("How this ladder works"), not on `rules.html`.
+- Layout: Standings shows the ladder list first, then the position chart (swapped, and the summary boxes above them removed, in feedback-2026-12-31 item 1), then Prizes and Days at the top (the "Prizes and history" ladder section moved to the top). Fixtures shows open challenges; Results shows the played ones. Competitions manages the settings in General and the players and starting order in Players, with **no Fixtures tab** for a ladder. The rules in words are on Standings ("How this ladder works"), not on `rules.html`.
 - Not built for now: a knockout play-off at the end, the position chart on the Player page.
 
 ## As built (stage B)
